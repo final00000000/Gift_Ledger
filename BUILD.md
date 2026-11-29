@@ -2,11 +2,13 @@
 
 本文档说明如何在本地与 GitHub Actions 中构建随礼记。
 
+当前 stable 版本：`1.4.0+1040099`，Release tag：`v1.4.0`。
+
 ---
 
 ## 📋 前置要求
 
-- **Flutter SDK**：3.2.0 或更高版本
+- **Flutter SDK**：推荐使用已验证且 CI 固定的 3.38.6
 - **Git**：用于克隆仓库
 - **Android**：Android Studio / Android SDK（API 21+）
 - **Windows**：Visual Studio 2022（含 C++ 桌面开发工具）
@@ -38,6 +40,10 @@ flutter doctor
   - `--target-platform android-arm,android-arm64`
 
 ### 本地构建：按 ABI 拆分 APK
+
+当前 Android `release` 构建沿用 `signingConfigs.debug`，尚未配置固定发布密钥。
+不同构建的签名可能不一致，因此不能保证覆盖旧版安装；这也不是应用商店上架签名配置。
+安装或升级前先将完整 JSON 备份保存到应用之外，已有凭证时确认图片包含在备份中。
 
 ```bash
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
@@ -84,10 +90,10 @@ flutter build windows --release
 ```bash
 flutter build windows --release
 iscc ^
-  /DAppVersion=1.3.2 ^
-  /DAppBuild=1030299 ^
+  /DAppVersion=1.4.0 ^
+  /DAppBuild=1040099 ^
   /DAppChannel=stable ^
-  /DOutputBaseName=gift_ledger-stable-windows-v1.3.2-build1030299-setup ^
+  /DOutputBaseName=gift_ledger-stable-windows-v1.4.0-build1040099-setup ^
   windows/installer/GiftLedger.iss
 ```
 
@@ -115,6 +121,9 @@ https://raw.githubusercontent.com/final00000000/Gift_Ledger/master/releases/upda
 4. 生成并提交 `releases/update-manifest.json`
 5. 为 Android 写入 `variants`，让客户端按 ABI 下载对应安装包
 
+正式更新源与 manifest 回写均使用默认分支 `master`。
+版本同步工作流从 `pubspec.yaml` 更新 `version.json`；发布前仍需同步 README、CHANGELOG 和 RELEASE_NOTES。
+
 ### 本地生成 manifest
 
 ```bash
@@ -130,6 +139,8 @@ flutter build web --release
 ```
 
 输出：`build/web/`
+
+当前 Release 不提供 Web ZIP，请自行构建并部署该目录。
 
 ---
 
@@ -158,6 +169,10 @@ flutter build ios --release --no-codesign
 - 自动导出未签名 IPA
 - 可选择上传为 GitHub Actions Artifact
 - 如填写 `release_tag`，会额外上传到对应 GitHub Release
+
+发布本次 IPA 时填写 `channel=stable`、`release_tag=v1.4.0`，产物为
+`gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa`。
+未签名 IPA 需自行签名后安装，不属于 App Store / TestFlight 分发，也不写入更新清单。
 
 ---
 

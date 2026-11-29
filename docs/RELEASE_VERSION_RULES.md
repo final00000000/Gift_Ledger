@@ -2,6 +2,8 @@
 
 本文档说明 `pubspec.yaml`、GitHub Actions `publish-updates.yml` 手动发布参数，以及 Android `versionCode` 的填写规则。
 
+当前 stable 为 `1.4.0+1040099`，对应 GitHub Release tag `v1.4.0`。
+
 ---
 
 ## 1. 规则目标
@@ -34,11 +36,10 @@ versionCode = major * 1_000_000
 
 ### 2.2 示例
 
-- `1.3.2` → `1030299`
-- `1.3.2-beta.1` → `1030201`
-- `1.3.2-beta.2` → `1030202`
-- `1.3.10` → `1031099`
 - `1.4.0` → `1040099`
+- `1.4.0-beta.1` → `1040001`
+- `1.4.0-beta.2` → `1040002`
+- `1.3.10` → `1031099`
 
 ### 2.3 约束
 
@@ -56,17 +57,17 @@ versionCode = major * 1_000_000
 `pubspec.yaml` 中始终填写**当前主线 stable 版本**：
 
 ```yaml
-version: 1.3.2+1030299
+version: 1.4.0+1040099
 ```
 
 ### 3.2 beta 版本
 
 beta 发布时，**不需要把 `pubspec.yaml` 改成 beta**。
 
-例如要发 `1.3.2-beta.2`：
+例如要发 `1.4.0-beta.2`：
 
 ```yaml
-version: 1.3.2+1030299
+version: 1.4.0+1040099
 ```
 
 真正的 beta 版本号与 build number 由 GitHub Actions 发布参数覆盖。
@@ -86,15 +87,15 @@ version: 1.3.2+1030299
 建议填写：
 
 - `channel`: `stable`
-- `release_tag`: 留空，或填写 `v1.3.2`
+- `release_tag`: 留空，或填写 `v1.4.0`
 - `release_notes`: 按需填写
 
 示例：
 
 ```text
 channel = stable
-release_tag = v1.3.2
-release_notes = 修复更新弹窗与下载流程问题
+release_tag = v1.4.0
+release_notes = 新增现代礼簿五项功能，完善隐私与更新链路
 ```
 
 ### 4.2 发布 beta
@@ -102,14 +103,14 @@ release_notes = 修复更新弹窗与下载流程问题
 必须填写完整的 prerelease tag：
 
 - `channel`: `beta`
-- `release_tag`: **必须**是 `v1.3.2-beta.1`、`v1.3.2-beta.2` 这种格式
+- `release_tag`: **必须**是 `v1.4.0-beta.1`、`v1.4.0-beta.2` 这种格式
 - `release_notes`: 按需填写
 
 示例：
 
 ```text
 channel = beta
-release_tag = v1.3.2-beta.2
+release_tag = v1.4.0-beta.2
 release_notes = 测试包：验证应用内更新链路
 ```
 
@@ -129,11 +130,11 @@ release_tag = 留空
 ### Android
 
 ```text
-gift_ledger-stable-android-v1.3.2-build1030299-armeabi-v7a.apk
-gift_ledger-stable-android-v1.3.2-build1030299-arm64-v8a.apk
+gift_ledger-stable-android-v1.4.0-build1040099-armeabi-v7a.apk
+gift_ledger-stable-android-v1.4.0-build1040099-arm64-v8a.apk
 
-gift_ledger-beta-android-v1.3.2-beta.2-build1030202-armeabi-v7a.apk
-gift_ledger-beta-android-v1.3.2-beta.2-build1030202-arm64-v8a.apk
+gift_ledger-beta-android-v1.4.0-beta.2-build1040002-armeabi-v7a.apk
+gift_ledger-beta-android-v1.4.0-beta.2-build1040002-arm64-v8a.apk
 ```
 
 说明：
@@ -147,20 +148,20 @@ gift_ledger-beta-android-v1.3.2-beta.2-build1030202-arm64-v8a.apk
 ### Windows
 
 ```text
-gift_ledger-stable-windows-v1.3.2-build1030299-setup.exe
-gift_ledger-beta-windows-v1.3.2-beta.2-build1030202-setup.exe
+gift_ledger-stable-windows-v1.4.0-build1040099-setup.exe
+gift_ledger-beta-windows-v1.4.0-beta.2-build1040002-setup.exe
 ```
 
 ---
 
 ## 6. 为什么 stable 要用 99
 
-如果同一核心版本下 beta 比 stable 大，例如：
+同一核心版本下，stable 的 build number 始终大于 beta，例如：
 
-- `1.3.2-beta.2 = 1030202`
-- `1.3.2 = 1030299`
+- `1.4.0-beta.2 = 1040002`
+- `1.4.0 = 1040099`
 
-这样 stable 永远大于同核心 beta，用户从 beta 升到 stable 不会再失败。
+这样可避免同核心 beta 升级到 stable 时因 versionCode 倒退而被拒绝；Android 覆盖安装仍要求签名一致。
 
 ---
 
@@ -175,6 +176,8 @@ gift_ledger-beta-windows-v1.3.2-beta.2-build1030202-setup.exe
 - `release_notes` 已填写本次更新说明
 - Android Release 中只包含 `armeabi-v7a` / `arm64-v8a`
 - 产物名称中的 `version` / `build` 与目标版本一致
+- Android 覆盖升级需签名一致；当前仍使用调试签名，不能仅凭递增 versionCode 保证覆盖旧版
+- iOS 如随版本提供 unsigned IPA，必须填写相同 `release_tag`，并注明需自行签名后安装
 
 ---
 
@@ -183,17 +186,17 @@ gift_ledger-beta-windows-v1.3.2-beta.2-build1030202-setup.exe
 ### stable
 
 ```text
-pubspec.yaml  = 1.3.2+1030299
+pubspec.yaml  = 1.4.0+1040099
 channel       = stable
-release_tag   = v1.3.2（可留空）
-产物版本      = 1.3.2 / 1030299
+release_tag   = v1.4.0（可留空）
+产物版本      = 1.4.0 / 1040099
 ```
 
 ### beta
 
 ```text
-pubspec.yaml  = 1.3.2+1030299
+pubspec.yaml  = 1.4.0+1040099
 channel       = beta
-release_tag   = v1.3.2-beta.2（必填）
-产物版本      = 1.3.2-beta.2 / 1030202
+release_tag   = v1.4.0-beta.2（必填）
+产物版本      = 1.4.0-beta.2 / 1040002
 ```
