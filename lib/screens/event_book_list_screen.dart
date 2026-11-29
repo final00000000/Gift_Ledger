@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/event_book.dart';
 import '../services/storage_service.dart';
+import '../services/security_service.dart';
 import '../services/event_book_list_computation_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/lunar_utils.dart';
+import '../utils/security_unlock.dart';
 import '../widgets/event_book_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/lunar_calendar_picker.dart';
+import '../widgets/privacy_aware_text.dart';
+import '../widgets/privacy/privacy_guard.dart';
 import 'event_book_detail_screen.dart';
 
 class EventBookListScreen extends StatefulWidget {
@@ -50,7 +54,10 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
     setState(() => _isLoading = true);
     try {
       final books = await _db.getAllEventBooks();
-      final bookIds = books.where((book) => book.id != null).map((book) => book.id!).toList(growable: false);
+      final bookIds = books
+          .where((book) => book.id != null)
+          .map((book) => book.id!)
+          .toList(growable: false);
       final counts = await _db.getEventBookGiftCounts(bookIds);
       final snapshot = _computationService.buildSnapshot(
         eventBooks: books,
@@ -74,47 +81,63 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
     }
   }
 
-  void _showCreateOrEditDialog([EventBook? eventBook]) {
+  Future<void> _showCreateOrEditDialog([EventBook? eventBook]) async {
+    if (eventBook != null && !await SecurityService().ensureUnlocked(context)) {
+      return;
+    }
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => _EventBookForm(
-        eventBook: eventBook,
-        onSubmit: (newBook) async {
-          final navigator = Navigator.of(context);
-          final messenger = ScaffoldMessenger.of(context);
+      builder: (context) => PrivacyGuard(
+        child: _EventBookForm(
+          eventBook: eventBook,
+          onSubmit: (newBook) async {
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
 
-          try {
-            if (eventBook == null) {
-              await _db.insertEventBook(newBook);
-            } else {
-              await _db.updateEventBook(newBook);
+            if (eventBook != null &&
+                !await SecurityService().ensureUnlocked(context)) {
+              return;
             }
             if (!mounted) return;
+            try {
+              if (eventBook == null) {
+                await _db.insertEventBook(newBook);
+              } else {
+                await _db.updateEventBook(newBook);
+              }
+              if (!mounted) return;
 
-            navigator.pop();
-            _loadData();
-            messenger.showSnackBar(
-              SnackBar(content: Text(eventBook == null ? '已创建' : '已更新')),
-            );
-          } catch (e) {
-            if (!mounted) return;
-            messenger.showSnackBar(
-              SnackBar(content: Text('保存失败: $e')),
-            );
-          }
-        },
+              navigator.pop();
+              _loadData();
+              messenger.showSnackBar(
+                SnackBar(content: Text(eventBook == null ? '已创建' : '已更新')),
+              );
+            } catch (e) {
+              if (!mounted) return;
+              messenger.showSnackBar(
+                SnackBar(content: Text('保存失败: $e')),
+              );
+            }
+          },
+        ),
       ),
     );
   }
 
-  void _confirmDelete(EventBook eventBook) {
+  Future<void> _confirmDelete(EventBook eventBook) async {
+    if (!await SecurityService().ensureUnlocked(context)) return;
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('确认删除'),
-        content: Text('确定要删除活动簿 "${eventBook.name}" 吗？\n删除后，该活动簿下的所有礼金记录也将一并删除，且不可恢复。'),
+        content: PrivacyAwareText(
+          '确定要删除活动簿 "${eventBook.name}" 吗？\n删除后，该活动簿下的所有礼金记录也将一并删除，且不可恢复。',
+          mask: '确定要删除这个活动簿吗？\n删除后，该活动簿下的所有礼金记录也将一并删除，且不可恢复。',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -125,6 +148,8 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
               final navigator = Navigator.of(context);
               final messenger = ScaffoldMessenger.of(context);
 
+              if (!await SecurityService().ensureUnlocked(context)) return;
+              if (!mounted) return;
               try {
                 await _db.deleteEventBook(eventBook.id!);
                 if (!mounted) return;
@@ -153,7 +178,8 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('活动簿', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+        title: const Text('活动簿',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
@@ -185,7 +211,8 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => EventBookDetailScreen(eventBook: book),
+                              builder: (context) =>
+                                  EventBookDetailScreen(eventBook: book),
                             ),
                           ).then((_) => _loadData());
                         },
@@ -229,8 +256,8 @@ class _EventBookFormState extends State<_EventBookForm> {
       _noteController.text = widget.eventBook!.note ?? '';
       _selectedDate = widget.eventBook!.date;
     } else {
-       // Default values for new book
-       _typeController.text = '酒席'; // Common default
+      // Default values for new book
+      _typeController.text = '酒席'; // Common default
     }
   }
 
@@ -258,11 +285,13 @@ class _EventBookFormState extends State<_EventBookForm> {
     }
   }
 
-  InputDecoration _buildInputDecoration(String label, {String? hint, IconData? icon}) {
+  InputDecoration _buildInputDecoration(String label,
+      {String? hint, IconData? icon}) {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: icon != null ? Icon(icon, color: AppTheme.primaryColor) : null,
+      prefixIcon:
+          icon != null ? Icon(icon, color: AppTheme.primaryColor) : null,
       labelStyle: const TextStyle(
         color: AppTheme.textPrimary,
         fontWeight: FontWeight.w600,
@@ -276,11 +305,13 @@ class _EventBookFormState extends State<_EventBookForm> {
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide:
+            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide:
+            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -293,7 +324,7 @@ class _EventBookFormState extends State<_EventBookForm> {
   @override
   Widget build(BuildContext context) {
     final lunarStr = LunarUtils.getLunarDateString(_selectedDate);
-    
+
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -378,15 +409,19 @@ class _EventBookFormState extends State<_EventBookForm> {
                   onTap: _selectDate,
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+                      border: Border.all(
+                          color:
+                              AppTheme.textSecondary.withValues(alpha: 0.35)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today, color: AppTheme.primaryColor),
+                        const Icon(Icons.calendar_today,
+                            color: AppTheme.primaryColor),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -411,7 +446,8 @@ class _EventBookFormState extends State<_EventBookForm> {
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                        const Icon(Icons.chevron_right,
+                            color: AppTheme.textSecondary),
                       ],
                     ),
                   ),
@@ -431,20 +467,22 @@ class _EventBookFormState extends State<_EventBookForm> {
                 FilledButton(
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
-                      final lunar = LunarUtils.getLunarDateString(_selectedDate);
+                      final lunar =
+                          LunarUtils.getLunarDateString(_selectedDate);
                       final book = widget.eventBook?.copyWith(
-                        name: _nameController.text.trim(),
-                        type: _typeController.text.trim(),
-                        date: _selectedDate,
-                        lunarDate: lunar,
-                        note: _noteController.text.trim(),
-                      ) ?? EventBook(
-                        name: _nameController.text.trim(),
-                        type: _typeController.text.trim(),
-                        date: _selectedDate,
-                        lunarDate: lunar,
-                        note: _noteController.text.trim(),
-                      );
+                            name: _nameController.text.trim(),
+                            type: _typeController.text.trim(),
+                            date: _selectedDate,
+                            lunarDate: lunar,
+                            note: _noteController.text.trim(),
+                          ) ??
+                          EventBook(
+                            name: _nameController.text.trim(),
+                            type: _typeController.text.trim(),
+                            date: _selectedDate,
+                            lunarDate: lunar,
+                            note: _noteController.text.trim(),
+                          );
                       widget.onSubmit(book);
                     }
                   },
@@ -454,7 +492,9 @@ class _EventBookFormState extends State<_EventBookForm> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('保存', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: const Text('保存',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
