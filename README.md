@@ -3,7 +3,7 @@
 <div align="center">
 
 ![版本](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffinal00000000%2FGift_Ledger%2Fmaster%2Fversion.json&query=%24.version&label=%E7%89%88%E6%9C%AC&color=blue)
-![Flutter](https://img.shields.io/badge/Flutter-3.2.0-02569B?logo=flutter)
+![Flutter](https://img.shields.io/badge/Flutter-3.38.6-02569B?logo=flutter)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![平台](https://img.shields.io/badge/平台-Android%20%7C%20Windows%20%7C%20Web%20%7C%20iOS-lightgrey)
 
@@ -34,8 +34,12 @@ Android / Windows 版本现已支持 **App 内置更新检查**。
 |------|----------|------|
 | **Android** | [📦 APK 下载](https://github.com/final00000000/Gift_Ledger/releases/latest) | 支持 App 内更新；Release 仅提供 ARMv7 / ARM64 两种 APK，不再提供 x86 / x86_64 包 |
 | **Windows** | [📦 EXE 安装器下载](https://github.com/final00000000/Gift_Ledger/releases/latest) | 推荐使用安装器升级，支持 App 内拉起安装流程 |
-| **Web** | [📦 ZIP 下载](https://github.com/final00000000/Gift_Ledger/releases/latest) | 部署到静态托管 |
+| **Web** | [🔨 本地构建](./BUILD.md#-web-构建) | 构建后部署到静态托管；当前 Release 不提供 Web ZIP |
 | **iOS** | [📦 IPA 下载](https://github.com/final00000000/Gift_Ledger/releases/latest) | 提供未签名 IPA，仅供开发者自行签名或验证使用；不支持 App 内更新 |
+
+升级前请导出完整 JSON 备份；已有凭证时确认备份包含图片。
+Android 当前沿用调试签名，未配置固定发布密钥，**不保证覆盖旧版安装**。
+安装前请阅读[本次发布说明](./RELEASE_NOTES.md)；iOS IPA 需自行签名后安装。
 
 ---
 
@@ -43,9 +47,11 @@ Android / Windows 版本现已支持 **App 内置更新检查**。
 
 - **收支概览**：可视化统计与趋势图表
 - **快速记账**：多事由/关系/农历日期支持
-- **人情往来**：联系人管理、还礼提醒
-- **活动簿**：按活动整理与批量录入
-- **数据备份**：Excel/JSON 导出与导入
+- **人情往来**：联系人档案、别名搜索、同名身份选择、人工合并与还礼提醒
+- **活动簿**：名单粘贴核对、批量录入、渠道核账与封账
+- **凭证附件**：图片凭证、缩略图预览与随完整备份恢复
+- **数据备份**：Excel/JSON 导出，JSON 恢复预检、去重与恢复前快照
+- **隐私保护**：同时遮挡姓名、金额、备注、搜索词、编辑表单和凭证
 - **应用更新**：Android / Windows 支持启动自动检查、设置页手动检查、版本忽略与红点提醒
 
 ### 更新通道说明
@@ -82,8 +88,8 @@ Android / Windows 版本现已支持 **App 内置更新检查**。
 
 ## 🛠️ 技术栈
 
-- **框架**: Flutter 3.2.0+
-- **语言**: Dart 2.18.0+
+- **框架**: Flutter 3.38.6（当前验证与发布版本）
+- **语言**: Dart（随 Flutter SDK）
 - **数据库**: SQLite (sqflite)
 - **UI 设计**: Material Design 3
 - **数据导出**: Excel / JSON
@@ -91,6 +97,13 @@ Android / Windows 版本现已支持 **App 内置更新检查**。
 ---
 
 ## 📋 更新日志
+
+**v1.4.0 (2026-11-29)**
+- ✨ 新增联系人档案与合并、活动核账与封账、名单粘贴、图片凭证、可靠备份恢复
+- 🔐 隐藏金额时同步遮挡姓名、备注、搜索与凭证等敏感内容
+- 🎨 重绘五项功能界面，统一暖白、朱红的现代礼簿风格，并适配窄屏与大字
+- ⚡ 减少重复刷新、批量查询与图片读取开销；大数据性能边界见压测报告
+- 🐛 修复正式更新源分支与版本同步脚本，沿用 Android / Windows / iOS 产物命名
 
 **v1.3.2 (2026-03-26)**
 - ✨ 列表卡片展示备注摘要与状态标记，补齐自定义内容外显

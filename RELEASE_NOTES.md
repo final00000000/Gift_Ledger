@@ -1,33 +1,57 @@
-# Release Notes - v1.3.3
+# Release Notes - v1.4.0
 
-## 🎉 随礼记 v1.3.3
+## 🎉 随礼记 v1.4.0
 
-发布日期：2026-03-29
+发布日期：2026-11-29 · 通道：stable · Build：1040099
 
----
+本次带来五项现代礼簿功能，完善隐私遮挡，并统一新页面的暖白、朱红视觉风格。
 
-## ✨ 更新内容
+## ✨ 新增功能
 
-- 💾 `feat(backup)`: JSON 导出升级为完整备份，新增活动簿与更多字段的导入恢复
-- ⚙️ `feat(default-entry)`: 单条新增与批量新增统一遵循默认收礼 / 送礼设置
-- 🔐 `fix(security)`: PIN 与密保答案增加分级锁定与失败控制
-- 📊 `fix(statistics)`: 修复统计页年份筛选在窄屏下的溢出问题
-- ℹ️ `fix(update-ui)`: 不支持应用内更新的平台改为明确展示 unsupported 状态
-- 📦 `fix(android-release)`: 修复 `abiFilters` 与 split APK 发布参数冲突，恢复 Android Release 构建
-- 🪟 `fix(windows-release)`: 修复 GitHub Actions 在 PowerShell 下的 Windows 构建命令续行问题
-- 🍎 `build(ios-ipa)`: 为 GitHub Release 补充未签名 IPA，便于自行签名与验证
-- ♻️ `refactor(app-services)`: 拆分 StorageService 职责并下沉页面计算逻辑
-- 🧪 `test(flows)`: 新增覆盖主导航、新增记录、记录列表、待处理与统计筛选的关键流程测试
+- 👥 **联系人档案与合并**：支持姓名和别名搜索、同名身份选择、往来明细，以及确认冲突字段后合并联系人。
+- 📒 **活动核账与封账**：按收付款渠道核对金额和差额，支持封账、明确解封及过期核对结果校验。
+- 📋 **名单粘贴**：粘贴后逐行修正、排除记录、确认重复和联系人身份，核对完成后整批提交。
+- 🧾 **图片凭证**：支持缩略图、原图查看、隐私遮挡、封账只读，以及随完整备份恢复图片。
+- 💾 **可靠恢复**：导入前预检、稳定身份去重、还礼关联恢复、恢复前快照与缺失凭证修复。
 
----
+## 🐛 修复
+
+- 🔐 隐藏金额时同步遮挡姓名、备注、搜索词、编辑表单和凭证内容。
+- 🛡️ 补齐封账写保护、原子回礼、联系人身份校验、恢复并发校验与 Web 多标签写锁。
+- 🌐 修复 Web 正式入口的启动脚本，避免无效 JavaScript 导致空白页。
+- 🔄 正式更新清单默认读取 `master` 分支，修复版本同步脚本的正则和换行转义。
+
+## 🎨 界面与代码优化
+
+- 🎨 重绘联系人档案、核账单、名单核对、恢复向导和凭证画廊，适配窄屏、大字与桌面布局。
+- ♻️ 延续页面、服务与平台存储的分层，拆分长页面并复用隐私和展示组件。
+- ⚡ 批量校验联系人、后台解析与缩略图读取，成功事务统一通知一次，减少重复刷新。
+- 🧪 补齐迁移、身份、封账、恢复、隐私、窄屏大字和键盘等关键回归验证。
+- 📦 Android、Windows 和 iOS 构建统一使用已验证的 Flutter 3.38.6。
 
 ## 📦 发布产物
 
-- Android：
-  - `gift_ledger-stable-android-v1.3.3-build1030399-armeabi-v7a.apk`
-  - `gift_ledger-stable-android-v1.3.3-build1030399-arm64-v8a.apk`
-- Windows：`gift_ledger-stable-windows-v1.3.3-build1030399-setup.exe`
+- Android ARMv7：`gift_ledger-stable-android-v1.4.0-build1040099-armeabi-v7a.apk`
+- Android ARM64：`gift_ledger-stable-android-v1.4.0-build1040099-arm64-v8a.apk`
+- Windows 安装器：`gift_ledger-stable-windows-v1.4.0-build1040099-setup.exe`
+- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa`
 
----
+Web 可按构建指南自行构建和部署，本次不提供 Web ZIP。
 
-👉 [查看完整更新日志](./CHANGELOG.md)
+## 💾 升级与安装说明
+
+- **升级前先导出完整 JSON 备份并保存到应用之外**；已有凭证时，确认备份包含图片。当前版本会升级本地数据结构，旧版回退兼容性未验证。
+- **Android 当前仍使用调试签名，尚未配置固定发布密钥**。不同构建的签名可能不一致，不能保证直接覆盖旧版安装。若系统拒绝更新，请先保留旧应用与数据，确认备份完整后再处理；不要为安装新包直接卸载未备份的旧应用。
+- Windows 使用安装器安装或升级；Android / Windows 支持应用内检查和下载安装入口，Android 覆盖安装仍受上述签名限制。
+- **iOS IPA 未签名，需自行签名后安装**；不支持 App 内更新，本次不包含 App Store / TestFlight 发布。
+
+## 📊 验证与性能边界
+
+关键功能与隐私回归已经验证，并保留可复现测试、截图生成工具和压测结果。
+大数据量仍有全量读取和统计开销：本机 5 万条记录全量读取约 1.36 秒，统计约 407ms；
+加入数据写保护后的批量写入单次观测约 4.89 秒。以上不是 Android 真机数据，不表示所有路径均提速。
+Android 真机安装升级、帧率与耗电尚未验证。
+
+查看 [完整更新日志](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/CHANGELOG.md)、
+[使用指南](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/docs/LEDGER_UPGRADE_GUIDE.md)和
+[验证与压测报告](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/docs/LEDGER_UPGRADE_REPORT.md)。

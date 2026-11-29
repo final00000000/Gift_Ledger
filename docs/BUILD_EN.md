@@ -2,11 +2,13 @@
 
 This document explains how to build Gift Ledger locally and in GitHub Actions.
 
+Current stable version: `1.4.0+1040099`; Release tag: `v1.4.0`.
+
 ---
 
 ## ✅ Requirements
 
-- **Flutter SDK**: 3.2.0+
+- **Flutter SDK**: 3.38.6, the validated version pinned in CI
 - **Git**
 - **Android**: Android Studio / Android SDK (API 21+)
 - **Windows**: Visual Studio 2022 with C++ desktop workload
@@ -35,6 +37,11 @@ flutter doctor
 - The same ABI rule applies to local builds and GitHub Actions
 
 ### Split APKs per ABI
+
+Android release builds currently use `signingConfigs.debug` without a fixed release key.
+Signing certificates may differ between builds, so installing over an older APK is not guaranteed.
+This is not an app-store signing configuration. Before installation or upgrade, export a complete
+JSON backup outside the app, including receipt images where applicable.
 
 ```bash
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
@@ -94,6 +101,9 @@ It will:
 4. generate `releases/update-manifest.json`
 5. write Android `variants` so the app can resolve the correct ABI package
 
+Both the production update source and manifest publishing use the default `master` branch.
+The version sync workflow updates `version.json` from `pubspec.yaml`; release documentation must also be updated.
+
 ---
 
 ## 🌐 Web
@@ -101,6 +111,8 @@ It will:
 ```bash
 flutter build web --release
 ```
+
+Deploy `build/web/` to static hosting. The current Release does not include a Web ZIP.
 
 ---
 
@@ -129,3 +141,8 @@ Notes:
 - exports an unsigned IPA automatically
 - uploads the IPA as a workflow artifact
 - optionally uploads it to a GitHub Release when `release_tag` is provided
+
+For this release, set `channel=stable` and `release_tag=v1.4.0`.
+The artifact is `gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa`.
+You must sign it before installation. This is not App Store / TestFlight distribution,
+and iOS is excluded from the in-app update manifest.
