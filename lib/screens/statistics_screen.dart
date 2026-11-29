@@ -205,7 +205,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
                                         const SnackBar(
-                                          content: Text('金额已隐藏'),
+                                          content: Text('金额和姓名已隐藏'),
                                           duration: Duration(seconds: 1),
                                         ),
                                       );

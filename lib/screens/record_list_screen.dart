@@ -1,3 +1,4 @@
+import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
@@ -9,9 +10,12 @@ import '../services/record_list_computation_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/lunar_utils.dart';
 import 'add_record_screen.dart';
+import '../widgets/attachments/record_attachment_entry.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
 import '../widgets/privacy_aware_text.dart';
+import '../widgets/privacy/privacy_detail_row.dart';
+import '../widgets/privacy/privacy_search_field.dart';
 import '../widgets/records/record_summary_card.dart';
 
 abstract class RecordListStorage {
@@ -28,7 +32,8 @@ class _RecordListStorageAdapter implements RecordListStorage {
   final StorageService _storageService;
 
   @override
-  void addListener(VoidCallback listener) => _storageService.addListener(listener);
+  void addListener(VoidCallback listener) =>
+      _storageService.addListener(listener);
 
   @override
   Future<int> deleteGift(int id) => _storageService.deleteGift(id);
@@ -233,7 +238,7 @@ class _RecordListScreenState extends State<RecordListScreen>
               ),
             ),
             PrivacyAwareText(
-              '¥${_filteredTotalAmount.toStringAsFixed(0)}',
+              '¥${formatMoney(_filteredTotalAmount)}',
               style: const TextStyle(
                 color: AppTheme.textPrimary,
                 fontWeight: FontWeight.w900,
@@ -302,27 +307,9 @@ class _RecordListScreenState extends State<RecordListScreen>
               ),
             ],
           ),
-          child: TextField(
+          child: PrivacySearchField(
             controller: _searchController,
-            decoration: InputDecoration(
-              hintText: '搜索姓名',
-              prefixIcon:
-                  const Icon(Icons.search, color: AppTheme.textSecondary),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear,
-                          color: AppTheme.textSecondary),
-                      onPressed: () {
-                        _searchController.clear();
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-            ),
+            hasQuery: _searchQuery.isNotEmpty,
           ),
         ),
       ),
@@ -604,15 +591,16 @@ class _RecordListScreenState extends State<RecordListScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      PrivacyAwareText(
                         guestName,
+                        mask: '联系人',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      Text(
+                      PrivacyAwareText(
                         guest?.relationship ?? '',
                         style: const TextStyle(
                           fontSize: 14,
@@ -630,11 +618,12 @@ class _RecordListScreenState extends State<RecordListScreen>
             // 详情信息
             _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
             _buildDetailRow('事由', gift.eventType),
-            _buildDetailRow('金额', '¥${gift.amount.toStringAsFixed(0)}'),
+            _buildDetailRow('金额', '¥${formatMoney(gift.amount)}'),
             _buildDetailRow('日期', DateFormat('yyyy年MM月dd日').format(gift.date)),
             _buildDetailRow('农历', LunarUtils.getFullLunarString(gift.date)),
             if (gift.note != null && gift.note!.isNotEmpty)
               _buildDetailRow('备注', gift.note!),
+            RecordAttachmentEntry(gift: gift),
             const SizedBox(height: 24),
             // 操作按钮
             Row(
@@ -642,9 +631,11 @@ class _RecordListScreenState extends State<RecordListScreen>
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () async {
-                      Navigator.pop(context);
-                      final result = await Navigator.push(
-                        context,
+                      final navigator = Navigator.of(context);
+                      if (!await _verifySecurityLock()) return;
+                      if (!mounted) return;
+                      navigator.pop();
+                      final result = await navigator.push(
                         MaterialPageRoute(
                           builder: (context) => AddRecordScreen(
                               editingGift: gift, editingGuest: guest),
@@ -664,8 +655,11 @@ class _RecordListScreenState extends State<RecordListScreen>
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
+                    onPressed: () async {
+                      final navigator = Navigator.of(context);
+                      if (!await _verifySecurityLock()) return;
+                      if (!mounted) return;
+                      navigator.pop();
                       _confirmDelete(gift, guestName);
                     },
                     icon: const Icon(Icons.delete_outline),
@@ -686,33 +680,10 @@ class _RecordListScreenState extends State<RecordListScreen>
   }
 
   Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 60,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return PrivacyDetailRow(
+      label: label,
+      value: value,
+      sensitive: label == '金额' || label == '备注' || label == '事由',
     );
   }
 
@@ -721,8 +692,10 @@ class _RecordListScreenState extends State<RecordListScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('确认删除'),
-        content: Text(
-            '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${gift.amount.toStringAsFixed(0)}'),
+        content: PrivacyAwareText(
+          '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${formatMoney(gift.amount)}',
+          mask: '确定要删除这条记录吗？\n\n金额和姓名已隐藏',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -732,6 +705,9 @@ class _RecordListScreenState extends State<RecordListScreen>
             onPressed: () async {
               final navigator = Navigator.of(context);
               final messenger = ScaffoldMessenger.of(context);
+
+              if (!await _verifySecurityLock()) return;
+              if (!mounted) return;
 
               await _db.deleteGift(gift.id!);
               if (!mounted) return;
@@ -750,5 +726,3 @@ class _RecordListScreenState extends State<RecordListScreen>
     );
   }
 }
-
-

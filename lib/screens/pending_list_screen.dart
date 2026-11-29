@@ -1,3 +1,4 @@
+import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/gift.dart';
@@ -13,6 +14,7 @@ import '../services/export_service.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
 import '../widgets/records/pending_gift_card.dart';
+import '../widgets/privacy_aware_text.dart';
 import '../widgets/slidable/unified_slidable_pane.dart';
 import 'add_record_screen.dart';
 
@@ -36,7 +38,8 @@ class _PendingListStorageAdapter implements PendingListStorage {
   final StorageService _storageService;
 
   @override
-  void addListener(VoidCallback listener) => _storageService.addListener(listener);
+  void addListener(VoidCallback listener) =>
+      _storageService.addListener(listener);
 
   @override
   Future<List<Guest>> getAllGuests() => _storageService.getAllGuests();
@@ -46,10 +49,12 @@ class _PendingListStorageAdapter implements PendingListStorage {
       _storageService.incrementRemindedCount(giftId);
 
   @override
-  Future<List<Gift>> getPendingReceipts() => _storageService.getPendingReceipts();
+  Future<List<Gift>> getPendingReceipts() =>
+      _storageService.getPendingReceipts();
 
   @override
-  Future<List<Gift>> getUnreturnedGifts() => _storageService.getUnreturnedGifts();
+  Future<List<Gift>> getUnreturnedGifts() =>
+      _storageService.getUnreturnedGifts();
 
   @override
   void removeListener(VoidCallback listener) =>
@@ -105,8 +110,8 @@ class _PendingListScreenState extends State<PendingListScreen>
   @override
   void initState() {
     super.initState();
-    _storageService = widget.storageService ??
-        _PendingListStorageAdapter(StorageService());
+    _storageService =
+        widget.storageService ?? _PendingListStorageAdapter(StorageService());
     _tabController = TabController(length: 2, vsync: this);
     // 监听 StorageService 变化，自动刷新数据
     _storageService.addListener(_onDataChanged);
@@ -179,8 +184,6 @@ class _PendingListScreenState extends State<PendingListScreen>
       _pendingReceipts = snapshot.pendingReceipts;
     });
   }
-
-
 
   void _showSortMenu() {
     showModalBottomSheet(
@@ -351,7 +354,7 @@ class _PendingListScreenState extends State<PendingListScreen>
         builder: (context, setDialogState) {
           String amount = fuzzyAmount
               ? _reminderService.fuzzyAmount(gift.amount)
-              : '${gift.amount.toStringAsFixed(0)}元';
+              : '${formatMoney(gift.amount)}元';
 
           String previewText = templates[selectedIndex]
               .replaceAll('{对方}', guest.name)
@@ -418,8 +421,9 @@ class _PendingListScreenState extends State<PendingListScreen>
                       border: Border.all(
                           color: AppTheme.primaryColor.withValues(alpha: 0.2)),
                     ),
-                    child: Text(
+                    child: PrivacyAwareText(
                       previewText,
+                      mask: '金额和姓名已隐藏',
                       style: const TextStyle(fontSize: 14, height: 1.5),
                     ),
                   ),
@@ -447,6 +451,8 @@ class _PendingListScreenState extends State<PendingListScreen>
               ),
               FilledButton.icon(
                 onPressed: () async {
+                  if (!await _verifySecurityLock()) return;
+                  if (!mounted) return;
                   // 复制并分享
                   await Share.share(previewText);
                   // 增加提醒计数
@@ -573,7 +579,9 @@ class _PendingListScreenState extends State<PendingListScreen>
                   borderRadius: const BorderRadius.all(Radius.circular(16)),
                 ),
                 UnifiedSlidableAction(
-                  label: isReceived ? '编辑' : (gift.remindedCount > 2 ? '已提醒' : '提醒'),
+                  label: isReceived
+                      ? '编辑'
+                      : (gift.remindedCount > 2 ? '已提醒' : '提醒'),
                   color: isReceived
                       ? const Color(0xFF2C2C2E)
                       : (gift.remindedCount > 2 ? Colors.grey : Colors.blue),

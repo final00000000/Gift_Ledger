@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/pending_list_screen.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/records/pending_gift_card.dart';
 
 class FakePendingListStorageService implements PendingListStorage {
@@ -42,7 +43,8 @@ class FakePendingListStorageService implements PendingListStorage {
     int giftId, {
     required bool isReturned,
     int? relatedRecordId,
-  }) async => 1;
+  }) async =>
+      1;
 }
 
 class DelayedPendingListStorageService extends FakePendingListStorageService {
@@ -71,6 +73,9 @@ class DelayedPendingListStorageService extends FakePendingListStorageService {
 }
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   testWidgets('PendingListScreen 会通过真实页面接线展示备注摘要', (WidgetTester tester) async {
     final storage = FakePendingListStorageService(
       unreturnedGifts: [

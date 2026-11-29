@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/record_list_screen.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/records/record_summary_card.dart';
 
 class FakeRecordListStorageService implements RecordListStorage {
@@ -32,6 +33,9 @@ class FakeRecordListStorageService implements RecordListStorage {
 }
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   testWidgets('RecordListScreen 会通过真实页面接线展示备注摘要', (WidgetTester tester) async {
     final storage = FakeRecordListStorageService(
       gifts: [
