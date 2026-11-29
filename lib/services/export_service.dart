@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
@@ -7,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import '../models/event_book.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
 import 'storage_service.dart';
+import 'backup/backup_service.dart';
 
 class ImportResult {
   final int insertedGuests;
@@ -44,40 +43,16 @@ class ExportService {
       MethodChannel('com.giftmoney.gift_ledger/file_saver');
 
   Future<String?> exportToJson() async {
-    try {
-      final guests = await _storage.getAllGuests();
-      final gifts = await _storage.getAllGifts();
-      final eventBooks = await _storage.getAllEventBooks();
-      final result = await compute(
-        _exportToJsonInBackground,
-        _ExportPayload(
-          guests: guests.map((guest) => guest.toMap()).toList(),
-          gifts: gifts.map((gift) => gift.toMap()).toList(),
-          eventBooks: eventBooks.map((eventBook) => eventBook.toMap()).toList(),
-        ),
-      );
-
-      final fileName = '随礼记_备份_${_dateFormat.format(DateTime.now())}.json';
-      return await _saveFile(
-        bytes: utf8.encode(result),
-        fileName: fileName,
-      );
-    } catch (e) {
-      throw Exception('导出 JSON 失败: $e');
-    }
+    final bytes = await BackupService().exportBytes();
+    return _saveFile(
+        bytes: bytes,
+        fileName: '随礼记_完整备份_${_dateFormat.format(DateTime.now())}.json');
   }
 
-  static String _exportToJsonInBackground(_ExportPayload payload) {
-    final data = {
-      'version': '2.0',
-      'exportMode': 'full_backup',
-      'exportDate': DateTime.now().toIso8601String(),
-      'guests': payload.guests,
-      'gifts': payload.gifts,
-      'eventBooks': payload.eventBooks,
-    };
-
-    return const JsonEncoder.withIndent('  ').convert(data);
+  Future<String?> exportRecoverySnapshot() async {
+    final bytes = await BackupService().lastRecoveryBytes();
+    if (bytes == null) throw StateError('尚未生成恢复前快照');
+    return _saveFile(bytes: bytes, fileName: '随礼记_恢复前快照.json');
   }
 
   Future<String?> exportToExcel() async {
@@ -156,7 +131,7 @@ class ExportService {
         final guestName = guest?.name ?? '未知';
         final relationship = guest?.relationship ?? '其他';
         final daysPassed = DateTime.now().difference(gift.date).inDays;
-        
+
         List<CellValue> row = [
           TextCellValue(guestName),
           TextCellValue(relationship),
@@ -168,8 +143,9 @@ class ExportService {
         ];
         sheet.appendRow(row);
       }
-      
-      final fileName = '随礼记_$listType清单_${_dateFormat.format(DateTime.now())}.xlsx';
+
+      final fileName =
+          '随礼记_$listType清单_${_dateFormat.format(DateTime.now())}.xlsx';
       final fileBytes = excel.encode();
 
       if (fileBytes != null) {
@@ -191,10 +167,10 @@ class ExportService {
       throw Exception('分享失败：文件不存在');
     }
 
-    final mimeType = path.endsWith('.json') 
-        ? 'application/json' 
+    final mimeType = path.endsWith('.json')
+        ? 'application/json'
         : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-        
+
     await Share.shareXFiles(
       [XFile(path, mimeType: mimeType)],
       text: '随礼记数据导出',
@@ -205,6 +181,15 @@ class ExportService {
     required List<int> bytes,
     required String fileName,
   }) async {
+    if (kIsWeb) {
+      return FilePicker.platform.saveFile(
+        dialogTitle: '保存导出文件',
+        fileName: fileName,
+        type: FileType.custom,
+        allowedExtensions: [fileName.split('.').last],
+        bytes: Uint8List.fromList(bytes),
+      );
+    }
     if (Platform.isAndroid) {
       final tempDir = await getTemporaryDirectory();
       final tempFile = File('${tempDir.path}/$fileName');
@@ -276,138 +261,13 @@ class ExportService {
 
   // --- Import Methods ---
 
+  /// 仅供明确确认后的程序调用；交互入口使用恢复页预检。
   Future<ImportResult> importFromJson(String filePath) async {
-    int newGuests = 0;
-    int newGifts = 0;
-    List<String> errors = [];
-
-    try {
-      final file = File(filePath);
-      final jsonString = await file.readAsString();
-      final Map<String, dynamic> data = jsonDecode(jsonString);
-
-      if (data['guests'] != null) {
-        final List guestsList = data['guests'];
-        // 创建旧 ID 到新 ID 的映射，因为导入后数据库 ID 会变
-        Map<int, int> guestIdMap = {};
-
-        for (var gMap in guestsList) {
-          try {
-            // 尝试通过姓名查找现有 Guest
-            final String name = gMap['name'];
-            final existingGuest = await _storage.getGuestByName(name);
-            final int oldId = gMap['id']; // 备份文件里的 ID
-
-            if (existingGuest != null) {
-              guestIdMap[oldId] = existingGuest.id!;
-            } else {
-              // 创建新 Guest
-              final guest = Guest(
-                name: name,
-                relationship: gMap['relationship'] ?? '其他',
-                phone: gMap['phone'],
-                note: gMap['note'],
-              );
-              final newId = await _storage.insertGuest(guest);
-              guestIdMap[oldId] = newId;
-              newGuests++;
-            }
-          } catch (e) {
-            errors.add('导入宾客失败: $gMap - $e');
-          }
-        }
-
-      if (data['eventBooks'] != null) {
-        final eventBooksList = data['eventBooks'] as List;
-        final eventBookIdMap = <int, int>{};
-
-        for (final bookMap in eventBooksList) {
-          try {
-            final oldId = bookMap['id'] as int;
-            final eventBook = EventBook.fromMap(Map<String, dynamic>.from(bookMap));
-            final newId = await _storage.insertEventBook(eventBook.copyWith(id: null));
-            eventBookIdMap[oldId] = newId;
-          } catch (e) {
-            errors.add('导入活动簿失败: $bookMap - $e');
-          }
-        }
-
-        if (data['gifts'] != null) {
-          final List giftsList = data['gifts'];
-          for (var gMap in giftsList) {
-            try {
-              final int oldGuestId = gMap['guestId'];
-              final int? targetGuestId = guestIdMap[oldGuestId];
-
-              if (targetGuestId != null) {
-                final oldEventBookId = gMap['eventBookId'] as int?;
-                final targetEventBookId = oldEventBookId == null
-                    ? null
-                    : eventBookIdMap[oldEventBookId];
-                final gift = Gift(
-                  guestId: targetGuestId,
-                  amount: (gMap['amount'] as num).toDouble(),
-                  isReceived: gMap['isReceived'] == 1 || gMap['isReceived'] == true,
-                  eventType: gMap['eventType'],
-                  eventBookId: targetEventBookId,
-                  date: DateTime.parse(gMap['date']),
-                  note: gMap['note'],
-                  relatedRecordId: null,
-                  isReturned: gMap['isReturned'] == 1 || gMap['isReturned'] == true,
-                  returnDueDate: gMap['returnDueDate'] != null
-                      ? DateTime.tryParse(gMap['returnDueDate'])
-                      : null,
-                  remindedCount: (gMap['remindedCount'] as int?) ?? 0,
-                );
-                await _storage.insertGift(gift);
-                newGifts++;
-              } else {
-                errors.add('跳过记录: 找不到对应宾客 (Old ID: $oldGuestId)');
-              }
-            } catch (e) {
-              errors.add('导入礼金记录失败: $gMap - $e');
-            }
-          }
-        }
-      } else if (data['gifts'] != null) {
-        final List giftsList = data['gifts'];
-        for (var gMap in giftsList) {
-          try {
-            final int oldGuestId = gMap['guestId'];
-            final int? targetGuestId = guestIdMap[oldGuestId];
-
-            if (targetGuestId != null) {
-              final gift = Gift(
-                guestId: targetGuestId,
-                amount: (gMap['amount'] as num).toDouble(),
-                isReceived: gMap['isReceived'] == 1 || gMap['isReceived'] == true,
-                eventType: gMap['eventType'],
-                date: DateTime.parse(gMap['date']),
-                note: gMap['note'],
-                relatedRecordId: null,
-                isReturned: gMap['isReturned'] == 1 || gMap['isReturned'] == true,
-                returnDueDate: gMap['returnDueDate'] != null
-                    ? DateTime.tryParse(gMap['returnDueDate'])
-                    : null,
-                remindedCount: (gMap['remindedCount'] as int?) ?? 0,
-              );
-              await _storage.insertGift(gift);
-              newGifts++;
-            } else {
-              errors.add('跳过记录: 找不到对应宾客 (Old ID: $oldGuestId)');
-            }
-          } catch (e) {
-            errors.add('导入礼金记录失败: $gMap - $e');
-          }
-        }
-      }
-      }
-    } catch (e) {
-      errors.add('文件解析失败: $e');
-      throw Exception('导入失败: $e');
-    }
-
-    return ImportResult(insertedGuests: newGuests, insertedGifts: newGifts, errors: errors);
+    final service = BackupService();
+    final plan = await service.preview(await service.readPath(filePath));
+    await service.apply(plan);
+    return ImportResult(
+        insertedGuests: plan.newGuests, insertedGifts: plan.newGifts);
   }
 
   Future<ImportResult> importFromExcel(String filePath) async {
@@ -416,7 +276,8 @@ class ExportService {
     List<String> errors = [];
 
     try {
-      var bytes = File(filePath).readAsBytesSync();
+      final contacts = await _storage.getAllGuests();
+      var bytes = await File(filePath).readAsBytes();
       var excel = Excel.decodeBytes(bytes);
 
       for (var table in excel.tables.keys) {
@@ -430,7 +291,7 @@ class ExportService {
 
         var headerRow = sheet.rows.first;
         Map<String, int> columnIndex = {};
-        
+
         for (int i = 0; i < headerRow.length; i++) {
           final cellValue = _getCellValue(headerRow.elementAtOrNull(i)).trim();
           if (cellValue.isNotEmpty) {
@@ -440,10 +301,13 @@ class ExportService {
 
         // 检查必需列
         final requiredColumns = {'姓名', '金额', '类型'};
-        final missingColumns = requiredColumns.where((col) => !columnIndex.containsKey(col)).toList();
-        
+        final missingColumns = requiredColumns
+            .where((col) => !columnIndex.containsKey(col))
+            .toList();
+
         if (missingColumns.isNotEmpty) {
-          throw Exception('Excel缺少必需列: ${missingColumns.join(", ")}\n必需列为: 姓名、金额、类型');
+          throw Exception(
+              'Excel缺少必需列: ${missingColumns.join(", ")}\n必需列为: 姓名、金额、类型');
         }
 
         final nameIdx = columnIndex['姓名']!;
@@ -456,14 +320,16 @@ class ExportService {
 
         // 获取现有所有礼金记录用于重复检测
         final existingGifts = await _storage.getAllGifts();
-        final seenGiftKeys = existingGifts.map((gift) => [
-          gift.guestId,
-          gift.amount,
-          gift.isReceived,
-          gift.date.year,
-          gift.date.month,
-          gift.date.day,
-        ].join('|')).toSet();
+        final seenGiftKeys = existingGifts
+            .map((gift) => [
+                  gift.guestId,
+                  gift.amount,
+                  gift.isReceived,
+                  gift.date.year,
+                  gift.date.month,
+                  gift.date.day,
+                ].join('|'))
+            .toSet();
 
         // 处理数据行（跳过表头）
         for (int rowIndex = 1; rowIndex < sheet.rows.length; rowIndex++) {
@@ -502,8 +368,9 @@ class ExportService {
             }
 
             // 解析可选字段
-            final relationVal = relationIdx != null 
-                ? _getCellValue(row.elementAtOrNull(relationIdx), defaultVal: '其他')
+            final relationVal = relationIdx != null
+                ? _getCellValue(row.elementAtOrNull(relationIdx),
+                    defaultVal: '其他')
                 : '其他';
             final eventVal = eventIdx != null
                 ? _getCellValue(row.elementAtOrNull(eventIdx), defaultVal: '其他')
@@ -517,12 +384,19 @@ class ExportService {
 
             // 处理 Guest
             int guestId;
-            final existingGuest = await _storage.getGuestByName(nameVal);
+            final matches =
+                contacts.where((guest) => guest.name == nameVal).toList();
+            if (matches.length > 1) {
+              errors.add('第${rowIndex + 1}行: 同名联系人不唯一，请先在联系人页核对');
+              continue;
+            }
+            final existingGuest = matches.isEmpty ? null : matches.single;
             if (existingGuest != null) {
               guestId = existingGuest.id!;
             } else {
               final newGuest = Guest(name: nameVal, relationship: relationVal);
               guestId = await _storage.insertGuest(newGuest);
+              contacts.add(newGuest.copyWith(id: guestId));
               newGuests++;
             }
 
@@ -537,7 +411,8 @@ class ExportService {
             final isDuplicate = seenGiftKeys.contains(giftKey);
 
             if (isDuplicate) {
-              errors.add('第${rowIndex + 1}行: 检测到重复数据，已跳过 ($nameVal, ¥$amountVal, ${_dateFormat.format(dateVal)})');
+              errors.add(
+                  '第${rowIndex + 1}行: 检测到重复数据，已跳过 ($nameVal, ¥$amountVal, ${_dateFormat.format(dateVal)})');
               continue;
             }
 
@@ -554,7 +429,6 @@ class ExportService {
             await _storage.insertGift(gift);
             seenGiftKeys.add(giftKey);
             newGifts++;
-
           } catch (e) {
             errors.add('第${rowIndex + 1}行解析失败: $e');
             continue;
@@ -565,12 +439,11 @@ class ExportService {
       throw Exception('Excel读取失败: $e');
     }
 
-    return ImportResult(insertedGuests: newGuests, insertedGifts: newGifts, errors: errors);
+    return ImportResult(
+        insertedGuests: newGuests, insertedGifts: newGifts, errors: errors);
   }
 
   // --- Helpers ---
-
-
 
   String _getCellValue(Data? data, {String defaultVal = ''}) {
     if (data == null || data.value == null) return defaultVal;
@@ -583,23 +456,24 @@ class ExportService {
     final cell = data.value;
     if (cell is DoubleCellValue) return cell.value;
     if (cell is IntCellValue) return cell.value.toDouble();
-    if (cell is TextCellValue) return double.tryParse(cell.value.toString()) ?? 0.0;
+    if (cell is TextCellValue)
+      return double.tryParse(cell.value.toString()) ?? 0.0;
     return 0.0;
   }
-  
+
   DateTime _getDateValue(Data? data) {
     if (data == null || data.value == null) return DateTime.now();
     final cell = data.value;
-    
+
     if (cell is DateCellValue) {
       return DateTime(cell.year, cell.month, cell.day, 0, 0);
     }
     if (cell is TextCellValue) {
-       try {
-         return DateTime.parse(cell.value.toString());
-       } catch(_) {
-         return DateTime.now();
-       }
+      try {
+        return DateTime.parse(cell.value.toString());
+      } catch (_) {
+        return DateTime.now();
+      }
     }
     return DateTime.now();
   }
