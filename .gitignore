@@ -64,6 +64,8 @@ android/key.properties
 .cursor/
 .trellis/
 AGENTS.md
+.playwright-mcp/
+devtools_options.yaml
 
 # Build scripts (may contain sensitive info)
 build_release.bat
