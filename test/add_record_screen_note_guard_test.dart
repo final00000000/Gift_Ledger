@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/add_record_screen.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/add_record/record_note_field.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,7 +85,9 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    SecurityService().unlock();
   });
+  tearDown(() => SecurityService().lock());
 
   testWidgets('AddRecordScreen 编辑 legacy 超长备注时：原文可见、超限时禁止保存、删减后允许保存',
       (WidgetTester tester) async {

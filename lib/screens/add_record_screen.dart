@@ -7,10 +7,17 @@ import '../services/add_record_assist_service.dart';
 import '../services/app_settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_toast.dart';
-import '../widgets/custom_numpad.dart';
 import '../widgets/lunar_calendar_picker.dart';
-import '../widgets/add_record/record_note_field.dart';
+import '../widgets/add_record/add_record_form.dart';
+import '../widgets/add_record/record_save_confirmation.dart';
+import '../widgets/add_record/contact_identity_picker.dart';
+import '../models/ledger/model_values.dart';
+import '../services/ledger/ledger_service.dart';
+import '../widgets/privacy/privacy_guard.dart';
+import '../widgets/privacy_aware_text.dart';
+import '../services/security_service.dart';
 import '../utils/record_note_policy.dart';
+import '../utils/money_format.dart';
 
 abstract class AddRecordStorage {
   Future<List<Guest>> getAllGuests();
@@ -35,10 +42,12 @@ class _AddRecordStorageAdapter implements AddRecordStorage {
   Future<List<Guest>> getAllGuests() => _storageService.getAllGuests();
 
   @override
-  Future<List<Gift>> getPendingReceipts() => _storageService.getPendingReceipts();
+  Future<List<Gift>> getPendingReceipts() =>
+      _storageService.getPendingReceipts();
 
   @override
-  Future<List<Gift>> getUnreturnedGifts() => _storageService.getUnreturnedGifts();
+  Future<List<Gift>> getUnreturnedGifts() =>
+      _storageService.getUnreturnedGifts();
 
   @override
   Future<void> saveGiftWithGuest(Gift gift, Guest guest) =>
@@ -46,6 +55,9 @@ class _AddRecordStorageAdapter implements AddRecordStorage {
 
   @override
   Future<int> updateGift(Gift gift) => _storageService.updateGift(gift);
+
+  Future<void> saveEditedRecord(Gift gift, Guest? guest) =>
+      const LedgerService().updateGiftWithGuest(gift, guest);
 
   @override
   Future<int> updateGuest(Guest guest) => _storageService.updateGuest(guest);
@@ -103,6 +115,9 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   final TextEditingController _noteController = TextEditingController();
 
   String _amount = '0';
+  String _paymentMethod = 'unknown';
+  Guest? _selectedGuest;
+  bool _preparingSave = false;
   bool _isReceived = true;
   String _eventType = EventTypes.wedding;
   String _relationship = RelationshipTypes.friend;
@@ -122,6 +137,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   void initState() {
     super.initState();
     _db = widget.storageService ?? _AddRecordStorageAdapter(StorageService());
+    _eventBookId = widget.initialEventBookId;
     _loadSettings();
     _loadGuests();
     _nameController.addListener(_onNameChanged);
@@ -148,7 +164,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         _eventType = widget.prefillEventType!;
       }
       if (widget.prefillAmount != null) {
-        _amount = widget.prefillAmount!.toStringAsFixed(0);
+        _amount = formatMoney(widget.prefillAmount!);
       }
       if (widget.prefillIsReceived != null) {
         _isReceived = widget.prefillIsReceived!;
@@ -161,7 +177,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     final guest = widget.editingGuest;
 
     setState(() {
-      _amount = gift.amount.toStringAsFixed(0);
+      _amount = formatMoney(gift.amount);
+      _paymentMethod = gift.paymentMethod;
       _isReceived = gift.isReceived;
       _eventType = gift.eventType;
       _eventBookId = gift.eventBookId;
@@ -173,6 +190,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       if (guest != null) {
         _nameController.text = guest.name;
         _relationship = guest.relationship;
+        _selectedGuest = guest;
       }
     });
   }
@@ -206,10 +224,55 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   }
 
   Future<void> _loadGuests() async {
-    _existingGuests = await _db.getAllGuests();
+    try {
+      final guests = await _db.getAllGuests();
+      if (!mounted) return;
+      _existingGuests = guests;
+      final id = widget.prefillGuestId;
+      if (id != null &&
+          _selectedGuest == null &&
+          _nameController.text == widget.prefillGuestName) {
+        final matches = guests.where((guest) => guest.id == id);
+        if (matches.isNotEmpty) {
+          setState(() {
+            _selectedGuest = matches.first;
+            _relationship = matches.first.relationship;
+          });
+        }
+      }
+    } catch (_) {
+      // 保存前重新读取并报告异常，避免加载失败被误认为没有同名联系人。
+    }
+  }
+
+  Future<Guest?> _resolveIdentity(String name) async {
+    if (_selectedGuest?.name == name) {
+      return _selectedGuest!.copyWith(relationship: _relationship);
+    }
+    final guests = await _db.getAllGuests();
+    if (!mounted) return null;
+    if (widget.prefillGuestId != null && name == widget.prefillGuestName) {
+      final selected =
+          guests.where((guest) => guest.id == widget.prefillGuestId);
+      if (selected.isEmpty) throw StateError('预选联系人已不存在，请重新选择');
+      return selected.first;
+    }
+    final candidates = guests.where((guest) => guest.name == name).toList();
+    if (candidates.isEmpty) {
+      if (widget.editingGuest != null) {
+        return widget.editingGuest!
+            .copyWith(name: name, relationship: _relationship);
+      }
+      return Guest(
+          name: name, relationship: _relationship, stableId: newStableId());
+    }
+    return chooseContactIdentity(context,
+        name: name, candidates: candidates, relationship: _relationship);
   }
 
   void _onNameChanged() {
+    if (_selectedGuest?.name != _nameController.text.trim())
+      _selectedGuest = null;
     final query = _nameController.text.trim().toLowerCase();
     if (query.isEmpty) {
       _hideOverlay();
@@ -218,7 +281,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         _showSuggestions = false;
       });
     } else {
-      _filteredGuests = _addRecordAssistService.filterGuests(_existingGuests, query);
+      _filteredGuests =
+          _addRecordAssistService.filterGuests(_existingGuests, query);
       setState(() {
         _showSuggestions = _filteredGuests.isNotEmpty;
       });
@@ -232,6 +296,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
 
   void _showOverlay() {
     _hideOverlay();
+    if (!SecurityService().isUnlocked.value) return;
     _overlayEntry = _createOverlayEntry();
     Overlay.of(context).insert(_overlayEntry!);
   }
@@ -279,9 +344,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                     return ListTile(
                       leading: const Icon(Icons.person_search_rounded,
                           color: AppTheme.primaryColor),
-                      title: Text(g.name,
+                      title: PrivacyAwareText(g.name,
+                          mask: '联系人',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(g.relationship,
+                      subtitle: PrivacyAwareText(contactIdentityDescription(g),
                           style: const TextStyle(fontSize: 12)),
                       onTap: () {
                         _selectGuest(g);
@@ -301,6 +367,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     setState(() {
       _nameController.text = guest.name;
       _relationship = guest.relationship;
+      _selectedGuest = guest;
     });
     _hideOverlay();
     // 选择后可能需要收起键盘或者保持焦?
@@ -368,38 +435,9 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     }
   }
 
-  Widget _buildConfirmationRow(String label, String value,
-      {bool isHighlight = false}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppTheme.textSecondary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            softWrap: !isHighlight,
-            maxLines: isHighlight ? 1 : 3,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: isHighlight ? AppTheme.primaryColor : AppTheme.textPrimary,
-              fontWeight: isHighlight ? FontWeight.w900 : FontWeight.w700,
-              fontSize: isHighlight ? 24 : 16,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Future<void> _saveRecord() async {
+    if (!SecurityService().isUnlocked.value || _preparingSave || _isSaving)
+      return;
     final name = _nameController.text.trim();
     final amountDouble = double.tryParse(_amount) ?? 0;
     final noteError = validateRecordNoteForSave(_noteController.text);
@@ -410,7 +448,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       return;
     }
 
-    if (amountDouble <= 0) {
+    if (!amountDouble.isFinite || amountDouble <= 0) {
       CustomToast.show(context, '请输入有效金额', isError: true);
       return;
     }
@@ -424,110 +462,49 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _showNumpad = false);
 
-    // 显示确认弹窗
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(AppTheme.spacingL),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              '确认保存记录',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            _buildConfirmationRow('金额', '¥ $_amount', isHighlight: true),
-            const Divider(height: 32),
-            _buildConfirmationRow('类型', _isReceived ? '收礼' : '送礼'),
-            const SizedBox(height: 16),
-            _buildConfirmationRow('对象', '$name ($_relationship)'),
-            const SizedBox(height: 16),
-            _buildConfirmationRow(
-                '日期', DateFormat('yyyy-MM-dd').format(_selectedDate)),
-            if (savedNote != null) ...[
-              const SizedBox(height: 16),
-              _buildConfirmationRow('备注', savedNote),
-            ],
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      backgroundColor: Colors.grey[100],
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                    ),
-                    child: const Text('返回修改',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black54)),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _executeSave(name, amountDouble, savedNote);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      backgroundColor: _isReceived
-                          ? AppTheme.primaryColor
-                          : AppTheme.accentColor,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                      elevation: 0,
-                    ),
-                    child: const Text('确认写入',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            fontSize: 16)),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
+    setState(() => _preparingSave = true);
+    try {
+      final contact = await _resolveIdentity(name);
+      if (contact == null || !mounted || !SecurityService().isUnlocked.value) {
+        return;
+      }
+      if (widget.editingGift?.relatedRecordId != null &&
+          contact.id != widget.editingGift!.guestId) {
+        throw StateError('此记录已关联还礼，不能改记到其他联系人');
+      }
+      setState(() {
+        _selectedGuest = contact;
+        _relationship = contact.relationship;
+      });
+      final confirmed = await showRecordSaveConfirmation(context,
+          amount: _amount,
+          name: name,
+          relationship: _relationship,
+          date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+          isReceived: _isReceived,
+          paymentMethod: _paymentMethod,
+          note: savedNote);
+      if (confirmed == true && mounted && SecurityService().isUnlocked.value) {
+        await _executeSave(name, amountDouble, savedNote);
+      }
+    } catch (error) {
+      if (mounted) CustomToast.show(context, '无法确认联系人: $error', isError: true);
+    } finally {
+      if (mounted) setState(() => _preparingSave = false);
+    }
   }
 
   Future<void> _executeSave(
       String name, double amount, String? savedNote) async {
+    if (!SecurityService().isUnlocked.value) return;
     setState(() => _isSaving = true);
 
     try {
       // 编辑模式：更新现有记录
       if (widget.editingGift != null) {
-        final giftToUpdate = Gift(
-          id: widget.editingGift!.id,
-          guestId: widget.editingGift!.guestId,
+        final giftToUpdate = widget.editingGift!.copyWith(
+          guestId: _selectedGuest?.id ?? widget.editingGift!.guestId,
+          paymentMethod: _paymentMethod,
           amount: amount,
           isReceived: _isReceived,
           eventType: _eventType,
@@ -536,18 +513,18 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
           note: savedNote,
         );
 
-        await _db.updateGift(giftToUpdate);
-
-        // 如果姓名或关系变了，更新 Guest
-        if (widget.editingGuest != null) {
-          if (widget.editingGuest!.name != name ||
-              widget.editingGuest!.relationship != _relationship) {
-            final guestToUpdate = Guest(
-              id: widget.editingGuest!.id,
-              name: name,
-              relationship: _relationship,
-            );
-            await _db.updateGuest(guestToUpdate);
+        final selected = _selectedGuest ?? widget.editingGuest;
+        final guestToUpdate =
+            selected?.copyWith(name: name, relationship: _relationship);
+        if (_db is _AddRecordStorageAdapter) {
+          await _db.saveEditedRecord(giftToUpdate, guestToUpdate);
+        } else {
+          // 外部测试适配接口保持不变；生产路径使用上方原子事务。
+          if (guestToUpdate?.id == null) throw StateError('此适配器不支持新建记录归属');
+          await _db.updateGift(giftToUpdate);
+          if (widget.editingGuest?.name != name ||
+              widget.editingGuest?.relationship != _relationship) {
+            await _db.updateGuest(guestToUpdate!);
           }
         }
 
@@ -557,36 +534,41 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         }
       } else {
         // 新增模式：创建新记录
-        final guest = Guest(
-          name: name,
-          relationship: _relationship,
-        );
+        final guest = _selectedGuest ??
+            Guest(
+              name: name,
+              relationship: _relationship,
+              stableId: newStableId(),
+            );
 
+        var relatedId =
+            guest.id == widget.prefillGuestId ? widget.relatedGiftId : null;
+        if (relatedId == null && guest.id != null) {
+          setState(() => _isSaving = false);
+          relatedId = _isReceived
+              ? await _checkAndSuggestLinkForReceived(name, amount)
+              : await _checkAndSuggestLink(name, amount);
+          if (!mounted || !SecurityService().isUnlocked.value) return;
+          setState(() => _isSaving = true);
+        }
         final gift = Gift(
-          guestId: 0,
+          guestId: guest.id ?? 0,
+          paymentMethod: _paymentMethod,
           amount: amount,
           isReceived: _isReceived,
           eventType: _eventType,
           eventBookId: _eventBookId,
           date: _selectedDate,
           note: savedNote,
-          relatedRecordId: widget.relatedGiftId,
-          isReturned: widget.relatedGiftId != null, // 如果有关联ID，则标记为已还
+          relatedRecordId: relatedId,
+          isReturned: relatedId != null,
         );
 
         await _db.saveGiftWithGuest(gift, guest);
 
         // 如果有预设关联记录，也标记原记录为已还
-        if (widget.relatedGiftId != null) {
-          await _db.updateReturnStatus(widget.relatedGiftId!, isReturned: true);
-        }
-
-        // 如果没有预设关联，且是送礼记录，检查是否有匹配的未还收礼记录
-        if (widget.relatedGiftId == null && !_isReceived) {
-          await _checkAndSuggestLink(name, amount);
-        } else if (widget.relatedGiftId == null && _isReceived) {
-          // 如果是收礼记录，检查是否有匹配的待收送礼记录
-          await _checkAndSuggestLinkForReceived(name, amount);
+        if (relatedId != null && _db is! _AddRecordStorageAdapter) {
+          await _db.updateReturnStatus(relatedId, isReturned: true);
         }
 
         if (mounted) {
@@ -606,8 +588,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   }
 
   /// 检查是否有匹配的未还收礼记录（用于送礼记录）
-  Future<void> _checkAndSuggestLink(String guestName, double amount) async {
-    await _checkAndSuggestLinkGeneric(
+  Future<int?> _checkAndSuggestLink(String guestName, double amount) async {
+    return _checkAndSuggestLinkGeneric(
       guestName: guestName,
       amount: amount,
       getPendingGifts: _db.getUnreturnedGifts,
@@ -619,9 +601,9 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   }
 
   /// 检查是否有匹配的待收送礼记录（用于收礼记录）
-  Future<void> _checkAndSuggestLinkForReceived(
+  Future<int?> _checkAndSuggestLinkForReceived(
       String guestName, double amount) async {
-    await _checkAndSuggestLinkGeneric(
+    return _checkAndSuggestLinkGeneric(
       guestName: guestName,
       amount: amount,
       getPendingGifts: _db.getPendingReceipts,
@@ -633,7 +615,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   }
 
   /// 通用的关联检测方法
-  Future<void> _checkAndSuggestLinkGeneric({
+  Future<int?> _checkAndSuggestLinkGeneric({
     required String guestName,
     required double amount,
     required Future<List<Gift>> Function() getPendingGifts,
@@ -643,16 +625,18 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     required IconData icon,
   }) async {
     try {
+      if (_selectedGuest?.id == null) return null;
       final pendingGifts = await getPendingGifts();
       final guests = await _db.getAllGuests();
       final matchResult = _addRecordAssistService.findMatchingGift(
+        guestId: _selectedGuest!.id,
         guestName: guestName,
         eventType: _eventType,
         pendingGifts: pendingGifts,
         guests: guests,
       );
 
-      if (matchResult == null || !mounted) return;
+      if (matchResult == null || !mounted) return null;
 
       final matchedGift = matchResult.matchedGift;
 
@@ -673,7 +657,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('检测到 $guestName 有一笔$recordTypeLabel记录：'),
+              PrivacyAwareText('检测到 $guestName 有一笔$recordTypeLabel记录：'),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
@@ -689,8 +673,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${matchedGift.eventType} ¥${matchedGift.amount.toStringAsFixed(0)}',
+                          PrivacyAwareText(
+                            '${matchedGift.eventType} ¥${formatMoney(matchedGift.amount)}',
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
@@ -716,7 +700,11 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
               child: const Text('不关联'),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                if (SecurityService().isUnlocked.value) {
+                  Navigator.pop(ctx, true);
+                }
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: accentColor,
                 foregroundColor: Colors.white,
@@ -729,641 +717,50 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         ),
       );
 
-      if (shouldLink == true && matchedGift.id != null) {
-        await _db.updateReturnStatus(matchedGift.id!, isReturned: true);
+      if (shouldLink == true &&
+          matchedGift.id != null &&
+          SecurityService().isUnlocked.value) {
+        return matchedGift.id;
       }
     } catch (e) {
-      // 忽略关联检测的错误，不影响主流程
+      // 未确认关联时仍可保存独立记录，不提前更改旧记录状态。
     }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final accentColor =
-        _isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
-    final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
-
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('新增礼金',
-            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        foregroundColor: AppTheme.textPrimary,
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              accentColor.withValues(alpha: 0.08),
-              AppTheme.backgroundColor,
-            ],
-          ),
-        ),
-        child: GestureDetector(
-          onTap: () {
-            // 点击空白处收起所有键?
-            FocusScope.of(context).unfocus();
-            setState(() => _showNumpad = false);
-          },
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(AppTheme.spacingL, 100,
-                      AppTheme.spacingL, AppTheme.spacingL),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          // 点击金额卡片内容区域（非快捷按钮），先清空金额再显示数字键盘
-                          FocusScope.of(context).unfocus();
-                          setState(() {
-                            _amount = '0';
-                            _showNumpad = true;
-                          });
-                        },
-                        child: _buildAmountCard(accentColor),
-                      ),
-                      const SizedBox(height: 24),
-                      _buildNeoSection(
-                          '记录类型', _buildPremiumTypeSelector(accentColor)),
-                      const SizedBox(height: 24),
-                      _buildNeoSection('基本信息', _buildInfoSection()),
-                      const SizedBox(height: 24),
-                      _buildNeoSection('高级选项', _buildAdvancedSection()),
-                      const SizedBox(height: 24),
-                      // 给底部按钮留出空间，键盘显示时不需?
-                      if (!isKeyboardVisible) const SizedBox(height: 80),
-                    ],
-                  ),
-                ),
-              ),
-              // 键盘显示时隐藏保存按?
-              if (!isKeyboardVisible) _buildStickySaveBar(accentColor),
-
-              // 当请求显示且系统键盘未弹出时，显示自定义数字键盘
-              AnimatedSize(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOutCubic,
-                alignment: Alignment.topCenter,
-                child: (_showNumpad && !isKeyboardVisible)
-                    ? _buildCustomNumPad()
-                    : const SizedBox(width: double.infinity, height: 0),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStickySaveBar(Color accentColor) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: _buildPremiumSaveButton(accentColor),
-    );
-  }
-
-  Widget _buildNeoSection(String title, Widget child) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 12),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.textSecondary.withValues(alpha: 0.4),
-              letterSpacing: 1.5,
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
-
-  Widget _buildAmountCard(Color accentColor) {
-    final quickAmounts = [100, 200, 500, 1000, 2000, 5000, 10000];
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.12),
-            blurRadius: 30,
-            offset: const Offset(0, 15),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 24),
-          const Text(
-            '礼金金额',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '¥',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: accentColor.withValues(alpha: 0.5),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  _amount,
-                  style: const TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w900,
-                    color: AppTheme.textPrimary,
-                    letterSpacing: -1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          // 分割线
-          Divider(color: Colors.grey.withValues(alpha: 0.1), height: 1),
-          const SizedBox(height: 16),
-          // 内部快捷选择器
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: quickAmounts.map((amount) {
-                final amountStr = amount.toString();
-                final isSelected = _amount == amountStr;
-                return GestureDetector(
-                  onTap: () {
-                    // 阻止冒泡到父GestureDetector (如果有的话，但这里我们已经在内部了)
-                    setState(() {
-                      _amount = amountStr;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.only(right: 12),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? accentColor
-                          : accentColor.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: accentColor.withValues(alpha: 0.4),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : [],
-                    ),
-                    child: Text(
-                      '¥$amount',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected
-                            ? Colors.white
-                            : accentColor.withValues(alpha: 0.8),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPremiumTypeSelector(Color accentColor) {
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _buildTypeButton('收礼', true, accentColor),
-          _buildTypeButton('送礼', false, AppTheme.accentColor),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTypeButton(String label, bool value, Color color) {
-    final isSelected = _isReceived == value;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _isReceived = value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: isSelected ? color : Colors.transparent,
-            borderRadius: BorderRadius.circular(15),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    )
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : AppTheme.textSecondary,
-                fontWeight: FontWeight.w800,
-                fontSize: 15,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildNeoInput(
-            controller: _nameController,
-            focusNode: _nameFocusNode,
-            hint: '联系人姓名',
-            icon: Icons.person_rounded,
-            layerLink: _nameLayerLink,
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: _buildChoiceChip(
-                  label: '事由',
-                  value: _eventType,
-                  icon: Icons.celebration_rounded,
-                  onTap: () => _showPicker(
-                    context,
-                    title: '选择事由',
-                    items: EventTypes.all,
-                    current: _eventType,
-                    onSelect: (v) => setState(() => _eventType = v),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildChoiceChip(
-                  label: '关系',
-                  value: _relationship,
-                  icon: Icons.people_alt_rounded,
-                  onTap: () => _showPicker(
-                    context,
-                    title: '选择关系',
-                    items: RelationshipTypes.all,
-                    current: _relationship,
-                    onSelect: (v) => setState(() => _relationship = v),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPremiumSaveButton(Color accentColor) {
-    return SizedBox(
-      width: double.infinity,
-      height: 64,
-      child: ElevatedButton(
-        onPressed: _isSaving ? null : _saveRecord,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accentColor,
-          foregroundColor: Colors.white,
-          elevation: 8,
-          shadowColor: accentColor.withValues(alpha: 0.5),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        ),
-        child: _isSaving
-            ? const CircularProgressIndicator(color: Colors.white)
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_rounded),
-                  SizedBox(width: 12),
-                  Text('保存记录',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.2)),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _buildAdvancedSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildChoiceChip(
-            label: '日期',
-            value: DateFormat('yyyy年MM月dd日', 'zh_CN').format(_selectedDate),
-            icon: Icons.calendar_month_rounded,
-            onTap: () => _selectDate(context),
-            fullWidth: true,
-          ),
-          const SizedBox(height: 16),
-          RecordNoteField(
-            controller: _noteController,
-            onTap: () {
-              FocusScope.of(context).unfocus();
-              setState(() => _showNumpad = false);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNeoInput({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    LayerLink? layerLink,
-    FocusNode? focusNode,
-  }) {
-    // 基础输入?
-    Widget textField = TextField(
-      controller: controller,
-      focusNode: focusNode,
-      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-      onTap: () {
-        FocusScope.of(context).unfocus(); // 收起键盘
-        // 点击输入框时隐藏自定义数字键?
-        setState(() => _showNumpad = false);
-      },
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-            color: AppTheme.textSecondary.withValues(alpha: 0.5),
-            fontWeight: FontWeight.w500),
-        prefixIcon: Icon(icon, color: AppTheme.primaryColor),
-        border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-      ),
-    );
-
-    // 如果提供?layerLink，则包裹 CompositedTransformTarget
-    if (layerLink != null) {
-      return CompositedTransformTarget(
-        link: layerLink,
-        child: textField,
-      );
-    }
-
-    return textField;
-  }
-
-  Widget _buildChoiceChip({
-    required String label,
-    required String value,
-    required IconData icon,
-    required VoidCallback onTap,
-    bool fullWidth = false,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        // 使用 FocusManager 直接清除主焦点，比 FocusScope 更可靠
-        FocusManager.instance.primaryFocus?.unfocus();
-        onTap();
-      },
-      child: Container(
-        width: fullWidth ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundColor,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: AppTheme.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.6),
-                          fontWeight: FontWeight.w800)),
-                  Text(value,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary)),
-                ],
-              ),
-            ),
-            Icon(Icons.keyboard_arrow_down_rounded,
-                size: 20, color: AppTheme.textSecondary.withValues(alpha: 0.4)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showPicker(
-    BuildContext context, {
-    required String title,
-    required List<String> items,
-    required String current,
-    required Function(String) onSelect,
-  }) async {
-    // 显示前清除焦点 - 使用 FocusManager 直接操作
-    FocusManager.instance.primaryFocus?.unfocus();
-
-    await showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 24),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: items.map((item) {
-                  final isSelected = item == current;
-                  return GestureDetector(
-                    onTap: () {
-                      onSelect(item);
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.primaryColor
-                            : AppTheme.backgroundColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                    color: AppTheme.primaryColor
-                                        .withValues(alpha: 0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4))
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        item,
-                        style: TextStyle(
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.onPrimary
-                              : AppTheme.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        );
-      },
-    );
-
-    // 弹窗关闭后，再次确保取消焦点，防止键盘弹出
-    FocusManager.instance.primaryFocus?.unfocus();
-  }
-
-  Widget _buildCustomNumPad() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, -10),
-          ),
-        ],
-      ),
-      child: CustomNumpad(
+    return PrivacyGuard(
+      onLocked: _hideOverlay,
+      child: AddRecordForm(
+        amount: _amount,
+        paymentMethod: _paymentMethod,
+        selectedContactLabel: _selectedGuest == null
+            ? null
+            : (_selectedGuest!.id == null
+                ? '新联系人 · 保存后建立档案'
+                : '已选联系人 · ' + contactIdentityDescription(_selectedGuest!)),
+        onPaymentChanged: (value) => setState(() => _paymentMethod = value),
+        isReceived: _isReceived,
+        eventType: _eventType,
+        relationship: _relationship,
+        selectedDate: _selectedDate,
+        isSaving: _isSaving,
+        showNumpad: _showNumpad,
+        nameController: _nameController,
+        noteController: _noteController,
+        nameFocusNode: _nameFocusNode,
+        nameLayerLink: _nameLayerLink,
+        onAmountChanged: (value) => setState(() => _amount = value),
+        onReceivedChanged: (value) => setState(() => _isReceived = value),
+        onEventTypeChanged: (value) => setState(() => _eventType = value),
+        onRelationshipChanged: (value) => setState(() => _relationship = value),
+        onNumpadVisibilityChanged: (value) =>
+            setState(() => _showNumpad = value),
+        onSelectDate: () => _selectDate(context),
+        onSave: _saveRecord,
         onDigitPressed: _onDigitPressed,
         onDelete: _onDelete,
-        onDone: _saveRecord,
       ),
     );
   }

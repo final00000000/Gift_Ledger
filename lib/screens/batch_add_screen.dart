@@ -4,8 +4,13 @@ import 'package:intl/intl.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
-import '../services/storage_service.dart';
+import '../models/ledger/model_values.dart';
+import '../services/ledger/ledger_service.dart';
+import '../widgets/add_record/contact_identity_picker.dart';
+import '../widgets/add_record/payment_method_field.dart';
 import '../services/app_settings_service.dart';
+import '../services/security_service.dart';
+import '../widgets/privacy/privacy_guard.dart';
 import '../theme/app_theme.dart';
 import '../utils/lunar_utils.dart';
 import '../widgets/custom_toast.dart';
@@ -13,8 +18,10 @@ import '../widgets/lunar_calendar_picker.dart';
 
 class BatchAddScreen extends StatefulWidget {
   final EventBook eventBook;
+  final LedgerService? ledgerService;
 
-  const BatchAddScreen({super.key, required this.eventBook});
+  const BatchAddScreen(
+      {super.key, required this.eventBook, this.ledgerService});
 
   @override
   State<BatchAddScreen> createState() => _BatchAddScreenState();
@@ -26,6 +33,7 @@ class _BatchRow {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController amountController = TextEditingController();
   bool isReceived;
+  Guest? selectedGuest;
   String relationship = RelationshipTypes.friend;
   DateTime? customDate; // If null, use event book date
   String key = UniqueKey().toString();
@@ -37,10 +45,12 @@ class _BatchRow {
 }
 
 class _BatchAddScreenState extends State<BatchAddScreen> {
-  final StorageService _db = StorageService();
+  LedgerService get _ledger => widget.ledgerService ?? const LedgerService();
   final List<_BatchRow> _rows = [];
   bool _isSaving = false;
+  bool _isWriting = false;
   bool _defaultIsReceived = true;
+  String _paymentMethod = 'unknown';
 
   // Header display only
   late DateTime _defaultDate;
@@ -119,7 +129,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('选择关系', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('选择关系',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             Wrap(
               spacing: 12,
@@ -137,11 +148,15 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   },
                   selectedColor: AppTheme.primaryColor.withValues(alpha: 0.2),
                   labelStyle: TextStyle(
-                    color: isSelected ? AppTheme.primaryColor : AppTheme.textPrimary,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected
+                        ? AppTheme.primaryColor
+                        : AppTheme.textPrimary,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                   backgroundColor: Colors.grey[100],
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 );
               }).toList(),
             ),
@@ -153,104 +168,105 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
   }
 
   Future<void> _saveAll() async {
+    if (!SecurityService().isUnlocked.value || _isSaving) return;
     setState(() => _isSaving = true);
-
     try {
-      final List<Gift> giftsToInsert = [];
-      final List<Guest> guestsToInsert = [];
-
-      // Validation
-      for (int i = 0; i < _rows.length; i++) {
-        final row = _rows[i];
+      final activeRows = _rows
+          .where((row) =>
+              row.nameController.text.trim().isNotEmpty ||
+              row.amountController.text.trim().isNotEmpty)
+          .toList();
+      if (activeRows.isEmpty) throw StateError('请至少填写一条记录');
+      for (final row in activeRows) {
         final name = row.nameController.text.trim();
-        final amountStr = row.amountController.text.trim();
-
-        if (name.isEmpty && amountStr.isEmpty) continue;
-
-        if (name.isEmpty) {
-          throw Exception('第 ${i + 1} 行缺少姓名');
-        }
-
-        final amount = double.tryParse(amountStr);
-        if (amount == null || amount <= 0) {
-          throw Exception('第 ${i + 1} 行金额无效');
+        final rawAmount = row.amountController.text.trim();
+        final amount = double.tryParse(rawAmount);
+        if (name.isEmpty) throw StateError('每条记录都需要姓名');
+        if (amount == null ||
+            !amount.isFinite ||
+            amount <= 0 ||
+            !RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(rawAmount)) {
+          throw StateError('金额须为大于零、最多两位小数的数字');
         }
       }
 
-      // Fetch all guests for lookup (一次性查询)
-      final existingGuests = await _db.getAllGuests();
-      final guestMap = {for (var g in existingGuests) g.name: g};
-      final newGuestNames = <String>{};
-
-      // 第一遍：收集需要创建的新客人
-      for (int i = 0; i < _rows.length; i++) {
-        final row = _rows[i];
+      final existingGuests = await _ledger.loadContacts();
+      if (!mounted) return;
+      final newContacts = <Guest>[];
+      for (final row in activeRows) {
         final name = row.nameController.text.trim();
-        final amountStr = row.amountController.text.trim();
-
-        if (name.isEmpty && amountStr.isEmpty) continue;
-
-        if (!guestMap.containsKey(name) && !newGuestNames.contains(name)) {
-          newGuestNames.add(name);
-          guestsToInsert.add(Guest(name: name, relationship: row.relationship));
+        if (row.selectedGuest?.name == name) {
+          if (row.selectedGuest!.id == null)
+            newContacts.add(row.selectedGuest!);
+          continue;
+        }
+        final matches = [...existingGuests, ...newContacts]
+            .where((guest) => guest.name == name)
+            .toList();
+        final Guest? guest;
+        if (matches.isEmpty) {
+          guest = Guest(
+              name: name,
+              relationship: row.relationship,
+              stableId: newStableId());
+        } else {
+          guest = await chooseContactIdentity(context,
+              name: name,
+              candidates: matches,
+              relationship: row.relationship,
+              title: '第 ${_rows.indexOf(row) + 1} 行记给谁？');
+        }
+        if (guest == null || !mounted || !SecurityService().isUnlocked.value) {
+          return;
+        }
+        row.selectedGuest = guest;
+        if (guest.id == null &&
+            !newContacts.any((item) => item.stableId == guest!.stableId)) {
+          newContacts.add(guest);
         }
       }
 
-      // 批量插入新客人
-      if (guestsToInsert.isNotEmpty) {
-        guestMap.addAll(await _db.insertGuestsAndBuildNameMap(guestsToInsert));
-      }
-
-      // 第二遍：创建礼金记录
-      for (int i = 0; i < _rows.length; i++) {
-        final row = _rows[i];
-        final name = row.nameController.text.trim();
-        final amountStr = row.amountController.text.trim();
-
-        if (name.isEmpty && amountStr.isEmpty) continue;
-
-        final amount = double.parse(amountStr);
-        final guestId = guestMap[name]!.id!;
-
-        giftsToInsert.add(Gift(
-          guestId: guestId,
-          amount: amount,
+      final gifts = <Gift>[];
+      final guests = <Guest>[];
+      for (final row in activeRows) {
+        final guest = row.selectedGuest!;
+        guests.add(guest);
+        gifts.add(Gift(
+          guestId: guest.id ?? 0,
+          amount: double.parse(row.amountController.text.trim()),
           isReceived: row.isReceived,
           eventType: _defaultEventType,
           eventBookId: widget.eventBook.id,
           date: row.customDate ?? _defaultDate,
+          paymentMethod: _paymentMethod,
         ));
       }
-
-      if (giftsToInsert.isEmpty) {
-         throw Exception('没有有效数据');
-      }
-
-      // 批量插入礼金记录（一次性插入）
-      await _db.insertGiftsBatch(giftsToInsert);
-
+      // 联系人和礼金在同一事务中落库，任一行失败均不留下部分记录。
+      setState(() => _isWriting = true);
+      final count = await _ledger.insertGiftEntries(gifts, guests);
       if (mounted) {
-        CustomToast.show(context, '成功录入 ${giftsToInsert.length} 条记录');
+        CustomToast.show(context, '成功录入 $count 条记录');
         Navigator.pop(context, true);
       }
-
-    } catch (e) {
-      if (mounted) {
-        CustomToast.show(context, '保存失败: ${e.toString().replaceAll("Exception: ", "")}', isError: true);
-      }
+    } catch (error) {
+      if (mounted) CustomToast.show(context, '保存失败: $error', isError: true);
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted)
+        setState(() {
+          _isSaving = false;
+          _isWriting = false;
+        });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PrivacyGuard(
+        child: Scaffold(
       backgroundColor: const Color(0xFFF7F8FA),
       appBar: AppBar(
-        title: const Text('批量录入', style: TextStyle(fontWeight: FontWeight.w600)),
+        title:
+            const Text('批量录入', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
         backgroundColor: Colors.white,
         elevation: 0,
@@ -262,18 +278,31 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
               onPressed: _isSaving ? null : _saveAll,
               style: TextButton.styleFrom(
                 backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-              child: _isSaving 
-                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                 : const Text('保存', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+              child: _isWriting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('保存',
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryColor)),
             ),
           ),
         ],
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: PaymentMethodField(
+                value: _paymentMethod,
+                onChanged: (value) => setState(() => _paymentMethod = value)),
+          ),
           // Header Card (Read Only)
           Container(
             margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -298,7 +327,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                     color: AppTheme.primaryColor.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.book_rounded, color: AppTheme.primaryColor, size: 20),
+                  child: const Icon(Icons.book_rounded,
+                      color: AppTheme.primaryColor, size: 20),
                 ),
                 const SizedBox(width: 16),
                 // Info
@@ -317,23 +347,32 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                           Text(
+                          Text(
                             DateFormat('yyyy.MM.dd').format(_defaultDate),
-                            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.textSecondary,
+                                fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             LunarUtils.getLunarDateString(_defaultDate),
-                            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary.withValues(alpha: 0.7)),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary
+                                    .withValues(alpha: 0.7)),
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: Colors.grey[100],
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text('默认', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                            child: const Text('默认',
+                                style: TextStyle(
+                                    fontSize: 10, color: Colors.grey)),
                           ),
                         ],
                       ),
@@ -343,7 +382,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
               ],
             ),
           ),
-          
+
           // Rows List
           Expanded(
             child: ListView.separated(
@@ -362,12 +401,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
         backgroundColor: AppTheme.primaryColor,
         child: const Icon(Icons.add),
       ),
-    );
+    ));
   }
 
   Widget _buildCompactRow(int index) {
     final row = _rows[index];
-    final dateStr = row.customDate == null ? '默认日期' : DateFormat('MM.dd').format(row.customDate!);
+    final dateStr = row.customDate == null
+        ? '默认日期'
+        : DateFormat('MM.dd').format(row.customDate!);
     final isCustomDate = row.customDate != null;
 
     return Container(
@@ -376,7 +417,10 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-           BoxShadow(color: Colors.black.withValues(alpha: 0.02), offset: const Offset(0, 2), blurRadius: 4),
+          BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              offset: const Offset(0, 2),
+              blurRadius: 4),
         ],
       ),
       child: Column(
@@ -386,15 +430,21 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
             children: [
               // Index
               Container(
-                width: 20, height: 20,
+                width: 20,
+                height: 20,
                 decoration: BoxDecoration(
                   color: Colors.grey[100],
                   shape: BoxShape.circle,
                 ),
-                child: Center(child: Text('${index + 1}', style: const TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold))),
+                child: Center(
+                    child: Text('${index + 1}',
+                        style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold))),
               ),
               const SizedBox(width: 12),
-              
+
               // Name
               Expanded(
                 flex: 4,
@@ -406,10 +456,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   ),
                   child: TextField(
                     controller: row.nameController,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    enabled: !_isSaving,
+                    onChanged: (_) => row.selectedGuest = null,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600),
                     maxLength: 20,
                     inputFormatters: [
-                      FilteringTextInputFormatter.deny(RegExp(r'[\d\s]')), // No digits or spaces
+                      FilteringTextInputFormatter.deny(
+                          RegExp(r'[\d\s]')), // No digits or spaces
                     ],
                     decoration: const InputDecoration(
                       hintText: '姓名',
@@ -423,7 +477,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              
+
               // Amount
               Expanded(
                 flex: 3,
@@ -435,12 +489,18 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   ),
                   child: TextField(
                     controller: row.amountController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    enabled: !_isSaving,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     maxLength: 10,
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')), // Digits only, max 2 decimals
+                      FilteringTextInputFormatter.allow(RegExp(
+                          r'^\d*\.?\d{0,2}')), // Digits only, max 2 decimals
                     ],
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor),
                     decoration: const InputDecoration(
                       hintText: '金额',
                       hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
@@ -449,16 +509,17 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       counterText: '',
                       contentPadding: EdgeInsets.symmetric(vertical: 10),
                       prefixText: '¥',
-                      prefixStyle: TextStyle(color: AppTheme.primaryColor, fontSize: 12),
+                      prefixStyle:
+                          TextStyle(color: AppTheme.primaryColor, fontSize: 12),
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          
+
           const SizedBox(height: 12),
-          
+
           // Row 2: Relationship | Date | Type | Delete
           Row(
             children: [
@@ -469,7 +530,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   onTap: () => _selectRowRelationship(row),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
@@ -477,12 +539,16 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.people_outline_rounded, size: 14, color: Colors.orange),
+                        const Icon(Icons.people_outline_rounded,
+                            size: 14, color: Colors.orange),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             row.relationship,
-                            style: const TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold),
+                            style: const TextStyle(
+                                color: Colors.orange,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -492,7 +558,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              
+
               // Date
               Expanded(
                 flex: 3,
@@ -500,23 +566,33 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   onTap: () => _selectRowDate(row),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                     decoration: BoxDecoration(
-                      color: isCustomDate ? AppTheme.primaryColor.withValues(alpha: 0.08) : Colors.grey[100],
+                      color: isCustomDate
+                          ? AppTheme.primaryColor.withValues(alpha: 0.08)
+                          : Colors.grey[100],
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.calendar_today_rounded, size: 12, color: isCustomDate ? AppTheme.primaryColor : Colors.grey),
+                        Icon(Icons.calendar_today_rounded,
+                            size: 12,
+                            color: isCustomDate
+                                ? AppTheme.primaryColor
+                                : Colors.grey),
                         const SizedBox(width: 4),
                         Text(
                           dateStr,
                           style: TextStyle(
-                            color: isCustomDate ? AppTheme.primaryColor : Colors.grey[600],
-                            fontSize: 12,
-                            fontWeight: isCustomDate ? FontWeight.bold : FontWeight.normal
-                          ),
+                              color: isCustomDate
+                                  ? AppTheme.primaryColor
+                                  : Colors.grey[600],
+                              fontSize: 12,
+                              fontWeight: isCustomDate
+                                  ? FontWeight.bold
+                                  : FontWeight.normal),
                         ),
                       ],
                     ),
@@ -532,10 +608,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   width: 50,
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: row.isReceived ? const Color(0xFFFFECEC) : const Color(0xFFE6FFFB),
+                    color: row.isReceived
+                        ? const Color(0xFFFFECEC)
+                        : const Color(0xFFE6FFFB),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: row.isReceived ? AppTheme.primaryColor.withValues(alpha: 0.3) : AppTheme.accentColor.withValues(alpha: 0.3),
+                      color: row.isReceived
+                          ? AppTheme.primaryColor.withValues(alpha: 0.3)
+                          : AppTheme.accentColor.withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),
@@ -545,19 +625,22 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: row.isReceived ? AppTheme.primaryColor : AppTheme.accentColor,
+                        color: row.isReceived
+                            ? AppTheme.primaryColor
+                            : AppTheme.accentColor,
                       ),
                     ),
                   ),
                 ),
               ),
-              
+
               const SizedBox(width: 12),
-              
+
               // Delete
               GestureDetector(
                 onTap: () => _removeRow(index),
-                child: Icon(Icons.remove_circle_outline, size: 20, color: Colors.grey[300]),
+                child: Icon(Icons.remove_circle_outline,
+                    size: 20, color: Colors.grey[300]),
               ),
             ],
           ),
