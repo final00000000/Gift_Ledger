@@ -410,7 +410,7 @@ class SettingsScreenState extends State<SettingsScreen> {
                           icon: Icons.notifications_active_rounded,
                           iconColor: AppTheme.primaryColor,
                           title: '每月提醒',
-                          subtitle: '每月初推送待还人情Top3',
+                          subtitle: '每月初提醒待处理人情，不显示姓名和金额',
                           value: _notificationsEnabled,
                           onChanged: (v) async {
                             await _notificationService.setEnabled(v);
@@ -499,7 +499,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   String _getSecurityModeText(String mode) {
     switch (mode) {
       case SecurityService.modeInvisible:
-        return '隐形防护 (推荐): 仅隐藏金额';
+        return '隐形防护 (推荐): 隐藏金额和姓名';
       case SecurityService.modeFortress:
         return '堡垒模式: 启动时锁定';
       default:
@@ -532,14 +532,14 @@ class SettingsScreenState extends State<SettingsScreen> {
             _buildModeOption(
               mode: SecurityService.modeNone,
               title: '关闭 (无锁)',
-              subtitle: '进入应用无需密码，金额直接显示',
+              subtitle: '进入应用无需密码，金额和姓名直接显示',
               icon: Icons.lock_open_rounded,
               color: Colors.grey,
             ),
             _buildModeOption(
               mode: SecurityService.modeInvisible,
               title: '隐形防护 (推荐)',
-              subtitle: '秒开应用。金额默认隐藏，查看详情或编辑时验证',
+              subtitle: '金额、姓名及备注默认隐藏，查看详情或编辑时验证',
               icon: Icons.visibility_off_rounded,
               color: AppTheme.primaryColor,
             ),

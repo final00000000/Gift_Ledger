@@ -1,3 +1,4 @@
+import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/gift.dart';
@@ -14,9 +15,13 @@ import '../widgets/skeleton.dart';
 import '../widgets/hero_section.dart';
 import '../widgets/horizontal_quick_actions.dart';
 import '../widgets/grouped_timeline.dart';
+import '../widgets/privacy_aware_text.dart';
+import '../widgets/privacy/privacy_detail_row.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
 import 'add_record_screen.dart';
+import 'contacts_screen.dart';
+import '../widgets/attachments/record_attachment_entry.dart';
 import 'record_list_screen.dart';
 import 'pending_list_screen.dart';
 import 'event_book_list_screen.dart';
@@ -64,7 +69,8 @@ class DashboardScreen extends StatefulWidget {
 
 class DashboardScreenState extends State<DashboardScreen>
     with SingleTickerProviderStateMixin {
-  static const Duration _entranceAnimationDuration = Duration(milliseconds: 360);
+  static const Duration _entranceAnimationDuration =
+      Duration(milliseconds: 360);
   static const Duration _gridAnimationDelay = Duration(milliseconds: 120);
   static const double _headerAnimationOffset = 12;
   static const double _heroAnimationOffset = 16;
@@ -158,6 +164,13 @@ class DashboardScreenState extends State<DashboardScreen>
   List<HorizontalActionItem> _createQuickActions(DashboardSnapshot snapshot) {
     final items = <HorizontalActionItem>[];
 
+    items.add(HorizontalActionItem(
+      title: '联系人',
+      icon: Icons.people_outline_rounded,
+      color: AppTheme.primaryColor,
+      onTap: _openContacts,
+    ));
+
     if (snapshot.eventBooksEnabled) {
       items.add(
         HorizontalActionItem(
@@ -189,6 +202,14 @@ class DashboardScreenState extends State<DashboardScreen>
     );
 
     return List.unmodifiable(items);
+  }
+
+  Future<void> _openContacts() async {
+    if (!await _securityService.ensureUnlocked(context) || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ContactsScreen()),
+    );
+    if (mounted) _loadData();
   }
 
   Future<void> _loadData() async {
@@ -316,7 +337,7 @@ class DashboardScreenState extends State<DashboardScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('金额已隐藏'),
+          content: const Text('金额和姓名已隐藏'),
           duration: const Duration(seconds: 1),
           backgroundColor: AppTheme.primaryColor,
           behavior: SnackBarBehavior.floating,
@@ -332,8 +353,10 @@ class DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _openAddRecord() async {
-    final result = await Navigator.push(
-      context,
+    final navigator = Navigator.of(context);
+    if (!await _verifySecurityLock()) return;
+    if (!mounted) return;
+    final result = await navigator.push(
       MaterialPageRoute(
         builder: (context) => const AddRecordScreen(),
       ),
@@ -392,15 +415,16 @@ class DashboardScreenState extends State<DashboardScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      PrivacyAwareText(
                         guestName,
+                        mask: '联系人',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                      Text(
+                      PrivacyAwareText(
                         guest?.relationship ?? '',
                         style: const TextStyle(
                           fontSize: 14,
@@ -417,11 +441,12 @@ class DashboardScreenState extends State<DashboardScreen>
             const SizedBox(height: 16),
             _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
             _buildDetailRow('事由', gift.eventType),
-            _buildDetailRow('金额', '¥${gift.amount.toStringAsFixed(0)}'),
+            _buildDetailRow('金额', '¥${formatMoney(gift.amount)}'),
             _buildDetailRow('日期', DateFormat('yyyy年MM月dd日').format(gift.date)),
             _buildDetailRow('农历', LunarUtils.getFullLunarString(gift.date)),
             if (gift.note != null && gift.note!.isNotEmpty)
               _buildDetailRow('备注', gift.note!),
+            RecordAttachmentEntry(gift: gift),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -479,33 +504,10 @@ class DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 60,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return PrivacyDetailRow(
+      label: label,
+      value: value,
+      sensitive: label == '金额' || label == '备注' || label == '事由',
     );
   }
 
@@ -520,8 +522,10 @@ class DashboardScreenState extends State<DashboardScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('确认删除'),
-        content: Text(
-            '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${gift.amount.toStringAsFixed(0)}'),
+        content: PrivacyAwareText(
+          '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${formatMoney(gift.amount)}',
+          mask: '确定要删除这条记录吗？\n\n金额和姓名已隐藏',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -529,6 +533,8 @@ class DashboardScreenState extends State<DashboardScreen>
           ),
           FilledButton(
             onPressed: () async {
+              if (!await _verifySecurityLock()) return;
+              if (!mounted) return;
               await _db.deleteGift(gift.id!);
               if (!mounted) return;
 
@@ -545,7 +551,6 @@ class DashboardScreenState extends State<DashboardScreen>
       ),
     );
   }
-
 
   Widget _buildEntranceTransition({
     required Animation<double> animation,
@@ -606,7 +611,8 @@ class DashboardScreenState extends State<DashboardScreen>
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    final quickActions = _snapshot == null ? const <HorizontalActionItem>[] : _quickActions;
+    final quickActions =
+        _snapshot == null ? const <HorizontalActionItem>[] : _quickActions;
 
     return Scaffold(
       body: Stack(

@@ -12,7 +12,8 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _notifications =
+      FlutterLocalNotificationsPlugin();
   final StorageService _storage = StorageService();
   final ConfigService _config = ConfigService();
 
@@ -35,9 +36,10 @@ class NotificationService {
     // 延迟时区初始化到后台，不阻塞启动
     Future.microtask(() => tz_data.initializeTimeZones());
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: false,  // 不在启动时请求权限
+      requestAlertPermission: false, // 不在启动时请求权限
       requestBadgePermission: false,
       requestSoundPermission: false,
     );
@@ -161,7 +163,8 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.dayOfMonthAndTime,
     );
   }
@@ -176,25 +179,9 @@ class NotificationService {
     await _ensureInitialized(); // 延迟初始化
     if (kIsWeb) return;
 
-    // 获取未还Top3
-    final unreturnedGifts = await _storage.getUnreturnedGifts();
-    final guests = await _storage.getAllGuests();
-    final guestMap = {for (var g in guests) g.id!: g};
-
-    // 按天数排序取前3
-    unreturnedGifts.sort((a, b) => a.date.compareTo(b.date));
-    final top3 = unreturnedGifts.take(3).toList();
-
-    String body;
-    if (top3.isEmpty) {
-      body = '太棒了！您没有待处理的人情';
-    } else {
-      final names = top3.map((g) {
-        final guest = guestMap[g.guestId];
-        return guest?.name ?? '未知';
-      }).join('、');
-      body = '待还人情Top3：$names';
-    }
+    // 通知可能留在系统通知栏中，始终使用不含姓名和金额的摘要。
+    final pendingCount = await _storage.getPendingCount();
+    final body = pendingCount == 0 ? '太棒了！您没有待处理的人情' : '您有待处理的人情，点击查看详情';
 
     await _notifications.show(
       0,

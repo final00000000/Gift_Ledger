@@ -286,6 +286,9 @@ Widget _buildMainNavigationTestApp({
 }
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
