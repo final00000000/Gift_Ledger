@@ -1,4 +1,3 @@
-// 条件导入 - Web平台使用 IndexedDB 实现
 import 'package:flutter/foundation.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
@@ -11,7 +10,7 @@ import 'pending_service.dart';
 import 'stats_service.dart';
 
 /// 统一存储服务 - 跨平台支持
-/// Native: SQLite, Web: IndexedDB
+/// Native: SQLite；Web: SharedPreferences 单键账本快照
 /// 继承 ChangeNotifier 以支持 Provider 状态管理
 class StorageService extends ChangeNotifier {
   static final StorageService _instance = StorageService._internal();
@@ -28,8 +27,6 @@ class StorageService extends ChangeNotifier {
   // 防抖通知：避免短时间内多次通知
   bool _isNotifying = false;
 
-
-
   /// 通知数据变更（带防抖）
   void _notifyDataChanged() {
     if (_isNotifying) return;
@@ -43,6 +40,9 @@ class StorageService extends ChangeNotifier {
       }
     });
   }
+
+  /// 新领域服务完成一次原子提交后统一刷新，避免批量操作逐条通知。
+  void recordExternalChange() => _notifyDataChanged();
 
   // Guest CRUD
   Future<int> insertGuest(Guest guest) async {
@@ -193,12 +193,15 @@ class StorageService extends ChangeNotifier {
     return _statsService.getTotalSent(includeEventBooks: includeEventBooks);
   }
 
-  Future<Map<int, double>> getGuestReceivedTotals({bool includeEventBooks = true}) {
-    return _statsService.getGuestReceivedTotals(includeEventBooks: includeEventBooks);
+  Future<Map<int, double>> getGuestReceivedTotals(
+      {bool includeEventBooks = true}) {
+    return _statsService.getGuestReceivedTotals(
+        includeEventBooks: includeEventBooks);
   }
 
   Future<Map<int, double>> getGuestSentTotals({bool includeEventBooks = true}) {
-    return _statsService.getGuestSentTotals(includeEventBooks: includeEventBooks);
+    return _statsService.getGuestSentTotals(
+        includeEventBooks: includeEventBooks);
   }
 
   // Transactional or Combined operations
@@ -207,20 +210,19 @@ class StorageService extends ChangeNotifier {
     _notifyDataChanged();
   }
 
-  Future<Map<String, Guest>> insertGuestsAndBuildNameMap(List<Guest> guests) {
-    return _giftService.insertGuestsAndBuildNameMap(guests);
-  }
-
   // 还礼追踪方法
   Future<List<Gift>> getUnreturnedGifts({bool includeEventBooks = true}) {
-    return _pendingService.getUnreturnedGifts(includeEventBooks: includeEventBooks);
+    return _pendingService.getUnreturnedGifts(
+        includeEventBooks: includeEventBooks);
   }
 
   Future<List<Gift>> getPendingReceipts({bool includeEventBooks = true}) {
-    return _pendingService.getPendingReceipts(includeEventBooks: includeEventBooks);
+    return _pendingService.getPendingReceipts(
+        includeEventBooks: includeEventBooks);
   }
 
-  Future<int> updateReturnStatus(int giftId, {required bool isReturned, int? relatedRecordId}) async {
+  Future<int> updateReturnStatus(int giftId,
+      {required bool isReturned, int? relatedRecordId}) async {
     final result = await _pendingService.updateReturnStatus(
       giftId,
       isReturned: isReturned,
@@ -242,18 +244,19 @@ class StorageService extends ChangeNotifier {
   }
 
   Future<int> getPendingCount({bool includeEventBooks = true}) {
-    return _pendingService.getPendingCount(includeEventBooks: includeEventBooks);
+    return _pendingService.getPendingCount(
+        includeEventBooks: includeEventBooks);
   }
 
-  /// 数据库预热：预加载常用数据到内存，提升首次访问速度
-  /// 在应用启动后台调用，不阻塞 UI
+  /// 启动时执行常用查询并初始化存储，本层不缓存查询结果。
+  /// 由应用启动流程异步调用。
   Future<void> warmup() async {
     try {
-      // 并行预加载常用数据
+      // 并行执行常用数据和配置查询。
       await Future.wait([
-        getAllGuests(),           // 预加载所有宾客（通常数量不多）
-        getRecentGifts(limit: 20), // 预加载最近20条记录
-        getStatsIncludeEventBooks(), // 预加载配置
+        getAllGuests(),
+        getRecentGifts(limit: 20),
+        getStatsIncludeEventBooks(),
         getEventBooksEnabled(),
       ]);
 
@@ -265,7 +268,7 @@ class StorageService extends ChangeNotifier {
 
   // ==================== SQL 聚合查询（统计页面性能优化）====================
 
-  /// 按月份统计收礼/送礼总额（SQL 聚合，性能提升 5-10 倍）
+  /// 按月份统计收礼/送礼总额，由各平台存储实现聚合。
   Future<Map<String, double>> getMonthlyStats(int year, int month) {
     return _statsService.getMonthlyStats(year, month);
   }
@@ -285,7 +288,9 @@ class StorageService extends ChangeNotifier {
     return _statsService.getYearlyStats(year);
   }
 
-  Future<bool> getDefaultIsReceived() => _settingsService.getDefaultIsReceived();
+  Future<bool> getDefaultIsReceived() =>
+      _settingsService.getDefaultIsReceived();
 
-  Future<void> setDefaultIsReceived(bool value) => _settingsService.setDefaultIsReceived(value);
+  Future<void> setDefaultIsReceived(bool value) =>
+      _settingsService.setDefaultIsReceived(value);
 }

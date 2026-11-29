@@ -1,4 +1,10 @@
+import 'dart:convert';
+import 'ledger/model_values.dart';
+
 class Guest {
+  final String? stableId;
+  final List<String> aliases;
+
   final int? id;
   final String name;
   final String relationship;
@@ -6,6 +12,8 @@ class Guest {
   final String? note;
 
   Guest({
+    this.stableId,
+    this.aliases = const [],
     this.id,
     required this.name,
     required this.relationship,
@@ -16,6 +24,8 @@ class Guest {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'stableId': stableId,
+      'aliases': jsonEncode(aliases),
       'name': name,
       'relationship': relationship,
       'phone': phone,
@@ -26,6 +36,8 @@ class Guest {
   factory Guest.fromMap(Map<String, dynamic> map) {
     return Guest(
       id: map['id'] as int?,
+      stableId: map['stableId'] as String?,
+      aliases: decodeStringList(map['aliases']),
       name: map['name'] as String,
       relationship: map['relationship'] as String,
       phone: map['phone'] as String?,
@@ -34,18 +46,24 @@ class Guest {
   }
 
   Guest copyWith({
-    int? id,
+    Object? stableId = absentValue,
+    List<String>? aliases,
+    Object? id = absentValue,
     String? name,
     String? relationship,
-    String? phone,
-    String? note,
+    Object? phone = absentValue,
+    Object? note = absentValue,
   }) {
     return Guest(
-      id: id ?? this.id,
+      stableId: identical(stableId, absentValue)
+          ? this.stableId
+          : stableId as String?,
+      aliases: aliases ?? this.aliases,
+      id: identical(id, absentValue) ? this.id : id as int?,
       name: name ?? this.name,
       relationship: relationship ?? this.relationship,
-      phone: phone ?? this.phone,
-      note: note ?? this.note,
+      phone: identical(phone, absentValue) ? this.phone : phone as String?,
+      note: identical(note, absentValue) ? this.note : note as String?,
     );
   }
 }
@@ -61,12 +79,12 @@ class RelationshipTypes {
   static const String other = '其他';
 
   static List<String> get all => [
-    family,
-    relative,
-    friend,
-    colleague,
-    classmate,
-    neighbor,
-    other,
-  ];
+        family,
+        relative,
+        friend,
+        colleague,
+        classmate,
+        neighbor,
+        other,
+      ];
 }
