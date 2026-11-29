@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/records/record_summary_card.dart';
 
 Gift fakeGift({String? note}) {
@@ -21,6 +22,9 @@ Guest fakeGuest({String name = '王五'}) {
 }
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   testWidgets('RecordSummaryCard 只展示单行备注并使用省略策略', (WidgetTester tester) async {
     const note = '这是一个很长很长的备注，用来验证记录列表只走单行展示';
 

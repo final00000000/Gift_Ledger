@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/records/pending_gift_card.dart';
 
 Gift fakeGift({String? note}) {
@@ -21,6 +22,9 @@ Guest fakeGuest({String name = '李四'}) {
 }
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   testWidgets('PendingGiftCard 会展示备注摘要，并锁定单行省略语义', (WidgetTester tester) async {
     const note = '待还列表也要展示备注';
 

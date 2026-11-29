@@ -1,3 +1,4 @@
+import '../../utils/money_format.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/gift.dart';
@@ -78,8 +79,9 @@ class RecordSummaryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      PrivacyAwareText(
                         guest?.name ?? '未知联系人',
+                        mask: '联系人',
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
@@ -102,8 +104,9 @@ class RecordSummaryCard extends StatelessWidget {
                               color: itemColor.withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
+                            child: PrivacyAwareText(
                               gift.eventType,
+                              mask: '事由',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -142,7 +145,7 @@ class RecordSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     PrivacyAwareText(
-                      '${gift.isReceived ? "+" : "-"}¥${gift.amount.toStringAsFixed(0)}',
+                      '${gift.isReceived ? "+" : "-"}¥${formatMoney(gift.amount)}',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w900,

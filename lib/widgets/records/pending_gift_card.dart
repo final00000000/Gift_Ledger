@@ -1,3 +1,4 @@
+import '../../utils/money_format.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/gift.dart';
@@ -61,8 +62,9 @@ class PendingGiftCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: PrivacyAwareText(
                         guest?.name ?? '未知',
+                        mask: '联系人',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -82,8 +84,9 @@ class PendingGiftCard extends StatelessWidget {
                         color: AppTheme.backgroundColor,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(
+                      child: PrivacyAwareText(
                         gift.eventType,
+                        mask: '事由',
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppTheme.textSecondary,
@@ -117,7 +120,7 @@ class PendingGiftCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               PrivacyAwareText(
-                '¥${gift.amount.toStringAsFixed(0)}',
+                '¥${formatMoney(gift.amount)}',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,

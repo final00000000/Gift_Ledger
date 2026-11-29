@@ -37,11 +37,15 @@ class HeroSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+        border: Border.all(
+          color: AppTheme.goldGlassBorder.withValues(alpha: 0.25),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 20,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -51,10 +55,10 @@ class HeroSection extends StatelessWidget {
         children: [
           // 标题行
           _buildTitleRow(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           // 收支数据
           _buildStatsRow(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           // 净收支
           _buildBalanceRow(),
         ],
@@ -73,7 +77,7 @@ class HeroSection extends StatelessWidget {
             color: AppTheme.primaryColor.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: Row(
+          child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
@@ -81,7 +85,7 @@ class HeroSection extends StatelessWidget {
                 color: AppTheme.primaryColor,
                 size: 16,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 '收支总览',
                 style: TextStyle(
@@ -112,7 +116,8 @@ class HeroSection extends StatelessWidget {
             trend: receivedTrend,
             icon: Icons.arrow_downward_rounded,
             onTap: onReceivedTap,
-            color: AppTheme.primaryColor,
+            accentColor: AppTheme.primaryColor,
+            textColor: AppTheme.primaryColor,
           ),
         ),
         const SizedBox(width: 12),
@@ -123,7 +128,8 @@ class HeroSection extends StatelessWidget {
             trend: sentTrend,
             icon: Icons.arrow_upward_rounded,
             onTap: onSentTap,
-            color: AppTheme.accentColor,
+            accentColor: AppTheme.accentColor,
+            textColor: AppTheme.accentTextColor,
           ),
         ),
       ],
@@ -137,87 +143,104 @@ class HeroSection extends StatelessWidget {
     double? trend,
     required IconData icon,
     VoidCallback? onTap,
-    required Color color,
+    required Color accentColor,
+    required Color textColor,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
-          border: Border.all(
-            color: color.withValues(alpha: 0.08),
-            width: 1,
-          ),
+    final borderRadius = BorderRadius.circular(AppTheme.radiusMedium);
+
+    return Material(
+      color: accentColor.withValues(alpha: 0.045),
+      shape: RoundedRectangleBorder(
+        borderRadius: borderRadius,
+        side: BorderSide(
+          color: accentColor.withValues(alpha: 0.14),
+          width: 1,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius,
+        splashColor: accentColor.withValues(alpha: 0.1),
+        highlightColor: accentColor.withValues(alpha: 0.05),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      icon,
+                      color: textColor,
+                      size: 14,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    color: color,
-                    size: 14,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (onTap != null) ...[
-                  const Spacer(),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppTheme.textSecondary.withValues(alpha: 0.5),
-                    size: 16,
-                  ),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.textSecondary.withValues(alpha: 0.55),
+                      size: 16,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            PrivacyAwareAnimatedCounter(
-              value: amount,
-              isUnlocked: isUnlocked,
-              prefix: '¥',
-              formatter: AnimatedCounter.formatAmount,
-              style: TextStyle(
-                color: color,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
               ),
-              mask: '¥****',
-            ),
-            if (trend != null) ...[
-              const SizedBox(height: 8),
-              _buildTrendBadge(trend, color),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: PrivacyAwareAnimatedCounter(
+                  value: amount,
+                  isUnlocked: isUnlocked,
+                  prefix: '¥',
+                  formatter: AnimatedCounter.formatAmount,
+                  scaleDown: true,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                  ),
+                  mask: '¥****',
+                ),
+              ),
+              if (trend != null) ...[
+                const SizedBox(height: 8),
+                _buildTrendBadge(trend, accentColor, textColor),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
   /// 趋势徽章
-  Widget _buildTrendBadge(double trend, Color color) {
+  Widget _buildTrendBadge(double trend, Color accentColor, Color textColor) {
     final isPositive = trend >= 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
+        color: accentColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -225,14 +248,14 @@ class HeroSection extends StatelessWidget {
         children: [
           Icon(
             isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-            color: color.withValues(alpha: 0.8),
+            color: textColor,
             size: 12,
           ),
           const SizedBox(width: 4),
           Text(
             '${isPositive ? '+' : ''}${trend.toStringAsFixed(1)}%',
             style: TextStyle(
-              color: color.withValues(alpha: 0.8),
+              color: textColor,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -279,28 +302,33 @@ class HeroSection extends StatelessWidget {
   Widget _buildBalanceRow() {
     final balance = totalReceived - totalSent;
     final isPositive = balance >= 0;
+    final balanceColor =
+        isPositive ? AppTheme.primaryColor : AppTheme.accentTextColor;
+    final dotColor = !isUnlocked
+        ? AppTheme.textSecondary.withValues(alpha: 0.5)
+        : balanceColor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
+        color: AppTheme.parchment.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
+                  color: dotColor,
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
+              const Text(
                 '净收支',
                 style: TextStyle(
                   color: AppTheme.textSecondary,
@@ -310,35 +338,27 @@ class HeroSection extends StatelessWidget {
               ),
             ],
           ),
-          if (!isUnlocked)
-            Text(
-              '****',
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: PrivacyAwareAnimatedCounter(
+                value: balance.abs(),
+                isUnlocked: isUnlocked,
+                prefix: '${isPositive ? '+' : '-'}¥',
+                formatter: AnimatedCounter.formatAmount,
+                textAlign: TextAlign.end,
+                scaleDown: true,
+                style: TextStyle(
+                  color: isUnlocked ? balanceColor : AppTheme.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
+                mask: '¥****',
               ),
-            )
-          else
-            Row(
-              children: [
-                Icon(
-                  isPositive ? Icons.add_rounded : Icons.remove_rounded,
-                  color: isPositive ? AppTheme.primaryColor : AppTheme.accentColor,
-                  size: 18,
-                ),
-                AnimatedCounter(
-                  value: balance.abs(),
-                  prefix: '¥',
-                  formatter: AnimatedCounter.formatAmount,
-                  style: TextStyle(
-                    color: isPositive ? AppTheme.primaryColor : AppTheme.accentColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
             ),
+          ),
         ],
       ),
     );
@@ -400,6 +420,9 @@ class _MiniChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MiniChartPainter oldDelegate) {
-    return oldDelegate.data != data || oldDelegate.lineColor != lineColor;
+    return oldDelegate.data != data ||
+        oldDelegate.minValue != minValue ||
+        oldDelegate.range != range ||
+        oldDelegate.lineColor != lineColor;
   }
 }

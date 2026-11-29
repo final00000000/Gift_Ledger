@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'animated_counter.dart';
 import 'privacy_aware_text.dart';
 
 class BalanceCard extends StatelessWidget {
@@ -42,7 +43,7 @@ class BalanceCard extends StatelessWidget {
               title: '送礼总额',
               amount: totalSent,
               icon: Icons.outbox_rounded,
-              color: AppTheme.accentColor,
+              color: AppTheme.accentTextColor,
               backgroundColor: const Color(0xFFFFFBEB), // Very Light Amber
               onTap: onSentTap,
             ),
@@ -109,6 +110,8 @@ class BalanceCard extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppTheme.textSecondary.withValues(alpha: 0.8),
                     fontSize: 13,
@@ -116,13 +119,19 @@ class BalanceCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                PrivacyAwareText(
-                  '¥${_formatAmount(amount)}',
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PrivacyAwareText(
+                    '¥${AnimatedCounter.formatAmount(amount)}',
+                    mask: '¥****',
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],
@@ -131,15 +140,5 @@ class BalanceCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatAmount(double amount) {
-    if (amount >= 1000000) {
-       return '${(amount / 10000).toStringAsFixed(1)}w';
-    }
-    if (amount >= 10000) {
-      return '${(amount / 10000).toStringAsFixed(2)}w';
-    }
-    return amount.toStringAsFixed(0);
   }
 }

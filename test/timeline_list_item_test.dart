@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
+import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/timeline_list_item.dart';
 
 void main() {
+  setUp(() => SecurityService().unlock());
+  tearDown(() => SecurityService().lock());
+
   testWidgets('TimelineListItem 会以单行省略方式展示备注摘要', (WidgetTester tester) async {
     const note = '这是首页需要展示的备注内容';
     final gift = Gift(

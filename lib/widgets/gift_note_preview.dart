@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/security_service.dart';
 import '../theme/app_theme.dart';
 
 /// 统一的备注预览组件
@@ -32,6 +33,19 @@ class GiftNotePreview extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    return ValueListenableBuilder<bool>(
+      valueListenable: SecurityService().isUnlocked,
+      builder: (context, isUnlocked, child) {
+        // 备注可能夹带姓名和金额，锁定时同时移除长按提示。
+        if (!isUnlocked) {
+          return const SizedBox.shrink();
+        }
+        return _buildPreview(normalizedNote);
+      },
+    );
+  }
+
+  Widget _buildPreview(String normalizedNote) {
     final preview = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
