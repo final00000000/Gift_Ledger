@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-29",
+  "runtime": "Playwright browser, Flutter compiled Web, real SharedPreferences localStorage and Web Locks",
+  "origin": "isolated localhost port 18764",
+  "tabs": 2,
+  "initial_contacts": 0,
+  "concurrent_writes": 20,
+  "successful_writes": 20,
+  "contacts_after_writes": 20,
+  "unique_numeric_ids": 20,
+  "unique_stable_ids": 20,
+  "outdated_preview_rejected": true,
+  "outdated_preview_error": "Bad state: 账本已变化，请重新预检",
+  "contacts_after_new_write_and_rejected_restore": 21,
+  "identity_reuse_probe": {
+    "old_contact_id": 1,
+    "new_contact_id_after_deletion": 2,
+    "stale_selection_rejected": true,
+    "rejection": "Bad state: 所选联系人已不存在",
+    "gift_count_after_rejection": 0,
+    "next_guest_id": 3
+  },
+  "notes": "Only fictional contacts were written to the isolated probe origin. No user ledger was accessed."
+}
