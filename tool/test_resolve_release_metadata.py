@@ -76,12 +76,25 @@ class ResolveReleaseMetadataTest(unittest.TestCase):
             'gift_ledger-stable-android-v1.3.2-build1030299-arm64-v8a.apk',
         )
 
+    def test_ios_asset_name_explicitly_marks_unsigned(self) -> None:
+        names = MODULE.build_asset_names(
+            app_name='gift_ledger',
+            channel='stable',
+            platform='ios',
+            semver='1.4.0',
+            build_number=1040099,
+        )
+        self.assertEqual(
+            names['asset_name'],
+            'gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa',
+        )
+
     def test_unsupported_platform_is_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, 'Unsupported platform'):
             MODULE.build_asset_names(
                 app_name='gift_ledger',
                 channel='stable',
-                platform='ios',
+                platform='web',
                 semver='1.3.2',
                 build_number=1030299,
             )
