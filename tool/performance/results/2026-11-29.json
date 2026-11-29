@@ -1,0 +1,488 @@
+{
+  "schema_version": 1,
+  "report_date": "2026-11-29",
+  "environment": {
+    "platform": "windows",
+    "os": "Windows 10 x64",
+    "flutter": "3.38.6",
+    "dart": "3.10.7",
+    "branch": "master",
+    "base_commit": "4208517",
+    "worktree": "uncommitted privacy changes"
+  },
+  "validation": {
+    "test_source_log": "build/performance/all-tests.log",
+    "tests_passed": 159,
+    "static_analysis": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 76,
+      "command": "flutter analyze --no-pub --no-fatal-infos",
+      "exit_code": 0,
+      "default_analyze_exit_code": 1
+    }
+  },
+  "interpretation": {
+    "comparison": "post-change baseline only; no before-after comparison",
+    "ledger": "Flutter test Debug on Windows; temporary SQLite via host FFI, not Android platform channels",
+    "privacy_widget": "Flutter test Debug widget pump; 30 toggles, not FPS",
+    "profile": "Windows Profile FrameTiming; 4 scrolls and 20 toggles per size; synthetic in-memory storage; no database I/O or cold start",
+    "rss": "whole-process resident-memory snapshot at result emission, not peak or ledger-only memory",
+    "profile_run": "Only the successful profile-run.log is used; an initial DLL launch failure was resolved by correcting the local CMake build-cache install prefix."
+  },
+  "measurements": [
+    {
+      "category": "ledger_debug_ffi",
+      "source_log": "build/performance/ledger-stress.log",
+      "results": [
+        {
+          "kind": "computation",
+          "records": 1000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:13:39.667251Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 133881856,
+          "metrics": {
+            "initial_snapshot": {
+              "samples": 7,
+              "min_ms": 0.435,
+              "median_ms": 0.459,
+              "max_ms": 0.592
+            },
+            "search_snapshot": {
+              "samples": 7,
+              "min_ms": 1.135,
+              "median_ms": 1.511,
+              "max_ms": 2.578
+            },
+            "statistics_snapshot": {
+              "samples": 7,
+              "min_ms": 8.096,
+              "median_ms": 8.753,
+              "max_ms": 9.497
+            }
+          }
+        },
+        {
+          "kind": "sqlite",
+          "records": 1000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:13:39.989825Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 149581824,
+          "metrics": {
+            "batch_insert_once_ms": 54.649,
+            "read_all_and_decode": {
+              "samples": 7,
+              "min_ms": 18.643,
+              "median_ms": 19.279,
+              "max_ms": 23.881
+            },
+            "recent_20_and_decode": {
+              "samples": 7,
+              "min_ms": 0.769,
+              "median_ms": 0.835,
+              "max_ms": 0.865
+            },
+            "yearly_aggregate": {
+              "samples": 7,
+              "min_ms": 0.429,
+              "median_ms": 0.577,
+              "max_ms": 0.951
+            },
+            "single_guest_and_decode": {
+              "samples": 7,
+              "min_ms": 0.567,
+              "median_ms": 0.596,
+              "max_ms": 0.93
+            }
+          }
+        },
+        {
+          "kind": "computation",
+          "records": 10000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:13:41.173217Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 152309760,
+          "metrics": {
+            "initial_snapshot": {
+              "samples": 7,
+              "min_ms": 0.968,
+              "median_ms": 1.111,
+              "max_ms": 3.223
+            },
+            "search_snapshot": {
+              "samples": 7,
+              "min_ms": 2.706,
+              "median_ms": 3.332,
+              "max_ms": 4.724
+            },
+            "statistics_snapshot": {
+              "samples": 7,
+              "min_ms": 91.109,
+              "median_ms": 109.041,
+              "max_ms": 118.904
+            }
+          }
+        },
+        {
+          "kind": "sqlite",
+          "records": 10000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:13:43.387148Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 165769216,
+          "metrics": {
+            "batch_insert_once_ms": 317.947,
+            "read_all_and_decode": {
+              "samples": 7,
+              "min_ms": 187.809,
+              "median_ms": 197.15,
+              "max_ms": 221.444
+            },
+            "recent_20_and_decode": {
+              "samples": 7,
+              "min_ms": 0.616,
+              "median_ms": 0.63,
+              "max_ms": 0.66
+            },
+            "yearly_aggregate": {
+              "samples": 7,
+              "min_ms": 0.83,
+              "median_ms": 0.877,
+              "max_ms": 1.241
+            },
+            "single_guest_and_decode": {
+              "samples": 7,
+              "min_ms": 0.481,
+              "median_ms": 0.535,
+              "max_ms": 0.538
+            }
+          }
+        },
+        {
+          "kind": "computation",
+          "records": 50000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:13:48.171633Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 191242240,
+          "metrics": {
+            "initial_snapshot": {
+              "samples": 7,
+              "min_ms": 6.238,
+              "median_ms": 6.441,
+              "max_ms": 16.693
+            },
+            "search_snapshot": {
+              "samples": 7,
+              "min_ms": 13.761,
+              "median_ms": 15.413,
+              "max_ms": 16.217
+            },
+            "statistics_snapshot": {
+              "samples": 7,
+              "min_ms": 400.422,
+              "median_ms": 405.639,
+              "max_ms": 413.694
+            }
+          }
+        },
+        {
+          "kind": "sqlite",
+          "records": 50000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:14:01.351433Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 214462464,
+          "metrics": {
+            "batch_insert_once_ms": 1784.667,
+            "read_all_and_decode": {
+              "samples": 7,
+              "min_ms": 1174.261,
+              "median_ms": 1189.234,
+              "max_ms": 1238.107
+            },
+            "recent_20_and_decode": {
+              "samples": 7,
+              "min_ms": 0.619,
+              "median_ms": 0.644,
+              "max_ms": 0.673
+            },
+            "yearly_aggregate": {
+              "samples": 7,
+              "min_ms": 56.902,
+              "median_ms": 58.847,
+              "max_ms": 71.003
+            },
+            "single_guest_and_decode": {
+              "samples": 7,
+              "min_ms": 0.471,
+              "median_ms": 0.558,
+              "max_ms": 0.881
+            }
+          }
+        }
+      ]
+    },
+    {
+      "category": "privacy_widget_debug",
+      "source_log": "build/performance/privacy-list-stress.log",
+      "results": [
+        {
+          "kind": "privacy_list",
+          "records": 1000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:24:31.763924Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 208248832,
+          "metrics": {
+            "initial_widget_load_once_ms": 912.069,
+            "resident_record_cards": 9,
+            "gift_reads": 1,
+            "guest_reads": 1,
+            "toggle_and_pump": {
+              "samples": 30,
+              "min_ms": 22.947,
+              "median_ms": 32.113,
+              "max_ms": 96.368
+            },
+            "page_rebuilds_during_toggles": 0,
+            "card_rebuilds_during_toggles": 30
+          }
+        },
+        {
+          "kind": "privacy_list",
+          "records": 10000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:24:32.858961Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 238542848,
+          "metrics": {
+            "initial_widget_load_once_ms": 153.455,
+            "resident_record_cards": 9,
+            "gift_reads": 1,
+            "guest_reads": 1,
+            "toggle_and_pump": {
+              "samples": 30,
+              "min_ms": 14.781,
+              "median_ms": 20.922,
+              "max_ms": 29.315
+            },
+            "page_rebuilds_during_toggles": 0,
+            "card_rebuilds_during_toggles": 15
+          }
+        },
+        {
+          "kind": "privacy_list",
+          "records": 50000,
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:24:34.690041Z",
+          "platform": "windows",
+          "dart": "3.10.7 (stable) (Tue Dec 23 00:01:57 2025 -0800) on \"windows_x64\"",
+          "runtime": "flutter_test_debug_host",
+          "rss_bytes": 257609728,
+          "metrics": {
+            "initial_widget_load_once_ms": 220.263,
+            "resident_record_cards": 9,
+            "gift_reads": 1,
+            "guest_reads": 1,
+            "toggle_and_pump": {
+              "samples": 30,
+              "min_ms": 11.416,
+              "median_ms": 16.909,
+              "max_ms": 23.537
+            },
+            "page_rebuilds_during_toggles": 0,
+            "card_rebuilds_during_toggles": 15
+          }
+        }
+      ]
+    },
+    {
+      "category": "windows_profile",
+      "source_log": "build/performance/profile-run.log",
+      "results": [
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:15.138643Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 1000,
+          "phase": "scroll",
+          "elapsed_ms_including_flush": 3273,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 140,
+          "ui": {
+            "p50_ms": 0.636,
+            "p95_ms": 1.577,
+            "max_ms": 3.027,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.922,
+            "p95_ms": 2.089,
+            "max_ms": 20.172,
+            "over_budget_frames": 1
+          },
+          "rss_bytes": 123842560,
+          "gift_reads": 1,
+          "guest_reads": 1
+        },
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:17.564558Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 1000,
+          "phase": "privacy_toggle",
+          "elapsed_ms_including_flush": 2425,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 49,
+          "ui": {
+            "p50_ms": 0.407,
+            "p95_ms": 2.17,
+            "max_ms": 9.385,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.744,
+            "p95_ms": 1.459,
+            "max_ms": 2.33,
+            "over_budget_frames": 0
+          },
+          "rss_bytes": 125755392,
+          "gift_reads": 1,
+          "guest_reads": 1
+        },
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:22.206257Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 10000,
+          "phase": "scroll",
+          "elapsed_ms_including_flush": 3341,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 81,
+          "ui": {
+            "p50_ms": 0.803,
+            "p95_ms": 1.345,
+            "max_ms": 3.422,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.774,
+            "p95_ms": 1.275,
+            "max_ms": 1.734,
+            "over_budget_frames": 0
+          },
+          "rss_bytes": 176885760,
+          "gift_reads": 1,
+          "guest_reads": 1
+        },
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:24.636053Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 10000,
+          "phase": "privacy_toggle",
+          "elapsed_ms_including_flush": 2429,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 44,
+          "ui": {
+            "p50_ms": 0.412,
+            "p95_ms": 1.768,
+            "max_ms": 2.446,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.725,
+            "p95_ms": 1.081,
+            "max_ms": 1.135,
+            "over_budget_frames": 0
+          },
+          "rss_bytes": 177483776,
+          "gift_reads": 1,
+          "guest_reads": 1
+        },
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:30.348623Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 50000,
+          "phase": "scroll",
+          "elapsed_ms_including_flush": 3330,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 79,
+          "ui": {
+            "p50_ms": 0.826,
+            "p95_ms": 1.283,
+            "max_ms": 1.781,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.742,
+            "p95_ms": 1.08,
+            "max_ms": 1.583,
+            "over_budget_frames": 0
+          },
+          "rss_bytes": 198094848,
+          "gift_reads": 1,
+          "guest_reads": 1
+        },
+        {
+          "label": "current",
+          "timestamp_utc": "2026-11-29T10:31:32.777780Z",
+          "runtime": "flutter_profile",
+          "platform": "windows",
+          "records": 50000,
+          "phase": "privacy_toggle",
+          "elapsed_ms_including_flush": 2429,
+          "display_refresh_hz": 60.0,
+          "frame_budget_ms": 16.666666666666668,
+          "frame_count": 44,
+          "ui": {
+            "p50_ms": 0.542,
+            "p95_ms": 1.559,
+            "max_ms": 1.97,
+            "over_budget_frames": 0
+          },
+          "raster": {
+            "p50_ms": 0.712,
+            "p95_ms": 0.967,
+            "max_ms": 1.13,
+            "over_budget_frames": 0
+          },
+          "rss_bytes": 195612672,
+          "gift_reads": 1,
+          "guest_reads": 1
+        }
+      ]
+    }
+  ]
+}
