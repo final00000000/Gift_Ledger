@@ -1,10 +1,13 @@
+import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
+import '../services/security_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/lunar_utils.dart';
 import 'gift_note_preview.dart';
+import 'ledger/ledger_primitives.dart';
 import 'privacy_aware_text.dart';
 
 class GiftListItem extends StatelessWidget {
@@ -94,8 +97,9 @@ class GiftListItem extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: Text(
+                              child: PrivacyAwareText(
                                 guest?.name ?? '未知',
+                                mask: '联系人',
                                 style: Theme.of(context).textTheme.titleMedium,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -115,8 +119,9 @@ class GiftListItem extends StatelessWidget {
                                       .withValues(alpha: 0.5),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: Text(
+                                child: PrivacyAwareText(
                                   gift.eventType,
+                                  mask: '事由',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context)
@@ -176,6 +181,49 @@ class GiftListItem extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (gift.attachmentIds.isNotEmpty)
+                              ValueListenableBuilder<bool>(
+                                valueListenable: SecurityService().isUnlocked,
+                                builder: (context, isUnlocked, _) {
+                                  if (!isUnlocked) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.backgroundColor,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(
+                                            color: ledgerBorderColor),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.receipt_long_outlined,
+                                            size: 11,
+                                            color: AppTheme.textSecondary,
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            '${gift.attachmentIds.length}',
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.textSecondary,
+                                              fontFeatures:
+                                                  ledgerTabularFigures,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                           ],
                         ),
                         GiftNotePreview(
@@ -189,7 +237,7 @@ class GiftListItem extends StatelessWidget {
                   ),
                   // 金额
                   PrivacyAwareText(
-                    '${gift.isReceived ? "+" : "-"}¥${gift.amount.toStringAsFixed(0)}',
+                    '${gift.isReceived ? "+" : "-"}¥${formatMoney(gift.amount)}',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: gift.isReceived
                               ? AppTheme.primaryColor

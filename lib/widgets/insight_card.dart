@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'privacy_aware_text.dart';
 
 /// 智能洞察数据模型
 class InsightData {
@@ -126,7 +127,8 @@ class _InsightCardState extends State<InsightCard> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(4),
@@ -167,7 +169,7 @@ class _InsightCardState extends State<InsightCard> {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
+                PrivacyAwareText(
                   insight.value,
                   style: TextStyle(
                     color: AppTheme.textPrimary,
@@ -193,7 +195,9 @@ class _InsightCardState extends State<InsightCard> {
       width: isActive ? 14 : 6,
       height: 6,
       decoration: BoxDecoration(
-        color: isActive ? AppTheme.primaryColor : AppTheme.primaryColor.withValues(alpha: 0.2),
+        color: isActive
+            ? AppTheme.primaryColor
+            : AppTheme.primaryColor.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(3),
       ),
     );

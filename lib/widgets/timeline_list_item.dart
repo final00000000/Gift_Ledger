@@ -1,3 +1,6 @@
+import '../utils/money_format.dart';
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -49,6 +52,7 @@ class _TimelineListItemState extends State<TimelineListItem>
   late AnimationController _controller;
   late Animation<double> _slideAnimation;
   late Animation<double> _opacityAnimation;
+  Timer? _animationTimer;
 
   @override
   void initState() {
@@ -72,23 +76,22 @@ class _TimelineListItemState extends State<TimelineListItem>
       ),
     );
 
-    // 延迟启动动画，实现交错效果
-    Future.delayed(
-      widget.animationDelay + Duration(milliseconds: widget.index * 80),
-      () {
-        if (mounted) {
-          _controller.forward();
-        }
-      },
-    );
-
     if (!widget.enableAnimations) {
       _controller.value = 1;
+    } else {
+      // 禁用动画时不排队定时器，滚出列表后也及时取消。
+      _animationTimer = Timer(
+        widget.animationDelay + Duration(milliseconds: widget.index * 80),
+        () {
+          if (mounted) _controller.forward();
+        },
+      );
     }
   }
 
   @override
   void dispose() {
+    _animationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -115,9 +118,8 @@ class _TimelineListItemState extends State<TimelineListItem>
   }
 
   Widget _buildContent() {
-    final itemColor = widget.gift.isReceived
-        ? AppTheme.primaryColor
-        : AppTheme.accentColor;
+    final itemColor =
+        widget.gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
 
     // 用 Slidable 替代 Dismissible：避免可“划到最外面/整行飞走”的体验，同时可控地展示编辑/删除动作。
     final card = _buildCard(itemColor);
@@ -309,8 +311,9 @@ class _TimelineListItemState extends State<TimelineListItem>
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
+                                child: PrivacyAwareText(
                                   widget.guest?.name ?? '未知',
+                                  mask: '联系人',
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -352,11 +355,13 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   color: Colors.grey.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: Text(
+                                child: PrivacyAwareText(
                                   widget.gift.eventType,
+                                  mask: '事由',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                                    color: AppTheme.textSecondary
+                                        .withValues(alpha: 0.8),
                                   ),
                                 ),
                               ),
@@ -366,7 +371,8 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   dateFormat.format(widget.gift.date),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                                    color: AppTheme.textSecondary
+                                        .withValues(alpha: 0.6),
                                   ),
                                 ),
                               ],
@@ -382,7 +388,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                     ),
                     // 金额
                     PrivacyAwareText(
-                      '${widget.gift.isReceived ? "+" : "-"}¥${widget.gift.amount.toStringAsFixed(0)}',
+                      '${widget.gift.isReceived ? "+" : "-"}¥${formatMoney(widget.gift.amount)}',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -410,13 +416,16 @@ class _TimelineListItemState extends State<TimelineListItem>
             children: [
               const Text('确定要删除这条记录吗？'),
               const SizedBox(height: 10),
-              Text('${widget.guest?.name ?? "未知"} · ${widget.gift.eventType}'),
+              PrivacyAwareText(
+                '${widget.guest?.name ?? "未知"} · ${widget.gift.eventType}',
+                mask: '联系人 · 事由',
+              ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('金额：'),
-                  PrivacyAwareText('¥${widget.gift.amount.toStringAsFixed(0)}'),
+                  PrivacyAwareText('¥${formatMoney(widget.gift.amount)}'),
                 ],
               ),
             ],
