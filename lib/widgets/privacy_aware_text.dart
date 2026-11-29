@@ -5,12 +5,20 @@ class PrivacyAwareText extends StatelessWidget {
   final String text;
   final TextStyle? style;
   final String mask;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final TextAlign? textAlign;
+  final String? semanticsLabel;
 
   const PrivacyAwareText(
     this.text, {
     super.key,
     this.style,
     this.mask = '****',
+    this.maxLines,
+    this.overflow,
+    this.textAlign,
+    this.semanticsLabel,
   });
 
   @override
@@ -18,19 +26,14 @@ class PrivacyAwareText extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: SecurityService().isUnlocked,
       builder: (context, isUnlocked, child) {
-        return AnimatedCrossFade(
-          firstChild: Text(
-            mask,
-            style: style,
-          ),
-          secondChild: Text(
-            text,
-            style: style,
-          ),
-          crossFadeState: isUnlocked 
-              ? CrossFadeState.showSecond 
-              : CrossFadeState.showFirst,
-          duration: const Duration(milliseconds: 200),
+        // 隐藏时立即移除原文，避免过渡动画和语义树继续保留敏感内容。
+        return Text(
+          isUnlocked ? text : mask,
+          style: style,
+          maxLines: maxLines,
+          overflow: overflow,
+          textAlign: textAlign,
+          semanticsLabel: isUnlocked ? semanticsLabel : '内容已隐藏',
         );
       },
     );

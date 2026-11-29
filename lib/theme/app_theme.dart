@@ -9,6 +9,7 @@ class AppTheme {
   // 主色调 - 中国红与奢华金
   static const Color primaryColor = Color(0xFFC62828);      // Logo Red (Deep Red 800)
   static const Color accentColor = Color(0xFFD4AF37);       // 奢华金 Luxury Gold
+  static const Color accentTextColor = Color(0xFF8F5E00);   // 深古铜金（浅色背景高对比文本用）
   static const Color chineseRed = Color(0xFFBF1E2E);        // 中国红
   static const Color vermilion = Color(0xFFE63946);         // 朱红
   static const Color luxuryGold = Color(0xFFD4AF37);        // 奢华金
