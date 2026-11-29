@@ -1,12 +1,16 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/export_service.dart';
+import '../screens/backup_restore_screen.dart';
+import '../services/security_service.dart';
+import '../utils/security_unlock.dart';
 import '../theme/app_theme.dart';
 
 class ExportDialogs {
   static final ExportService _exportService = ExportService();
 
   static void showExportOptions(BuildContext context) {
+    final parentContext = context;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -33,10 +37,11 @@ class ExportDialogs {
               context,
               icon: Icons.data_object_rounded,
               title: '导出为 JSON (备份)',
-              subtitle: '完整备份所有数据，适合迁移设备',
+              subtitle: '含凭证；图片总量最多 20 MB，文件最多 32 MB',
               onTap: () async {
                 Navigator.pop(context);
-                await _performExport(context, 'JSON', () => _exportService.exportToJson());
+                await _performExport(
+                    parentContext, 'JSON', () => _exportService.exportToJson());
               },
             ),
             _buildOptionTile(
@@ -46,7 +51,19 @@ class ExportDialogs {
               subtitle: '生成表格文件，便于在电脑查看编辑',
               onTap: () async {
                 Navigator.pop(context);
-                await _performExport(context, 'Excel', () => _exportService.exportToExcel());
+                await _performExport(parentContext, 'Excel',
+                    () => _exportService.exportToExcel());
+              },
+            ),
+            _buildOptionTile(
+              context,
+              icon: Icons.history_rounded,
+              title: '保存恢复前快照',
+              subtitle: '导出最近一次恢复前的账本快照',
+              onTap: () async {
+                Navigator.pop(context);
+                await _performExport(parentContext, '快照',
+                    () => _exportService.exportRecoverySnapshot());
               },
             ),
             const SizedBox(height: AppTheme.spacingL),
@@ -59,7 +76,7 @@ class ExportDialogs {
   static void showImportOptions(BuildContext context, VoidCallback? onSuccess) {
     // 保存稳定的scaffold context，在整个导入流程中使用
     final scaffoldContext = context;
-    
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -89,7 +106,7 @@ class ExportDialogs {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Text(
-                '注意：导入操作会向现有数据库追加数据，不会覆盖现有记录。请避免重复导入相同文件。',
+                'JSON 恢复会先检查重复与关联，确认后先保存恢复前快照。Excel 导入仅导入表格明细。',
                 style: TextStyle(color: AppTheme.warningColor, fontSize: 13),
               ),
             ),
@@ -101,7 +118,14 @@ class ExportDialogs {
               subtitle: '恢复之前的备份文件',
               onTap: () async {
                 Navigator.pop(sheetContext);
-                await _pickAndImport(scaffoldContext, ['json'], onSuccess, isJson: true);
+                if (!await SecurityService().ensureUnlocked(scaffoldContext)) {
+                  return;
+                }
+                if (!scaffoldContext.mounted) return;
+                final restored = await Navigator.of(scaffoldContext).push<bool>(
+                    MaterialPageRoute(
+                        builder: (_) => const BackupRestoreScreen()));
+                if (restored == true) onSuccess?.call();
               },
             ),
             _buildOptionTile(
@@ -121,7 +145,8 @@ class ExportDialogs {
     );
   }
 
-  static void _showExcelTips(BuildContext parentContext, VoidCallback? onSuccess) {
+  static void _showExcelTips(
+      BuildContext parentContext, VoidCallback? onSuccess) {
     showDialog(
       context: parentContext,
       builder: (dialogContext) => AlertDialog(
@@ -137,7 +162,7 @@ class ExportDialogs {
             Text('3. 类型列填写：收礼 或 送礼'),
             Text('4. 其他列：关系, 事由, 日期, 备注'),
             SizedBox(height: 12),
-            Text('提示：如果"姓名"已存在，将自动关联；如果不存在，将创建新联系人。'),
+            Text('提示：同名联系人不唯一时跳过该行，请先核对身份；其余按姓名匹配或新建。'),
           ],
         ),
         actions: [
@@ -149,7 +174,8 @@ class ExportDialogs {
             onPressed: () async {
               Navigator.pop(dialogContext);
               // 使用父级context而不是对话框context
-              await _pickAndImport(parentContext, ['xlsx', 'xls'], onSuccess, isJson: false);
+              await _pickAndImport(parentContext, ['xlsx', 'xls'], onSuccess,
+                  isJson: false);
             },
             child: const Text('选择文件'),
           ),
@@ -158,8 +184,10 @@ class ExportDialogs {
     );
   }
 
-  static Future<void> _performExport(
-      BuildContext context, String type, Future<String?> Function() exportFunc) async {
+  static Future<void> _performExport(BuildContext context, String type,
+      Future<String?> Function() exportFunc) async {
+    if (!await SecurityService().ensureUnlocked(context)) return;
+    if (!context.mounted) return;
     String? path;
     Object? exportError;
 
@@ -183,9 +211,10 @@ class ExportDialogs {
     }
 
     if (path != null) {
-      final message = path.startsWith('/') || path.startsWith('\\') || path.contains(':')
-          ? '文件已保存: $path'
-          : path;
+      final message =
+          path.startsWith('/') || path.startsWith('\\') || path.contains(':')
+              ? '文件已保存: $path'
+              : path;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -194,11 +223,10 @@ class ExportDialogs {
   }
 
   static Future<void> _pickAndImport(
-    BuildContext context,
-    List<String> extensions,
-    VoidCallback? onSuccess,
-    {required bool isJson}
-  ) async {
+      BuildContext context, List<String> extensions, VoidCallback? onSuccess,
+      {required bool isJson}) async {
+    if (!await SecurityService().ensureUnlocked(context)) return;
+    if (!context.mounted) return;
     final dialogContext = context;
     final navigator = Navigator.of(context, rootNavigator: true);
     final messenger = ScaffoldMessenger.of(context);
@@ -231,7 +259,7 @@ class ExportDialogs {
         navigator.pop();
       }
     }
-    
+
     try {
       ImportResult importResult;
       if (isJson) {
@@ -251,7 +279,8 @@ class ExportDialogs {
         // 显示详细的错误信息
         String errorMsg = e.toString();
         if (errorMsg.contains('Excel')) {
-          errorMsg = 'Excel文件格式错误，请检查：\n1. 是否为有效的xlsx/xls文件\n2. 第一行是否包含表头\n3. 是否包含姓名、金额、类型列';
+          errorMsg =
+              'Excel文件格式错误，请检查：\n1. 是否为有效的xlsx/xls文件\n2. 第一行是否包含表头\n3. 是否包含姓名、金额、类型列';
         } else if (errorMsg.contains('JSON') || errorMsg.contains('json')) {
           errorMsg = 'JSON文件格式错误，请确保文件是由本应用导出的备份文件';
         }
@@ -272,8 +301,9 @@ class ExportDialogs {
       }
     }
   }
-  
-  static void _showImportResult(BuildContext context, ImportResult result, VoidCallback? onSuccess) {
+
+  static void _showImportResult(
+      BuildContext context, ImportResult result, VoidCallback? onSuccess) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
