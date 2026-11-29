@@ -26,7 +26,7 @@ jobs:
           import re
 
           text = pathlib.Path("pubspec.yaml").read_text(encoding="utf-8")
-          match = re.search(r"^version:\\s*([^\\s]+)", text, re.M)
+          match = re.search(r"^version:\s*([^\s]+)", text, re.M)
           if not match:
             raise SystemExit("version not found in pubspec.yaml")
 
@@ -34,7 +34,7 @@ jobs:
           semver = full_version.split("+", 1)[0]
 
           pathlib.Path("version.json").write_text(
-            json.dumps({"version": semver}, ensure_ascii=False) + "\\n",
+            json.dumps({"version": semver}, ensure_ascii=False, separators=(",", ":")) + "\n",
             encoding="utf-8",
           )
           print(f"version.json -> {semver}")
