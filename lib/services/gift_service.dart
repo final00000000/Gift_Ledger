@@ -1,6 +1,7 @@
 import '../models/gift.dart';
 import '../models/guest.dart';
-import 'database_service_native.dart' if (dart.library.js_interop) 'database_service_web_indexed.dart';
+import 'database_service_native.dart'
+    if (dart.library.js_interop) 'database_service_web_indexed.dart';
 
 class GiftService {
   const GiftService();
@@ -39,18 +40,5 @@ class GiftService {
 
   Future<void> saveGiftWithGuest(Gift gift, Guest guest) {
     return nativeDb.saveGiftWithGuest(gift, guest);
-  }
-
-  Future<Map<String, Guest>> insertGuestsAndBuildNameMap(
-    List<Guest> guests,
-  ) async {
-    final guestMap = <String, Guest>{};
-    for (final guest in guests) {
-      final guestId = await nativeDb.insertGuest(guest);
-      if (guestId > 0) {
-        guestMap[guest.name] = guest.copyWith(id: guestId);
-      }
-    }
-    return guestMap;
   }
 }

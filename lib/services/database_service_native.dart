@@ -1,19 +1,27 @@
+import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
+import 'ledger/native_ledger.dart';
+import 'ledger/ledger_snapshot.dart';
 
 /// 原生平台的数据库服务
 class NativeDatabaseService {
-  static final NativeDatabaseService _instance = NativeDatabaseService._internal();
+  static final NativeDatabaseService _instance =
+      NativeDatabaseService._internal();
   static Database? _database;
 
   factory NativeDatabaseService() => _instance;
 
-  NativeDatabaseService._internal();
+  NativeDatabaseService._internal() : _providedDatabase = null;
+  NativeDatabaseService.forTesting(Database database)
+      : _providedDatabase = database;
+  final Database? _providedDatabase;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
+    if (_providedDatabase != null) return _providedDatabase;
+    if (_database != null && _database!.isOpen) return _database!;
     _database = await _initDatabase();
     return _database!;
   }
@@ -24,7 +32,7 @@ class NativeDatabaseService {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -72,22 +80,32 @@ class NativeDatabaseService {
       )
     ''');
     // 创建索引以优化查询性能
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_eventBookId ON gifts(eventBookId)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_guestId ON gifts(guestId)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_date ON gifts(date DESC)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_isReceived ON gifts(isReceived)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_isReturned ON gifts(isReturned)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_composite ON gifts(isReceived, date DESC)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_guests_name ON guests(name)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_eventBookId ON gifts(eventBookId)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_guestId ON gifts(guestId)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_date ON gifts(date DESC)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_isReceived ON gifts(isReceived)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_isReturned ON gifts(isReturned)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_composite ON gifts(isReceived, date DESC)');
+    await db
+        .execute('CREATE INDEX IF NOT EXISTS idx_guests_name ON guests(name)');
+    await upgradeLedgerV5(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       // 添加还礼追踪字段
       await db.execute('ALTER TABLE gifts ADD COLUMN relatedRecordId INTEGER');
-      await db.execute('ALTER TABLE gifts ADD COLUMN isReturned INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'ALTER TABLE gifts ADD COLUMN isReturned INTEGER NOT NULL DEFAULT 0');
       await db.execute('ALTER TABLE gifts ADD COLUMN returnDueDate TEXT');
-      await db.execute('ALTER TABLE gifts ADD COLUMN remindedCount INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'ALTER TABLE gifts ADD COLUMN remindedCount INTEGER NOT NULL DEFAULT 0');
     }
     if (oldVersion < 3) {
       await db.execute('''
@@ -102,23 +120,157 @@ class NativeDatabaseService {
         )
       ''');
       await db.execute('ALTER TABLE gifts ADD COLUMN eventBookId INTEGER');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_eventBookId ON gifts(eventBookId)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_eventBookId ON gifts(eventBookId)');
     }
     if (oldVersion < 4) {
       // v4: 添加性能优化索引
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_guestId ON gifts(guestId)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_date ON gifts(date DESC)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_isReceived ON gifts(isReceived)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_isReturned ON gifts(isReturned)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gifts_composite ON gifts(isReceived, date DESC)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_guests_name ON guests(name)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_guestId ON gifts(guestId)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_date ON gifts(date DESC)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_isReceived ON gifts(isReceived)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_isReturned ON gifts(isReturned)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_composite ON gifts(isReceived, date DESC)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_guests_name ON guests(name)');
     }
+    if (oldVersion < 5) await upgradeLedgerV5(db);
+  }
+
+  // 原子快照提交与领域操作，由共享服务使用。
+  Future<Map<String, dynamic>> exportSnapshot() async {
+    final db = await database;
+    return db.transaction(readLedgerSnapshot);
+  }
+
+  Future<void> applyMergedSnapshot(
+      String digest, Map<String, dynamic> snapshot) async {
+    final db = await database;
+    await db.transaction(
+        (tx) => commitLedgerSnapshot(tx, snapshot, expectedDigest: digest));
+  }
+
+  Future<void> restoreSnapshot(Map<String, dynamic> snapshot) async {
+    final db = await database;
+    await db.transaction((tx) => commitLedgerSnapshot(tx, snapshot));
+  }
+
+  Future<void> mergeContacts(int sourceId, int targetId,
+      {Guest? mergedContact,
+      String? expectedSourceStableId,
+      String? expectedTargetStableId}) async {
+    final db = await database;
+    await db.transaction((tx) => mergeLedgerContacts(tx, sourceId, targetId,
+        mergedContact: mergedContact,
+        expectedSourceStableId: expectedSourceStableId,
+        expectedTargetStableId: expectedTargetStableId));
+  }
+
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) async {
+    final db = await database;
+    return db.transaction((tx) => insertLedgerEntries(tx, gifts, guests));
+  }
+
+  Future<void> setBookClosed(int id, bool closed,
+      {String? expectedBookDigest}) async {
+    final db = await database;
+    await db.transaction((tx) async {
+      final books =
+          await tx.query('event_books', where: 'id = ?', whereArgs: [id]);
+      if (books.isEmpty) throw StateError('活动不存在');
+      if (expectedBookDigest != null) {
+        final gifts =
+            await tx.query('gifts', where: 'eventBookId = ?', whereArgs: [id]);
+        if (bookReviewDigest(EventBook.fromMap(books.first),
+                gifts.map(Gift.fromMap).toList()) !=
+            expectedBookDigest) {
+          throw StateError('活动记录已变化，请重新核对');
+        }
+      }
+      await tx.update(
+          'event_books',
+          {
+            'isClosed': closed ? 1 : 0,
+            'closedAt': closed ? DateTime.now().toIso8601String() : null
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
+    });
+  }
+
+  Future<void> updateGiftWithGuest(Gift gift, Guest? guest) async {
+    validateGift(gift);
+    final db = await database;
+    await db.transaction((tx) async {
+      var savedGift = gift;
+      final rows =
+          await tx.query('gifts', where: 'id = ?', whereArgs: [gift.id]);
+      if (rows.isEmpty) throw StateError('记录不存在');
+      assertStableIdentity(gift.stableId, rows.first['stableId']);
+      if (guest != null && guest.id == null) {
+        final id = await tx.insert('guests', stableMap(guest.toMap()));
+        savedGift = gift.copyWith(guestId: id);
+      } else if (guest != null) {
+        if (guest.id != gift.guestId) throw ArgumentError('联系人身份不一致');
+        final existing =
+            await tx.query('guests', where: 'id = ?', whereArgs: [guest.id]);
+        if (existing.isEmpty) throw StateError('联系人不存在');
+        assertStableIdentity(guest.stableId, existing.first['stableId']);
+        final next = {...guest.toMap(), 'stableId': existing.first['stableId']};
+        if (next.entries.any((e) => existing.first[e.key] != e.value)) {
+          await tx
+              .update('guests', next, where: 'id = ?', whereArgs: [guest.id]);
+        }
+      }
+      await tx.update(
+          'gifts', {...savedGift.toMap(), 'stableId': rows.first['stableId']},
+          where: 'id = ?', whereArgs: [gift.id]);
+    });
+  }
+
+  Future<Gift?> getGiftById(int id) async {
+    final db = await database;
+    final rows = await db.query('gifts', where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : Gift.fromMap(rows.first);
+  }
+
+  Future<void> saveGiftPayment(int id, String method) async {
+    final db = await database;
+    await db.transaction((tx) async {
+      final rows = await tx.query('gifts', where: 'id = ?', whereArgs: [id]);
+      if (rows.isEmpty) throw StateError('记录不存在');
+      final gift = Gift.fromMap(rows.first).copyWith(paymentMethod: method);
+      validateGift(gift);
+      await tx.update('gifts', gift.toMap(), where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<void> saveGiftAttachments(int id, List<String> ids,
+      {List<String>? expectedIds}) async {
+    final db = await database;
+    await db.transaction((tx) async {
+      final rows = await tx.query('gifts', where: 'id = ?', whereArgs: [id]);
+      if (rows.isEmpty) throw StateError('记录不存在');
+      final original = Gift.fromMap(rows.first);
+      if (expectedIds != null &&
+          jsonEncode(original.attachmentIds) != jsonEncode(expectedIds)) {
+        throw StateError('凭证已更新，请重新打开');
+      }
+      final gift = original.copyWith(attachmentIds: ids);
+      validateGift(gift);
+      await tx.update('gifts', gift.toMap(), where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   // Guest CRUD
   Future<int> insertGuest(Guest guest) async {
     final db = await database;
-    return await db.insert('guests', guest.toMap());
+    if (guest.name.trim().isEmpty) throw ArgumentError('联系人姓名不能为空');
+    return await db.insert('guests', stableMap(guest.toMap()));
   }
 
   Future<List<Guest>> getAllGuests() async {
@@ -137,52 +289,48 @@ class NativeDatabaseService {
   Future<Guest?> getGuestByName(String name) async {
     final db = await database;
     final maps = await db.query('guests', where: 'name = ?', whereArgs: [name]);
+    if (maps.length > 1) throw StateError('存在同名联系人，请明确选择');
     if (maps.isEmpty) return null;
     return Guest.fromMap(maps.first);
   }
 
   Future<int> updateGuest(Guest guest) async {
     final db = await database;
-    return await db.update(
-      'guests',
-      guest.toMap(),
-      where: 'id = ?',
-      whereArgs: [guest.id],
-    );
+    return updateLedgerEntity(db, 'guests', guest.toMap());
   }
 
   Future<int> deleteGuest(int id) async {
     final db = await database;
-    await db.delete('gifts', where: 'guestId = ?', whereArgs: [id]);
-    return await db.delete('guests', where: 'id = ?', whereArgs: [id]);
+    return db.transaction((tx) async {
+      await tx.delete('gifts', where: 'guestId = ?', whereArgs: [id]);
+      return tx.delete('guests', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   Future<int> insertEventBook(EventBook eventBook) async {
     final db = await database;
-    return await db.insert('event_books', eventBook.toMap());
+    return await db.insert('event_books', stableMap(eventBook.toMap()));
   }
 
   Future<List<EventBook>> getAllEventBooks() async {
     final db = await database;
-    final maps = await db.query('event_books', orderBy: 'date DESC, createdAt DESC');
+    final maps =
+        await db.query('event_books', orderBy: 'date DESC, createdAt DESC');
     return maps.map((map) => EventBook.fromMap(map)).toList();
   }
 
   Future<EventBook?> getEventBookById(int id) async {
     final db = await database;
-    final maps = await db.query('event_books', where: 'id = ?', whereArgs: [id]);
+    final maps =
+        await db.query('event_books', where: 'id = ?', whereArgs: [id]);
     if (maps.isEmpty) return null;
     return EventBook.fromMap(maps.first);
   }
 
   Future<int> updateEventBook(EventBook eventBook) async {
     final db = await database;
-    return await db.update(
-      'event_books',
-      eventBook.toMap(),
-      where: 'id = ?',
-      whereArgs: [eventBook.id],
-    );
+    return updateLedgerEntity(db, 'event_books', eventBook.toMap(),
+        protectBookState: true);
   }
 
   Future<int> deleteEventBook(int id) async {
@@ -196,7 +344,8 @@ class NativeDatabaseService {
   // Gift CRUD
   Future<int> insertGift(Gift gift) async {
     final db = await database;
-    return await db.insert('gifts', gift.toMap());
+    validateGift(gift);
+    return await db.insert('gifts', stableMap(gift.toMap()));
   }
 
   Future<void> insertGiftsBatch(List<Gift> gifts) async {
@@ -204,7 +353,8 @@ class NativeDatabaseService {
     final db = await database;
     final batch = db.batch();
     for (final gift in gifts) {
-      batch.insert('gifts', gift.toMap());
+      validateGift(gift);
+      batch.insert('gifts', stableMap(gift.toMap()));
     }
     await batch.commit(noResult: true);
   }
@@ -239,18 +389,15 @@ class NativeDatabaseService {
 
   Future<List<Gift>> getRecentGifts({int limit = 10}) async {
     final db = await database;
-    final maps = await db.query('gifts', orderBy: 'id DESC', limit: limit); // 使用 id DESC 确保最新录入的在前
+    final maps = await db.query('gifts',
+        orderBy: 'id DESC', limit: limit); // 使用 id DESC 确保最新录入的在前
     return maps.map((map) => Gift.fromMap(map)).toList();
   }
 
   Future<int> updateGift(Gift gift) async {
+    validateGift(gift);
     final db = await database;
-    return await db.update(
-      'gifts',
-      gift.toMap(),
-      where: 'id = ?',
-      whereArgs: [gift.id],
-    );
+    return updateLedgerEntity(db, 'gifts', gift.toMap());
   }
 
   Future<int> deleteGift(int id) async {
@@ -305,35 +452,45 @@ class NativeDatabaseService {
   Future<double> getTotalReceived({bool includeEventBooks = true}) async {
     final db = await database;
     final result = includeEventBooks
-        ? await db.rawQuery('SELECT SUM(amount) as total FROM gifts WHERE isReceived = 1')
-        : await db.rawQuery('SELECT SUM(amount) as total FROM gifts WHERE isReceived = 1 AND eventBookId IS NULL');
+        ? await db.rawQuery(
+            'SELECT SUM(amount) as total FROM gifts WHERE isReceived = 1')
+        : await db.rawQuery(
+            'SELECT SUM(amount) as total FROM gifts WHERE isReceived = 1 AND eventBookId IS NULL');
     return (result.first['total'] as num?)?.toDouble() ?? 0.0;
   }
 
   Future<double> getTotalSent({bool includeEventBooks = true}) async {
     final db = await database;
     final result = includeEventBooks
-        ? await db.rawQuery('SELECT SUM(amount) as total FROM gifts WHERE isReceived = 0')
-        : await db.rawQuery('SELECT SUM(amount) as total FROM gifts WHERE isReceived = 0 AND eventBookId IS NULL');
+        ? await db.rawQuery(
+            'SELECT SUM(amount) as total FROM gifts WHERE isReceived = 0')
+        : await db.rawQuery(
+            'SELECT SUM(amount) as total FROM gifts WHERE isReceived = 0 AND eventBookId IS NULL');
     return (result.first['total'] as num?)?.toDouble() ?? 0.0;
   }
 
-  Future<Map<int, double>> getGuestReceivedTotals({bool includeEventBooks = true}) async {
+  Future<Map<int, double>> getGuestReceivedTotals(
+      {bool includeEventBooks = true}) async {
     final db = await database;
     final result = includeEventBooks
-        ? await db.rawQuery('SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 1 GROUP BY guestId')
-        : await db.rawQuery('SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 1 AND eventBookId IS NULL GROUP BY guestId');
+        ? await db.rawQuery(
+            'SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 1 GROUP BY guestId')
+        : await db.rawQuery(
+            'SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 1 AND eventBookId IS NULL GROUP BY guestId');
     return {
       for (var row in result)
         row['guestId'] as int: (row['total'] as num).toDouble()
     };
   }
 
-  Future<Map<int, double>> getGuestSentTotals({bool includeEventBooks = true}) async {
+  Future<Map<int, double>> getGuestSentTotals(
+      {bool includeEventBooks = true}) async {
     final db = await database;
     final result = includeEventBooks
-        ? await db.rawQuery('SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 0 GROUP BY guestId')
-        : await db.rawQuery('SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 0 AND eventBookId IS NULL GROUP BY guestId');
+        ? await db.rawQuery(
+            'SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 0 GROUP BY guestId')
+        : await db.rawQuery(
+            'SELECT guestId, SUM(amount) as total FROM gifts WHERE isReceived = 0 AND eventBookId IS NULL GROUP BY guestId');
     return {
       for (var row in result)
         row['guestId'] as int: (row['total'] as num).toDouble()
@@ -341,38 +498,11 @@ class NativeDatabaseService {
   }
 
   Future<void> saveGiftWithGuest(Gift gift, Guest guest) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      // 检查联系人是否存在
-      final List<Map<String, dynamic>> guestMaps = await txn.query(
-        'guests',
-        where: 'name = ?',
-        whereArgs: [guest.name],
-      );
-
-      int guestId;
-      if (guestMaps.isEmpty) {
-        guestId = await txn.insert('guests', guest.toMap());
-      } else {
-        final existingGuest = Guest.fromMap(guestMaps.first);
-        guestId = existingGuest.id!;
-        if (existingGuest.relationship != guest.relationship) {
-          await txn.update(
-            'guests',
-            guest.toMap(),
-            where: 'id = ?',
-            whereArgs: [guestId],
-          );
-        }
-      }
-
-      // 保存礼金
-      await txn.insert('gifts', gift.copyWith(guestId: guestId).toMap());
-    });
+    await insertGiftEntries([gift], [guest]);
   }
 
   // 还礼追踪查询方法
-  
+
   /// 获取未还清单：收礼且未还的记录
   Future<List<Gift>> getUnreturnedGifts({bool includeEventBooks = true}) async {
     final db = await database;
@@ -394,17 +524,30 @@ class NativeDatabaseService {
   }
 
   /// 更新还礼状态
-  Future<int> updateReturnStatus(int giftId, {required bool isReturned, int? relatedRecordId}) async {
+  Future<int> updateReturnStatus(int giftId,
+      {required bool isReturned, int? relatedRecordId}) async {
     final db = await database;
-    return await db.update(
-      'gifts',
-      {
-        'isReturned': isReturned ? 1 : 0,
-        'relatedRecordId': relatedRecordId,
-      },
-      where: 'id = ?',
-      whereArgs: [giftId],
-    );
+    return db.transaction((tx) async {
+      if (relatedRecordId != null) {
+        final rows = await tx.query('gifts',
+            where: 'id IN (?,?)', whereArgs: [giftId, relatedRecordId]);
+        if (rows.length != 2) throw StateError('关联记录不存在');
+        final first = Gift.fromMap(rows.first);
+        final second = Gift.fromMap(rows.last);
+        if (first.guestId != second.guestId ||
+            first.isReceived == second.isReceived) {
+          throw StateError('只能关联同一联系人的收礼和送礼');
+        }
+      }
+      return tx.update(
+          'gifts',
+          {
+            'isReturned': isReturned ? 1 : 0,
+            'relatedRecordId': relatedRecordId
+          },
+          where: 'id = ?',
+          whereArgs: [giftId]);
+    });
   }
 
   /// 增加提醒计数
@@ -418,10 +561,27 @@ class NativeDatabaseService {
 
   /// 关联两条记录
   Future<void> linkGiftRecords(int giftId1, int giftId2) async {
+    if (giftId1 == giftId2) throw ArgumentError('不能关联同一条记录');
     final db = await database;
-    await db.transaction((txn) async {
-      await txn.update('gifts', {'relatedRecordId': giftId2, 'isReturned': 1}, where: 'id = ?', whereArgs: [giftId1]);
-      await txn.update('gifts', {'relatedRecordId': giftId1, 'isReturned': 1}, where: 'id = ?', whereArgs: [giftId2]);
+    await db.transaction((tx) async {
+      final rows = await tx
+          .query('gifts', where: 'id IN (?,?)', whereArgs: [giftId1, giftId2]);
+      if (rows.length != 2) throw StateError('关联记录不存在');
+      final gifts = rows.map(Gift.fromMap).toList();
+      if (gifts[0].guestId != gifts[1].guestId ||
+          gifts[0].isReceived == gifts[1].isReceived) {
+        throw StateError('只能关联同一联系人的收礼和送礼');
+      }
+      if (gifts.any((g) =>
+          g.relatedRecordId != null &&
+          g.relatedRecordId != giftId1 &&
+          g.relatedRecordId != giftId2)) {
+        throw StateError('记录已经关联其他往来');
+      }
+      await tx.update('gifts', {'relatedRecordId': giftId2, 'isReturned': 1},
+          where: 'id = ?', whereArgs: [giftId1]);
+      await tx.update('gifts', {'relatedRecordId': giftId1, 'isReturned': 1},
+          where: 'id = ?', whereArgs: [giftId2]);
     });
   }
 
@@ -429,14 +589,16 @@ class NativeDatabaseService {
   Future<int> getPendingCount({bool includeEventBooks = true}) async {
     final db = await database;
     final result = includeEventBooks
-        ? await db.rawQuery('SELECT COUNT(*) as count FROM gifts WHERE isReturned = 0')
-        : await db.rawQuery('SELECT COUNT(*) as count FROM gifts WHERE isReturned = 0 AND eventBookId IS NULL');
+        ? await db.rawQuery(
+            'SELECT COUNT(*) as count FROM gifts WHERE isReturned = 0')
+        : await db.rawQuery(
+            'SELECT COUNT(*) as count FROM gifts WHERE isReturned = 0 AND eventBookId IS NULL');
     return (result.first['count'] as int?) ?? 0;
   }
 
   // ==================== SQL 聚合查询优化 ====================
 
-  /// 按月份统计收礼/送礼总额（SQL 聚合查询，性能提升 5-10 倍）
+  /// 按月份通过 SQL 聚合收礼/送礼总额，避免加载明细后逐条求和。
   Future<Map<String, double>> getMonthlyStats(int year, int month) async {
     final db = await database;
     final startDate = DateTime(year, month, 1).toIso8601String();
