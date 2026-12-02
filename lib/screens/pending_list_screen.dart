@@ -175,9 +175,9 @@ class _PendingListScreenState extends State<PendingListScreen>
 
   Color _getStatusColor(DateTime date) {
     final days = _reminderService.getDaysPassed(date);
-    if (days < 90) return Colors.green;
-    if (days < 180) return Colors.orange;
-    return Colors.red;
+    if (days < 90) return context.ledgerColors.green;
+    if (days < 180) return context.ledgerColors.orange;
+    return context.ledgerColors.red;
   }
 
   void _sortLists() {
@@ -199,9 +199,9 @@ class _PendingListScreenState extends State<PendingListScreen>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -211,7 +211,7 @@ class _PendingListScreenState extends State<PendingListScreen>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: context.ledgerColors.muted.withValues(alpha: .48),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -226,7 +226,7 @@ class _PendingListScreenState extends State<PendingListScreen>
             ListTile(
               leading: Icon(
                   _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: AppTheme.primaryColor),
+                  color: context.ledgerColors.red),
               title: Text(_sortAscending ? '升序（小→大）' : '降序（大→小）'),
               onTap: () {
                 Navigator.pop(context);
@@ -245,14 +245,18 @@ class _PendingListScreenState extends State<PendingListScreen>
     final isSelected = _sortBy == value;
     return ListTile(
       leading: Icon(icon,
-          color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary),
+          color: isSelected
+              ? context.ledgerColors.red
+              : context.ledgerColors.muted),
       title: Text(label,
           style: TextStyle(
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.textPrimary,
+            color: isSelected
+                ? context.ledgerColors.red
+                : context.ledgerColors.ink,
           )),
       trailing: isSelected
-          ? const Icon(Icons.check, color: AppTheme.primaryColor)
+          ? Icon(Icons.check, color: context.ledgerColors.red)
           : null,
       onTap: () {
         Navigator.pop(context);
@@ -265,7 +269,8 @@ class _PendingListScreenState extends State<PendingListScreen>
   Future<void> _exportCurrentList() async {
     if (_isExporting) return;
     final isUnreturned = _tabController.index == 0;
-    final gifts = List<Gift>.of(isUnreturned ? _unreturnedGifts : _pendingReceipts);
+    final gifts =
+        List<Gift>.of(isUnreturned ? _unreturnedGifts : _pendingReceipts);
     final listType = isUnreturned ? '未还' : '待收';
     if (gifts.isEmpty) {
       CustomToast.show(context, '当前清单为空，无需导出');
@@ -275,18 +280,22 @@ class _PendingListScreenState extends State<PendingListScreen>
     try {
       if (!await _verifySecurityLock() || !mounted) return;
       final path = await _exportService.exportPendingListToExcel(
-        gifts: gifts, guestMap: Map.of(_guestMap), listType: listType);
+          gifts: gifts, guestMap: Map.of(_guestMap), listType: listType);
       if (path == null || !mounted) return;
       if (!_exportService.pendingListUsesShareSheet) {
-        CustomToast.show(context, path.startsWith('已开始下载')
-            ? path : '已保存：$listType清单');
+        CustomToast.show(
+            context, path.startsWith('已开始下载') ? path : '已保存：$listType清单');
         return;
       }
       final result = await _exportService.shareFile(path,
-        sharePositionOrigin: shareOriginFor(_exportButtonKey.currentContext ?? context));
+          sharePositionOrigin:
+              shareOriginFor(_exportButtonKey.currentContext ?? context));
       if (mounted && result.status != ShareResultStatus.dismissed) {
-        CustomToast.show(context, result.status == ShareResultStatus.success
-            ? '已导出：$listType清单' : '清单已生成，请在分享面板选择保存到文件');
+        CustomToast.show(
+            context,
+            result.status == ShareResultStatus.success
+                ? '已导出：$listType清单'
+                : '清单已生成，请在分享面板选择保存到文件');
       }
     } catch (_) {
       if (mounted) CustomToast.show(context, '导出未完成，请重试或检查保存位置', isError: true);
@@ -358,8 +367,11 @@ class _PendingListScreenState extends State<PendingListScreen>
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => ReminderComposer(
-        templates: templates, recipient: guest.name, eventType: gift.eventType,
-        amount: gift.amount, initialFuzzyAmount: useFuzzy,
+        templates: templates,
+        recipient: guest.name,
+        eventType: gift.eventType,
+        amount: gift.amount,
+        initialFuzzyAmount: useFuzzy,
         onCopy: (text) async {
           if (!await _verifySecurityLock() || !mounted) return false;
           await Clipboard.setData(ClipboardData(text: text));
@@ -368,7 +380,8 @@ class _PendingListScreenState extends State<PendingListScreen>
         },
         onShare: (text, origin) async {
           if (!await _verifySecurityLock() || !mounted) return false;
-          final result = await Share.shareWithResult(text, sharePositionOrigin: origin);
+          final result =
+              await Share.shareWithResult(text, sharePositionOrigin: origin);
           if (result.status != ShareResultStatus.success) {
             if (mounted && result.status == ShareResultStatus.unavailable) {
               CustomToast.show(context, '无法确认分享结果，未增加提醒次数；也可复制话术发送');
@@ -401,19 +414,30 @@ class _PendingListScreenState extends State<PendingListScreen>
   }
 
   Future<void> _showContextMenu(Gift gift, Offset position) async {
-    final action = await showAppChoiceSheet<String>(context: context, title: '人情记录操作',
-      choices: [
-        AppChoice(value: 'return', label: Text(gift.isReceived ? '还账' : '收账'),
-            icon: Icons.check_circle_outline_rounded),
-        if (!gift.isReceived) const AppChoice(value: 'remind', label: Text('提醒一下'),
-            icon: Icons.chat_bubble_outline_rounded),
-        const AppChoice(value: 'edit', label: Text('编辑记录'), icon: Icons.edit_outlined),
-      ]);
+    final action = await showAppChoiceSheet<String>(
+        context: context,
+        title: '人情记录操作',
+        choices: [
+          AppChoice(
+              value: 'return',
+              label: Text(gift.isReceived ? '还账' : '收账'),
+              icon: Icons.check_circle_outline_rounded),
+          if (!gift.isReceived)
+            const AppChoice(
+                value: 'remind',
+                label: Text('提醒一下'),
+                icon: Icons.chat_bubble_outline_rounded),
+          const AppChoice(
+              value: 'edit', label: Text('编辑记录'), icon: Icons.edit_outlined),
+        ]);
     if (!mounted) return;
     switch (action) {
-      case 'return': await _markAsReturned(gift);
-      case 'remind': await _showReminderDialog(gift);
-      case 'edit': await _openEditRecord(gift);
+      case 'return':
+        await _markAsReturned(gift);
+      case 'remind':
+        await _showReminderDialog(gift);
+      case 'edit':
+        await _openEditRecord(gift);
     }
   }
 
@@ -458,7 +482,7 @@ class _PendingListScreenState extends State<PendingListScreen>
               actions: [
                 UnifiedSlidableAction(
                   label: isReceived ? '还账' : '收账',
-                  color: Colors.green,
+                  color: context.ledgerColors.green,
                   onTap: () => _markAsReturned(gift),
                   icon: Icons.check_circle_outline,
                   showIcon: false,
@@ -469,8 +493,10 @@ class _PendingListScreenState extends State<PendingListScreen>
                       ? '编辑'
                       : (gift.remindedCount > 2 ? '已提醒' : '提醒'),
                   color: isReceived
-                      ? const Color(0xFF2C2C2E)
-                      : (gift.remindedCount > 2 ? Colors.grey : Colors.blue),
+                      ? context.ledgerColors.ink
+                      : (gift.remindedCount > 2
+                          ? context.ledgerColors.muted
+                          : context.ledgerColors.blue),
                   onTap: () => isReceived
                       ? _openEditRecord(gift)
                       : _showReminderDialog(gift),
@@ -499,14 +525,14 @@ class _PendingListScreenState extends State<PendingListScreen>
           Icon(
             isUnreturned ? Icons.inbox_outlined : Icons.outbox_outlined,
             size: 64,
-            color: AppTheme.textSecondary.withValues(alpha: 0.3),
+            color: context.ledgerColors.muted.withValues(alpha: 0.3),
           ),
           const SizedBox(height: 16),
           Text(
             isUnreturned ? '暂无待还人情' : '暂无待收人情',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
             ),
           ),
         ],
@@ -529,7 +555,10 @@ class _PendingListScreenState extends State<PendingListScreen>
           IconButton(
             key: _exportButtonKey,
             icon: _isExporting
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.file_download_outlined),
             onPressed: _isExporting ? null : _exportCurrentList,
             tooltip: '导出当前清单',
@@ -542,8 +571,8 @@ class _PendingListScreenState extends State<PendingListScreen>
             Tab(text: '待收 (${_pendingReceipts.length})'),
           ],
           labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-          indicatorColor: AppTheme.primaryColor,
-          labelColor: AppTheme.primaryColor,
+          indicatorColor: context.ledgerColors.red,
+          labelColor: context.ledgerColors.red,
         ),
       ),
       body: _isLoading

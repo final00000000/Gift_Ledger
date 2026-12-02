@@ -90,19 +90,19 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
   Color getCategoryColor(String category) {
     switch (category) {
       case '婚礼':
-        return const Color(0xFFEC4899); // 粉色
+        return context.ledgerColors.red;
       case '满月':
-        return const Color(0xFF0EA5E9); // 天蓝色
+        return context.ledgerColors.blue;
       case '乔迁':
-        return const Color(0xFFF97316); // 橙色
+        return context.ledgerColors.orange;
       case '生日':
-        return const Color(0xFF8B5CF6); // 紫色
+        return Theme.of(context).colorScheme.tertiary;
       case '丧事':
-        return const Color(0xFF6B7280); // 灰色
+        return context.ledgerColors.muted;
       case '过年':
-        return const Color(0xFFEF4444); // 红色
+        return context.ledgerColors.red;
       default:
-        return const Color(0xFF64748B); // 默认灰色
+        return context.ledgerColors.muted;
     }
   }
 
@@ -127,8 +127,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
         padding: const EdgeInsets.all(AppTheme.spacingL),
         decoration: BoxDecoration(
           // Glassmorphism / Card effect
-          color:
-              Theme.of(context).cardTheme.color ?? Theme.of(context).cardColor,
+          color: context.ledgerColors.surface,
           borderRadius: BorderRadius.circular(32),
           boxShadow: [
             BoxShadow(
@@ -138,7 +137,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
             ),
           ],
           border: Border.all(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
+            color: context.ledgerColors.line,
           ),
         ),
         child: Column(
@@ -157,7 +156,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                           style:
                               Theme.of(context).textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w900,
-                                    color: AppTheme.textPrimary,
+                                    color: context.ledgerColors.ink,
                                     letterSpacing: -0.5,
                                   ),
                         ),
@@ -165,7 +164,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                         Icon(
                           Icons.auto_awesome_rounded,
                           size: 16,
-                          color: AppTheme.primaryColor.withValues(alpha: 0.6),
+                          color: context.ledgerColors.red.withValues(alpha: 0.6),
                         ),
                       ],
                     ),
@@ -174,7 +173,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                       'Category Overview',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color:
-                                AppTheme.textSecondary.withValues(alpha: 0.5),
+                                context.ledgerColors.muted,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 1.5,
@@ -189,13 +188,13 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.textSecondary.withValues(alpha: 0.1),
+                        color: context.ledgerColors.muted.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.close_rounded,
                         size: 16,
-                        color: AppTheme.textSecondary,
+                        color: context.ledgerColors.muted,
                       ),
                     ),
                   )
@@ -203,9 +202,9 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                   // 颜色图例
                   Row(
                     children: [
-                      _buildLegendItem('收礼 ↑', const Color(0xFF6366F1)),
+                      _buildLegendItem('收礼 ↑', context.ledgerColors.blue),
                       const SizedBox(width: 12),
-                      _buildLegendItem('送礼 ↓', const Color(0xFFF43F5E)),
+                      _buildLegendItem('送礼 ↓', context.ledgerColors.red),
                     ],
                   ),
               ],
@@ -229,7 +228,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                         top: 80,
                         child: Container(
                           height: 1,
-                          color: Colors.grey.withValues(alpha: 0.15),
+                          color: context.ledgerColors.line,
                         ),
                       ),
                       // 柱状图
@@ -253,7 +252,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                             },
                             child: AnimatedOpacity(
                               duration: const Duration(milliseconds: 300),
-                              opacity: isUnselected ? 0.25 : 1.0,
+                              opacity: isUnselected ? 0.5 : 1.0,
                               child: AnimatedScale(
                                 duration: const Duration(milliseconds: 300),
                                 scale: isSelected ? 1.08 : 1.0,
@@ -282,7 +281,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: Colors.grey.withValues(alpha: 0.1),
+                    color: context.ledgerColors.line,
                     width: 1,
                   ),
                 ),
@@ -307,7 +306,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                         children: [
                           AnimatedOpacity(
                             duration: const Duration(milliseconds: 300),
-                            opacity: isUnselected ? 0.3 : 1.0,
+                            opacity: isUnselected ? 0.8 : 1.0,
                             child: Icon(
                               getCategoryIcon(item.name),
                               size: 24,
@@ -317,7 +316,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                           const SizedBox(height: 4),
                           AnimatedOpacity(
                             duration: const Duration(milliseconds: 300),
-                            opacity: isUnselected ? 0.3 : 1.0,
+                            opacity: isUnselected ? 0.8 : 1.0,
                             child: PrivacyAwareText(
                               item.name,
                               mask: '事由',
@@ -328,8 +327,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                                     : FontWeight.w600,
                                 color: isSelected
                                     ? getCategoryColor(item.name)
-                                    : AppTheme.textSecondary
-                                        .withValues(alpha: 0.6),
+                                    : context.ledgerColors.muted,
                               ),
                             ),
                           ),
@@ -380,15 +378,15 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      const Color(0xFF6366F1).withValues(alpha: 0.6),
-                      const Color(0xFF818CF8),
+                      context.ledgerColors.blue.withValues(alpha: 0.6),
+                      context.ledgerColors.blue,
                     ],
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
                             color:
-                                const Color(0xFF6366F1).withValues(alpha: 0.4),
+                                context.ledgerColors.blue.withValues(alpha: 0.4),
                             blurRadius: 12,
                             offset: const Offset(0, -4),
                           ),
@@ -414,15 +412,15 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      const Color(0xFFF43F5E).withValues(alpha: 0.6),
-                      const Color(0xFFE11D48),
+                      context.ledgerColors.red.withValues(alpha: 0.6),
+                      context.ledgerColors.red,
                     ],
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
                             color:
-                                const Color(0xFFE11D48).withValues(alpha: 0.4),
+                                context.ledgerColors.red.withValues(alpha: 0.4),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -455,7 +453,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary.withValues(alpha: 0.7),
+            color: context.ledgerColors.muted,
           ),
         ),
       ],
@@ -488,7 +486,7 @@ class StatListItem extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingL),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(20),
         // 极其轻微的底部阴影或边框
         boxShadow: [
@@ -530,10 +528,10 @@ class StatListItem extends StatelessWidget {
                     PrivacyAwareText(
                       label,
                       mask: '事由',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
-                        color: AppTheme.textPrimary,
+                        color: context.ledgerColors.ink,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -558,7 +556,7 @@ class StatListItem extends StatelessWidget {
                       Container(
                         height: 12,
                         width: double.infinity,
-                        color: Colors.grey.withAlpha(15),
+                        color: context.ledgerColors.inset,
                       ),
                       // 进度填充
                       TweenAnimationBuilder<double>(
@@ -600,13 +598,11 @@ class StatListItem extends StatelessWidget {
                                           child: Container(
                                             width: 6,
                                             decoration: BoxDecoration(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.6),
+                                              color: color.withValues(alpha: 0.6),
                                               shape: BoxShape.circle,
                                               boxShadow: [
                                                 BoxShadow(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.8),
+                                                  color: color.withValues(alpha: 0.8),
                                                   blurRadius: 4,
                                                 ),
                                               ],

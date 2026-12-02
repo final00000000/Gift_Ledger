@@ -57,10 +57,8 @@ class _SkeletonContainerState extends State<SkeletonContainer>
 
   @override
   Widget build(BuildContext context) {
-    // Base colors based on brightness
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? Colors.grey[800]! : Colors.grey[200]!;
-    final highlightColor = isDark ? Colors.grey[700]! : Colors.grey[100]!;
+    final baseColor = context.ledgerColors.inset;
+    final highlightColor = context.ledgerColors.line;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -200,7 +198,7 @@ class _TimelineItemSkeleton extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: Colors.grey.withValues(alpha: 0.1),
+                    color: context.ledgerColors.line,
                   ),
                 ),
               ],
@@ -215,9 +213,9 @@ class _TimelineItemSkeleton extends StatelessWidget {
               ),
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
+                color: context.ledgerColors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
+                border: Border.all(color: context.ledgerColors.line),
               ),
               child: Row(
                 children: [

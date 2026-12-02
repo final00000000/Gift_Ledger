@@ -25,8 +25,8 @@ class PrivacySearchField extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               children: [
-                const Icon(Icons.visibility_off_outlined,
-                    color: AppTheme.textSecondary),
+                Icon(Icons.visibility_off_outlined,
+                    color: context.ledgerColors.muted),
                 const SizedBox(width: 12),
                 const Expanded(child: Text('搜索条件已隐藏')),
                 TextButton(
@@ -43,11 +43,10 @@ class PrivacySearchField extends StatelessWidget {
           controller: controller,
           decoration: InputDecoration(
             hintText: '搜索姓名',
-            prefixIcon: const Icon(Icons.search, color: AppTheme.textSecondary),
+            prefixIcon: Icon(Icons.search, color: context.ledgerColors.muted),
             suffixIcon: hasQuery
                 ? IconButton(
-                    icon:
-                        const Icon(Icons.clear, color: AppTheme.textSecondary),
+                    icon: Icon(Icons.clear, color: context.ledgerColors.muted),
                     onPressed: controller.clear,
                   )
                 : null,

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
-const Color ledgerBorderColor = Color(0xFFECE5DC);
-const Color ledgerVerifiedColor = Color(0xFF386748);
 const List<FontFeature> ledgerTabularFigures = [FontFeature.tabularFigures()];
 
 const EdgeInsets ledgerButtonPadding =
@@ -25,7 +23,7 @@ class LedgerSheetHandle extends StatelessWidget {
           height: 4,
           margin: margin ?? const EdgeInsets.only(top: 12, bottom: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFD5C7B6),
+            color: context.ledgerColors.muted.withValues(alpha: .48),
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -48,25 +46,26 @@ class LedgerNoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (Color accent, Color textColor, IconData defaultIcon) = switch (tone) {
+    final (Color accent, Color textColor, IconData defaultIcon) =
+        switch (tone) {
       LedgerNoticeTone.error => (
-          AppTheme.errorColor,
-          AppTheme.errorColor,
+          Theme.of(context).colorScheme.error,
+          Theme.of(context).colorScheme.error,
           Icons.error_outline_rounded,
         ),
       LedgerNoticeTone.warning => (
-          AppTheme.accentColor,
-          AppTheme.accentTextColor,
+          context.ledgerColors.gold,
+          context.ledgerColors.gold,
           Icons.warning_amber_rounded,
         ),
       LedgerNoticeTone.success => (
-          ledgerVerifiedColor,
-          ledgerVerifiedColor,
+          context.ledgerColors.green,
+          context.ledgerColors.green,
           Icons.check_circle_outline_rounded,
         ),
       LedgerNoticeTone.info => (
-          AppTheme.primaryColor,
-          AppTheme.textPrimary,
+          context.ledgerColors.red,
+          context.ledgerColors.ink,
           Icons.info_outline_rounded,
         ),
     };
@@ -160,15 +159,16 @@ class LedgerStatusTag extends StatelessWidget {
       );
 }
 
-InputDecoration ledgerInputDecoration({
+InputDecoration ledgerInputDecoration(
+  BuildContext context, {
   String? labelText,
   String? hintText,
   String? prefixText,
   Widget? prefixIcon,
   String? errorText,
   int? errorMaxLines,
-  Color fillColor = Colors.white,
-  Color enabledBorderColor = AppTheme.cloudGray,
+  Color? fillColor,
+  Color? enabledBorderColor,
   double radius = 12,
   EdgeInsetsGeometry contentPadding =
       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -181,23 +181,25 @@ InputDecoration ledgerInputDecoration({
       errorText: errorText,
       errorMaxLines: errorMaxLines,
       filled: true,
-      fillColor: fillColor,
+      fillColor: fillColor ?? context.ledgerColors.surface,
       contentPadding: contentPadding,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(color: enabledBorderColor),
+        borderSide:
+            BorderSide(color: enabledBorderColor ?? context.ledgerColors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
+        borderSide: BorderSide(color: context.ledgerColors.red, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.errorColor),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.errorColor, width: 1.5),
+        borderSide:
+            BorderSide(color: Theme.of(context).colorScheme.error, width: 1.5),
       ),
     );

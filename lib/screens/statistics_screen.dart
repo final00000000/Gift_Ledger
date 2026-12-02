@@ -158,7 +158,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
             ? const LoadingWidget(message: '加载统计数据...')
             : RefreshIndicator(
                 onRefresh: _loadData,
-                color: AppTheme.primaryColor,
+                color: context.ledgerColors.red,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(AppTheme.spacingM),
@@ -186,7 +186,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                 Text(
                                   '数据概览与往来详情',
                                   style: TextStyle(
-                                    color: AppTheme.textSecondary,
+                                    color: context.ledgerColors.muted,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -201,9 +201,9 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                 margin: const EdgeInsets.only(right: 8),
                                 decoration: BoxDecoration(
                                   color: isUnlocked
-                                      ? AppTheme.primaryColor
+                                      ? context.ledgerColors.red
                                           .withValues(alpha: 0.08)
-                                      : Colors.grey.withValues(alpha: 0.06),
+                                      : context.ledgerColors.inset,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: IconButton(
@@ -228,8 +228,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                         : Icons.visibility_off_rounded,
                                     size: 20,
                                     color: isUnlocked
-                                        ? AppTheme.primaryColor
-                                        : AppTheme.textSecondary,
+                                        ? context.ledgerColors.red
+                                        : context.ledgerColors.muted,
                                   ),
                                 ),
                               );
@@ -313,7 +313,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     return Theme(
       data: Theme.of(context).copyWith(
         hoverColor: Colors.transparent,
-        splashColor: AppTheme.primaryColor.withValues(alpha: 0.05),
+        splashColor: context.ledgerColors.red.withValues(alpha: 0.05),
         highlightColor: Colors.transparent,
       ),
       child: AppMenuButton<int>(
@@ -336,8 +336,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                   Icons.all_inclusive_rounded,
                   size: 16,
                   color: _selectedYear == null
-                      ? AppTheme.primaryColor
-                      : AppTheme.textSecondary,
+                      ? context.ledgerColors.red
+                      : context.ledgerColors.muted,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -349,8 +349,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                           ? FontWeight.w700
                           : FontWeight.w500,
                       color: _selectedYear == null
-                          ? AppTheme.primaryColor
-                          : AppTheme.textPrimary,
+                          ? context.ledgerColors.red
+                          : context.ledgerColors.ink,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -368,8 +368,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                     Icons.calendar_today_rounded,
                     size: 16,
                     color: _selectedYear == year
-                        ? AppTheme.primaryColor
-                        : AppTheme.textSecondary,
+                        ? context.ledgerColors.red
+                        : context.ledgerColors.muted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -381,8 +381,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: _selectedYear == year
-                            ? AppTheme.primaryColor
-                            : AppTheme.textPrimary,
+                            ? context.ledgerColors.red
+                            : context.ledgerColors.ink,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -398,13 +398,13 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: _selectedYear == null
-                ? Colors.white
-                : AppTheme.primaryColor.withValues(alpha: 0.05),
+                ? context.ledgerColors.surface
+                : context.ledgerColors.red.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: _selectedYear == null
-                  ? AppTheme.textSecondary.withValues(alpha: 0.1)
-                  : AppTheme.primaryColor.withValues(alpha: 0.15),
+                  ? context.ledgerColors.muted.withValues(alpha: 0.1)
+                  : context.ledgerColors.red.withValues(alpha: 0.15),
               width: 1,
             ),
           ),
@@ -417,8 +417,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                       Icons.calendar_month_rounded,
                       size: 16,
                       color: _selectedYear == null
-                          ? AppTheme.textSecondary
-                          : AppTheme.primaryColor,
+                          ? context.ledgerColors.muted
+                          : context.ledgerColors.red,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -428,8 +428,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _selectedYear == null
-                              ? AppTheme.textPrimary
-                              : AppTheme.primaryColor,
+                              ? context.ledgerColors.ink
+                              : context.ledgerColors.red,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -443,8 +443,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                 Icons.keyboard_arrow_down_rounded,
                 size: 18,
                 color: _selectedYear == null
-                    ? AppTheme.textSecondary.withValues(alpha: 0.5)
-                    : AppTheme.primaryColor.withValues(alpha: 0.5),
+                    ? context.ledgerColors.muted
+                    : context.ledgerColors.red.withValues(alpha: 0.5),
               ),
             ],
           ),
@@ -462,7 +462,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       margin: const EdgeInsets.only(top: AppTheme.spacingM),
       padding: const EdgeInsets.all(20), // 添加内边距防止溢出
       decoration: BoxDecoration(
-        color: const Color(0xFF0F172A), // Slate 900
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
@@ -491,7 +491,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       margin: const EdgeInsets.only(top: AppTheme.spacingM),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -507,13 +507,13 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: context.ledgerColors.red.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.touch_app_rounded,
               size: 24,
-              color: AppTheme.primaryColor,
+              color: context.ledgerColors.red,
             ),
           ),
           const SizedBox(width: 16),
@@ -523,7 +523,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
               Text(
                 '查看详细人情往来',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: context.ledgerColors.ink,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -532,7 +532,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
               Text(
                 '点击上方图表分类展开详情',
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: context.ledgerColors.muted,
                   fontSize: 12,
                 ),
               ),

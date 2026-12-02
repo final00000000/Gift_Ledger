@@ -120,9 +120,9 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -146,15 +146,16 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       Navigator.pop(context);
                     }
                   },
-                  selectedColor: AppTheme.primaryColor.withValues(alpha: 0.2),
+                  selectedColor:
+                      context.ledgerColors.red.withValues(alpha: 0.2),
                   labelStyle: TextStyle(
                     color: isSelected
-                        ? AppTheme.primaryColor
-                        : AppTheme.textPrimary,
+                        ? context.ledgerColors.red
+                        : context.ledgerColors.ink,
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
-                  backgroundColor: Colors.grey[100],
+                  backgroundColor: context.ledgerColors.inset,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 );
@@ -263,21 +264,22 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
   Widget build(BuildContext context) {
     return PrivacyGuard(
         child: Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       appBar: AppBar(
         title:
             const Text('批量录入', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: context.ledgerColors.paper,
         elevation: 0,
-        leading: const BackButton(color: AppTheme.textPrimary),
+        leading: BackButton(color: context.ledgerColors.ink),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: TextButton(
               onPressed: _isSaving ? null : _saveAll,
               style: TextButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                backgroundColor:
+                    context.ledgerColors.red.withValues(alpha: 0.1),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20)),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -287,10 +289,10 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('保存',
+                  : Text('保存',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor)),
+                          color: context.ledgerColors.red)),
             ),
           ),
         ],
@@ -309,7 +311,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
             margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.ledgerColors.surface,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -325,11 +327,11 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                    color: context.ledgerColors.red.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.book_rounded,
-                      color: AppTheme.primaryColor, size: 20),
+                  child: Icon(Icons.book_rounded,
+                      color: context.ledgerColors.red, size: 20),
                 ),
                 const SizedBox(width: 16),
                 // Info
@@ -339,10 +341,10 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                     children: [
                       Text(
                         _defaultEventType,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -350,9 +352,9 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                         children: [
                           Text(
                             DateFormat('yyyy.MM.dd').format(_defaultDate),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13,
-                                color: AppTheme.textSecondary,
+                                color: context.ledgerColors.muted,
                                 fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(width: 8),
@@ -360,20 +362,20 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                             LunarUtils.getLunarDateString(_defaultDate),
                             style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.textSecondary
-                                    .withValues(alpha: 0.7)),
+                                color: context.ledgerColors.muted),
                           ),
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.grey[100],
+                              color: context.ledgerColors.inset,
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text('默认',
+                            child: Text('默认',
                                 style: TextStyle(
-                                    fontSize: 10, color: Colors.grey)),
+                                    fontSize: 10,
+                                    color: context.ledgerColors.muted)),
                           ),
                         ],
                       ),
@@ -399,7 +401,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addNewRow,
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: context.ledgerColors.red,
+        foregroundColor: context.ledgerColors.onRed,
         child: const Icon(Icons.add),
       ),
     ));
@@ -415,7 +418,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -434,13 +437,13 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 width: 20,
                 height: 20,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: context.ledgerColors.inset,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
                     child: Text('${index + 1}',
-                        style: const TextStyle(
-                            color: Colors.grey,
+                        style: TextStyle(
+                            color: context.ledgerColors.muted,
                             fontSize: 10,
                             fontWeight: FontWeight.bold))),
               ),
@@ -452,7 +455,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
+                    color: context.ledgerColors.inset,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: TextField(
@@ -466,13 +469,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       FilteringTextInputFormatter.deny(
                           RegExp(r'[\d\s]')), // No digits or spaces
                     ],
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: '姓名',
-                      hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
+                      hintStyle: TextStyle(
+                          color: context.ledgerColors.muted, fontSize: 13),
                       border: InputBorder.none,
                       isDense: true,
                       counterText: '', // Hide character counter
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
                 ),
@@ -485,7 +489,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
+                    color: context.ledgerColors.inset,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: TextField(
@@ -498,20 +502,21 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                       FilteringTextInputFormatter.allow(RegExp(
                           r'^\d*\.?\d{0,2}')), // Digits only, max 2 decimals
                     ],
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor),
-                    decoration: const InputDecoration(
+                        color: context.ledgerColors.red),
+                    decoration: InputDecoration(
                       hintText: '金额',
-                      hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
+                      hintStyle: TextStyle(
+                          color: context.ledgerColors.muted, fontSize: 13),
                       border: InputBorder.none,
                       isDense: true,
                       counterText: '',
-                      contentPadding: EdgeInsets.symmetric(vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       prefixText: '¥',
-                      prefixStyle:
-                          TextStyle(color: AppTheme.primaryColor, fontSize: 12),
+                      prefixStyle: TextStyle(
+                          color: context.ledgerColors.red, fontSize: 12),
                     ),
                   ),
                 ),
@@ -534,20 +539,21 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                     padding:
                         const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.08),
+                      color:
+                          context.ledgerColors.orange.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.people_outline_rounded,
-                            size: 14, color: Colors.orange),
+                        Icon(Icons.people_outline_rounded,
+                            size: 14, color: context.ledgerColors.orange),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             row.relationship,
-                            style: const TextStyle(
-                                color: Colors.orange,
+                            style: TextStyle(
+                                color: context.ledgerColors.orange,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
@@ -571,8 +577,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                         const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                     decoration: BoxDecoration(
                       color: isCustomDate
-                          ? AppTheme.primaryColor.withValues(alpha: 0.08)
-                          : Colors.grey[100],
+                          ? context.ledgerColors.red.withValues(alpha: 0.08)
+                          : context.ledgerColors.inset,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
@@ -581,15 +587,15 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                         Icon(Icons.calendar_today_rounded,
                             size: 12,
                             color: isCustomDate
-                                ? AppTheme.primaryColor
-                                : Colors.grey),
+                                ? context.ledgerColors.red
+                                : context.ledgerColors.muted),
                         const SizedBox(width: 4),
                         Text(
                           dateStr,
                           style: TextStyle(
                               color: isCustomDate
-                                  ? AppTheme.primaryColor
-                                  : Colors.grey[600],
+                                  ? context.ledgerColors.red
+                                  : context.ledgerColors.muted,
                               fontSize: 12,
                               fontWeight: isCustomDate
                                   ? FontWeight.bold
@@ -610,13 +616,13 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: row.isReceived
-                        ? const Color(0xFFFFECEC)
-                        : const Color(0xFFE6FFFB),
+                        ? context.ledgerColors.redSoft
+                        : context.ledgerColors.gold.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: row.isReceived
-                          ? AppTheme.primaryColor.withValues(alpha: 0.3)
-                          : AppTheme.accentColor.withValues(alpha: 0.3),
+                          ? context.ledgerColors.red.withValues(alpha: 0.3)
+                          : context.ledgerColors.gold.withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),
@@ -627,8 +633,8 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: row.isReceived
-                            ? AppTheme.primaryColor
-                            : AppTheme.accentColor,
+                            ? context.ledgerColors.red
+                            : context.ledgerColors.gold,
                       ),
                     ),
                   ),
@@ -641,7 +647,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
               GestureDetector(
                 onTap: () => _removeRow(index),
                 child: Icon(Icons.remove_circle_outline,
-                    size: 20, color: Colors.grey[300]),
+                    size: 20, color: context.ledgerColors.muted),
               ),
             ],
           ),

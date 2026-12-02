@@ -25,7 +25,7 @@ class DashboardRecentSectionHeader extends StatelessWidget {
                 width: 3,
                 height: 18,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
+                  color: context.ledgerColors.red,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -46,13 +46,13 @@ class DashboardRecentSectionHeader extends StatelessWidget {
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '查看全部',
                     style: TextStyle(
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -60,7 +60,7 @@ class DashboardRecentSectionHeader extends StatelessWidget {
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                   ),
                 ],
               ),

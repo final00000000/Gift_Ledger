@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../theme/app_theme.dart';
+
 import '../../models/event_book.dart';
 import '../ledger/ledger_design.dart';
 import '../ledger/ledger_primitives.dart';
@@ -29,11 +31,11 @@ class EventLedgerHeader extends StatelessWidget {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Text('往来礼簿',
+              Text('往来礼簿',
                   style: TextStyle(
                       fontSize: 13,
                       letterSpacing: 2,
-                      color: LedgerColors.red,
+                      color: context.ledgerColors.red,
                       fontWeight: FontWeight.w700)),
               const Spacer(),
               _ClosedStamp(isClosed: book.isClosed),
@@ -41,26 +43,26 @@ class EventLedgerHeader extends StatelessWidget {
             const SizedBox(height: 16),
             PrivacyAwareText(book.name,
                 mask: '活动簿',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 25,
                     height: 1.35,
                     fontWeight: FontWeight.w700,
-                    color: LedgerColors.ink)),
+                    color: context.ledgerColors.ink)),
             const SizedBox(height: 8),
             Wrap(spacing: 10, runSpacing: 4, children: [
               Text(DateFormat('yyyy.MM.dd').format(book.date),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
-                      color: LedgerColors.muted,
+                      color: context.ledgerColors.muted,
                       fontFeatures: ledgerTabularFigures)),
               PrivacyAwareText(book.type,
                   mask: '事由',
-                  style:
-                      const TextStyle(fontSize: 13, color: LedgerColors.muted)),
+                  style: TextStyle(
+                      fontSize: 13, color: context.ledgerColors.muted)),
             ]),
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Divider(height: 1, color: LedgerColors.line)),
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Divider(height: 1, color: context.ledgerColors.line)),
             LayoutBuilder(builder: (context, constraints) {
               final stacked = constraints.maxWidth < 270 ||
                   MediaQuery.textScalerOf(context).scale(16) > 20;
@@ -68,17 +70,17 @@ class EventLedgerHeader extends StatelessWidget {
                 return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _amount('收礼合计', received),
+                      _amount(context, '收礼合计', received),
                       const SizedBox(height: 16),
-                      _amount('送礼合计', sent),
+                      _amount(context, '送礼合计', sent),
                     ]);
               }
               return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _amount('收礼合计', received)),
+                    Expanded(child: _amount(context, '收礼合计', received)),
                     const SizedBox(width: 20),
-                    Expanded(child: _amount('送礼合计', sent)),
+                    Expanded(child: _amount(context, '送礼合计', sent)),
                   ]);
             }),
             if (book.note?.isNotEmpty ?? false) ...[
@@ -87,20 +89,22 @@ class EventLedgerHeader extends StatelessWidget {
                   mask: '备注已隐藏',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 14, color: LedgerColors.muted, height: 1.5)),
+                  style: TextStyle(
+                      fontSize: 14,
+                      color: context.ledgerColors.muted,
+                      height: 1.5)),
             ],
             const SizedBox(height: 16),
-            const Divider(height: 1, color: LedgerColors.line),
+            Divider(height: 1, color: context.ledgerColors.line),
             Wrap(
                 spacing: 12,
                 runSpacing: 0,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('共 $count 笔往来',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
-                          color: LedgerColors.muted,
+                          color: context.ledgerColors.muted,
                           fontFeatures: ledgerTabularFigures)),
                   TextButton.icon(
                     onPressed: onReview,
@@ -115,14 +119,14 @@ class EventLedgerHeader extends StatelessWidget {
         ),
       );
 
-  Widget _amount(String label, double value) {
+  Widget _amount(BuildContext context, String label, double value) {
     final title = Text(label,
-        style: const TextStyle(color: LedgerColors.muted, fontSize: 13));
+        style: TextStyle(color: context.ledgerColors.muted, fontSize: 13));
     final amount = PrivacyAwareText('¥ ${value.toStringAsFixed(2)}',
-        style: const TextStyle(
+        style: TextStyle(
             fontSize: 23,
             fontWeight: FontWeight.w700,
-            color: LedgerColors.ink,
+            color: context.ledgerColors.ink,
             fontFeatures: ledgerTabularFigures));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       title,
@@ -139,10 +143,11 @@ class _ClosedStamp extends StatelessWidget {
   Widget build(BuildContext context) => LedgerStatusTag(
         label: isClosed ? '已封账' : '记录中',
         icon: isClosed ? Icons.lock_outline_rounded : Icons.edit_note_rounded,
-        color: isClosed ? LedgerColors.green : LedgerColors.muted,
-        backgroundColor: LedgerColors.surface,
+        color:
+            isClosed ? context.ledgerColors.green : context.ledgerColors.muted,
+        backgroundColor: context.ledgerColors.surface,
         borderColor: isClosed
-            ? LedgerColors.green.withValues(alpha: .4)
-            : LedgerColors.line,
+            ? context.ledgerColors.green.withValues(alpha: .4)
+            : context.ledgerColors.line,
       );
 }

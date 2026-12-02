@@ -18,6 +18,15 @@
   <base href="/">
 
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF8F5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1B1919">
+  <style>
+    html, body { background-color: #FAF8F5; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background-color: #1B1919; }
+    }
+  </style>
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A new Flutter project.">
 

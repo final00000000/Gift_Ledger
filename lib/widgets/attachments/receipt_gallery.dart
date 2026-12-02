@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../theme/app_theme.dart';
 import '../../models/gift.dart';
 import '../../services/attachments/attachment_store.dart';
 import '../ledger/ledger_design.dart';
@@ -18,41 +19,45 @@ class ReceiptContextCard extends StatelessWidget {
   Widget build(BuildContext context) => LedgerSurface(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.receipt_long_outlined,
-                size: 18, color: LedgerColors.red),
+            Icon(Icons.receipt_long_outlined,
+                size: 18, color: context.ledgerColors.red),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
                 child: Text('这笔往来的凭证',
-                    style: TextStyle(fontSize: 14, color: LedgerColors.muted))),
+                    style: TextStyle(
+                        fontSize: 14, color: context.ledgerColors.muted))),
             if (closed)
-              const LedgerStatusTag(
+              LedgerStatusTag(
                   label: '已封账',
-                  color: LedgerColors.green,
+                  color: context.ledgerColors.green,
                   icon: Icons.lock_outline_rounded),
           ]),
           const SizedBox(height: 16),
           PrivacyAwareText(
               '${gift.isReceived ? '收礼' : '送礼'} · ¥${gift.amount.toStringAsFixed(2)}',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
-                  color: LedgerColors.ink,
+                  color: context.ledgerColors.ink,
                   fontFeatures: ledgerTabularFigures)),
           const SizedBox(height: 8),
           PrivacyAwareText(
               '${gift.eventType}  ·  ${DateFormat('yyyy.MM.dd').format(gift.date)}',
               mask: '记录信息已隐藏',
-              style: const TextStyle(fontSize: 14, color: LedgerColors.muted)),
+              style:
+                  TextStyle(fontSize: 14, color: context.ledgerColors.muted)),
           if (gift.note?.trim().isNotEmpty == true) ...[
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 14),
-                child: Divider(height: 1, color: LedgerColors.line)),
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Divider(height: 1, color: context.ledgerColors.line)),
             PrivacyAwareText(gift.note!,
                 mask: '备注已隐藏',
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 14, height: 1.5, color: LedgerColors.muted)),
+                style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: context.ledgerColors.muted)),
           ],
         ]),
       );
@@ -65,7 +70,7 @@ class ReceiptEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LedgerSurface(
-        color: LedgerColors.inset,
+        color: context.ledgerColors.inset,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: Column(children: [
           Container(
@@ -73,31 +78,34 @@ class ReceiptEmptyState extends StatelessWidget {
               height: 84,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                  color: LedgerColors.surface,
-                  border: Border.all(color: LedgerColors.line),
+                  color: context.ledgerColors.surface,
+                  border: Border.all(color: context.ledgerColors.line),
                   borderRadius: BorderRadius.circular(8)),
-              child: const Column(
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.receipt_long_outlined,
-                        color: LedgerColors.red, size: 26),
-                    Spacer(),
-                    Divider(height: 8, color: LedgerColors.line),
+                        color: context.ledgerColors.red, size: 26),
+                    const Spacer(),
+                    Divider(height: 8, color: context.ledgerColors.line),
                     SizedBox(
                         width: 24,
-                        child: Divider(height: 8, color: LedgerColors.line))
+                        child: Divider(
+                            height: 8, color: context.ledgerColors.line))
                   ])),
           const SizedBox(height: 20),
-          const Text('还没有凭证',
+          Text('还没有凭证',
               style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: LedgerColors.ink)),
+                  color: context.ledgerColors.ink)),
           const SizedBox(height: 8),
           Text(readOnly ? '这笔往来暂未附加图片。' : '留一张转账截图或礼簿照片，\n以后核对时更安心。',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 14, height: 1.6, color: LedgerColors.muted)),
+              style: TextStyle(
+                  fontSize: 14,
+                  height: 1.6,
+                  color: context.ledgerColors.muted)),
           if (!readOnly) ...[
             const SizedBox(height: 20),
             OutlinedButton.icon(
@@ -105,7 +113,7 @@ class ReceiptEmptyState extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 48),
                     shape: ledgerButtonShape,
-                    side: const BorderSide(color: LedgerColors.red)),
+                    side: BorderSide(color: context.ledgerColors.red)),
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
                 label: const Text('选择图片')),
           ],
@@ -131,11 +139,11 @@ class ReceiptGalleryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: LedgerColors.surface,
+        color: context.ledgerColors.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: LedgerColors.line)),
+            side: BorderSide(color: context.ledgerColors.line)),
         child: Column(children: [
           Expanded(
               child: Stack(fit: StackFit.expand, children: [
@@ -150,33 +158,36 @@ class ReceiptGalleryTile extends StatelessWidget {
                 child: IgnorePointer(
                     child: DecoratedBox(
                         decoration: BoxDecoration(
-                            color: LedgerColors.surface,
+                            color: context.ledgerColors.surface,
                             borderRadius: BorderRadius.circular(6)),
-                        child: const Padding(
-                            padding: EdgeInsets.all(6),
+                        child: Padding(
+                            padding: const EdgeInsets.all(6),
                             child: Icon(Icons.open_in_full_rounded,
-                                size: 14, color: LedgerColors.muted))))),
+                                size: 14,
+                                color: context.ledgerColors.muted))))),
           ])),
-          const Divider(height: 1, color: LedgerColors.line),
+          Divider(height: 1, color: context.ledgerColors.line),
           Padding(
               padding: const EdgeInsets.only(left: 12),
               child: Row(children: [
                 Expanded(
                     child: Text('凭证 ${index + 1}',
-                        style: const TextStyle(
-                            color: LedgerColors.ink,
+                        style: TextStyle(
+                            color: context.ledgerColors.ink,
                             fontSize: 14,
                             fontWeight: FontWeight.w600))),
                 Text(saved ? '已保存' : '待保存',
                     style: TextStyle(
                         fontSize: 12,
-                        color: saved ? LedgerColors.muted : LedgerColors.red)),
+                        color: saved
+                            ? context.ledgerColors.muted
+                            : context.ledgerColors.red)),
                 if (onRemove != null)
                   IconButton(
                       tooltip: '移除凭证',
                       onPressed: onRemove,
-                      icon: const Icon(Icons.close_rounded,
-                          size: 18, color: LedgerColors.muted))
+                      icon: Icon(Icons.close_rounded,
+                          size: 18, color: context.ledgerColors.muted))
                 else
                   const SizedBox(width: 12, height: 48),
               ])),

@@ -1,7 +1,8 @@
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
-import '../ledger/ledger_design.dart';
+import '../../theme/app_theme.dart';
+
 import '../ledger/ledger_primitives.dart';
 
 /// 预览阶段收起已选的统一设置，让名单成为首屏的主要内容。
@@ -37,15 +38,17 @@ class PasteDefaultsPanel extends StatelessWidget {
         minTileHeight: 48,
         title: Text(
             '${isReceived ? '收礼' : '送礼'} · ${paymentMethods[paymentMethod]}',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14,
-                color: LedgerColors.ink,
+                color: context.ledgerColors.ink,
                 fontWeight: FontWeight.w500)),
-        trailing: const Row(mainAxisSize: MainAxisSize.min, children: [
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Text('统一设置',
-              style: TextStyle(fontSize: 13, color: LedgerColors.muted)),
-          SizedBox(width: 4),
-          Icon(Icons.expand_more_rounded, size: 20, color: LedgerColors.muted),
+              style:
+                  TextStyle(fontSize: 13, color: context.ledgerColors.muted)),
+          const SizedBox(width: 4),
+          Icon(Icons.expand_more_rounded,
+              size: 20, color: context.ledgerColors.muted),
         ]),
         children: [_fields(context)],
       ),
@@ -59,11 +62,11 @@ class PasteDefaultsPanel extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge
-                ?.copyWith(fontSize: 15, color: LedgerColors.ink),
-            decoration: ledgerInputDecoration(
+                ?.copyWith(fontSize: 15, color: context.ledgerColors.ink),
+            decoration: ledgerInputDecoration(context,
                 labelText: '本次类型',
-                fillColor: LedgerColors.surface,
-                enabledBorderColor: LedgerColors.line),
+                fillColor: context.ledgerColors.surface,
+                enabledBorderColor: context.ledgerColors.line),
             items: const [
               DropdownMenuItem(value: true, child: Text('收礼')),
               DropdownMenuItem(value: false, child: Text('送礼')),
@@ -75,11 +78,11 @@ class PasteDefaultsPanel extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge
-                ?.copyWith(fontSize: 15, color: LedgerColors.ink),
-            decoration: ledgerInputDecoration(
+                ?.copyWith(fontSize: 15, color: context.ledgerColors.ink),
+            decoration: ledgerInputDecoration(context,
                 labelText: '收付款方式',
-                fillColor: LedgerColors.surface,
-                enabledBorderColor: LedgerColors.line),
+                fillColor: context.ledgerColors.surface,
+                enabledBorderColor: context.ledgerColors.line),
             items: paymentMethods.entries
                 .map((entry) => DropdownMenuItem(
                       value: entry.key,

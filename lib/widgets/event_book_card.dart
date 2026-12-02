@@ -29,9 +29,9 @@ class EventBookCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xFFECE5DC)),
+          side: BorderSide(color: context.ledgerColors.line),
           borderRadius: BorderRadius.circular(16),
         ),
         clipBehavior: Clip.antiAlias,
@@ -45,14 +45,15 @@ class EventBookCard extends StatelessWidget {
                 width: 44,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8EBE8),
+                  color: context.ledgerColors.redSoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: const Border(
-                      left: BorderSide(color: AppTheme.primaryColor, width: 3)),
+                  border: Border(
+                      left: BorderSide(
+                          color: context.ledgerColors.red, width: 3)),
                 ),
                 child: Icon(
                     eventBook.isClosed ? Icons.lock_outline : Icons.menu_book,
-                    color: AppTheme.primaryColor,
+                    color: context.ledgerColors.red,
                     size: 24),
               ),
               const SizedBox(width: 14),
@@ -70,14 +71,14 @@ class EventBookCard extends StatelessWidget {
                     Wrap(spacing: 10, runSpacing: 6, children: [
                       PrivacyAwareText(eventBook.type,
                           mask: '事由',
-                          style: const TextStyle(
-                              color: AppTheme.accentTextColor, fontSize: 12)),
+                          style: TextStyle(
+                              color: context.ledgerColors.gold, fontSize: 12)),
                       Text(DateFormat('yyyy.MM.dd').format(eventBook.date),
-                          style: const TextStyle(
-                              color: AppTheme.textSecondary, fontSize: 12)),
+                          style: TextStyle(
+                              color: context.ledgerColors.muted, fontSize: 12)),
                       Text('$giftCount 笔',
-                          style: const TextStyle(
-                              color: AppTheme.textSecondary, fontSize: 12)),
+                          style: TextStyle(
+                              color: context.ledgerColors.muted, fontSize: 12)),
                     ]),
                     if (eventBook.note?.isNotEmpty ?? false) ...[
                       const SizedBox(height: 8),
@@ -85,14 +86,14 @@ class EventBookCard extends StatelessWidget {
                           mask: '备注已隐藏',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: AppTheme.textSecondary, fontSize: 13)),
+                          style: TextStyle(
+                              color: context.ledgerColors.muted, fontSize: 13)),
                     ],
                     if (eventBook.isClosed) ...[
                       const SizedBox(height: 8),
-                      const Text('已封账',
+                      Text('已封账',
                           style: TextStyle(
-                              color: Color(0xFF386748),
+                              color: context.ledgerColors.green,
                               fontWeight: FontWeight.w600,
                               fontSize: 12)),
                     ],
@@ -111,10 +112,10 @@ class EventBookCard extends StatelessWidget {
                   ],
                 )
               else
-                const Padding(
-                    padding: EdgeInsets.only(top: 12),
+                Padding(
+                    padding: const EdgeInsets.only(top: 12),
                     child: Icon(Icons.chevron_right,
-                        color: AppTheme.textSecondary)),
+                        color: context.ledgerColors.muted)),
             ]),
           ),
         ),

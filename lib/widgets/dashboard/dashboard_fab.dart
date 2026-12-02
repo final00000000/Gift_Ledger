@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_theme.dart';
-
 class DashboardFab extends StatelessWidget {
   const DashboardFab({
     super.key,
@@ -21,8 +19,7 @@ class DashboardFab extends StatelessWidget {
       bottom: fabBottom,
       child: FloatingActionButton(
         onPressed: onPressed,
-        backgroundColor: AppTheme.primaryColor,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add),
       ),
     );
   }

@@ -11,25 +11,32 @@ bool get supportsCustomGalleryPicker =>
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
-ThemeData _buildGalleryTheme() {
-  final base = AssetPicker.themeData(AppTheme.primaryColor, light: true);
+ThemeData _buildGalleryTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  final colors = context.ledgerColors;
+  final base = AssetPicker.themeData(colors.red,
+      light: theme.brightness == Brightness.light);
   return base.copyWith(
-    scaffoldBackgroundColor: AppTheme.backgroundColor,
-    canvasColor: Colors.white,
+    scaffoldBackgroundColor: colors.paper,
+    canvasColor: colors.surface,
     appBarTheme: base.appBarTheme.copyWith(
-      backgroundColor: AppTheme.backgroundColor,
-      foregroundColor: AppTheme.textPrimary,
+      backgroundColor: colors.paper,
+      foregroundColor: colors.ink,
+      systemOverlayStyle: AppTheme.systemBars(theme.brightness),
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
     bottomAppBarTheme: base.bottomAppBarTheme.copyWith(
-      color: Colors.white,
+      color: colors.surface,
       elevation: 0,
     ),
     colorScheme: base.colorScheme.copyWith(
-      primary: AppTheme.primaryColor,
-      secondary: AppTheme.primaryColor,
-      surface: AppTheme.backgroundColor,
+      primary: colors.red,
+      secondary: colors.red,
+      onPrimary: colors.onRed,
+      onSecondary: colors.onRed,
+      onSurface: colors.ink,
+      surface: colors.paper,
     ),
   );
 }
@@ -48,7 +55,7 @@ Future<Uint8List?> pickReceiptImageFromGallery(BuildContext context) async {
         pageSize: 60,
         gridThumbnailSize: const ThumbnailSize.square(260),
         previewThumbnailSize: const ThumbnailSize(1280, 1280),
-        pickerTheme: _buildGalleryTheme(),
+        pickerTheme: _buildGalleryTheme(context),
         textDelegate: const AssetPickerTextDelegate(),
         enableLivePhoto: false,
       ),

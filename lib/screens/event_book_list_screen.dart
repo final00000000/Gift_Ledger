@@ -174,7 +174,9 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('删除'),
           ),
         ],
@@ -189,7 +191,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
         title: const Text('活动簿',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
         centerTitle: true,
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: context.ledgerColors.paper,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
@@ -299,31 +301,31 @@ class _EventBookFormState extends State<_EventBookForm> {
       labelText: label,
       hintText: hint,
       prefixIcon:
-          icon != null ? Icon(icon, color: AppTheme.primaryColor) : null,
-      labelStyle: const TextStyle(
-        color: AppTheme.textPrimary,
+          icon != null ? Icon(icon, color: context.ledgerColors.red) : null,
+      labelStyle: TextStyle(
+        color: context.ledgerColors.ink,
         fontWeight: FontWeight.w600,
       ),
-      floatingLabelStyle: const TextStyle(
-        color: AppTheme.primaryColor,
+      floatingLabelStyle: TextStyle(
+        color: context.ledgerColors.red,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: AppTheme.textSecondary),
+      hintStyle: TextStyle(color: context.ledgerColors.muted),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: context.ledgerColors.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide:
-            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide: BorderSide(
+            color: context.ledgerColors.muted.withValues(alpha: 0.35)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide:
-            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide: BorderSide(
+            color: context.ledgerColors.muted.withValues(alpha: 0.35)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+        borderSide: BorderSide(color: context.ledgerColors.red, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
@@ -334,9 +336,9 @@ class _EventBookFormState extends State<_EventBookForm> {
     final lunarStr = LunarUtils.getLunarDateString(_selectedDate);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: context.ledgerColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
@@ -362,17 +364,17 @@ class _EventBookFormState extends State<_EventBookForm> {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[300],
+                      color: context.ledgerColors.muted.withValues(alpha: .48),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 Text(
                   widget.eventBook == null ? '新建活动簿' : '编辑活动簿',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -380,7 +382,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Name field
                 TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: context.ledgerColors.ink),
                   decoration: _buildInputDecoration(
                     '活动名称',
                     hint: '例如：我的婚礼、孩子满月',
@@ -398,7 +400,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Type field
                 TextFormField(
                   controller: _typeController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: context.ledgerColors.ink),
                   decoration: _buildInputDecoration(
                     '类型',
                     hint: '酒席、宴会...',
@@ -420,42 +422,42 @@ class _EventBookFormState extends State<_EventBookForm> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.ledgerColors.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color:
-                              AppTheme.textSecondary.withValues(alpha: 0.35)),
+                          color: context.ledgerColors.muted
+                              .withValues(alpha: 0.35)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today,
-                            color: AppTheme.primaryColor),
+                        Icon(Icons.calendar_today,
+                            color: context.ledgerColors.red),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 '活动日期',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: context.ledgerColors.muted,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '${DateFormat('yyyy年MM月dd日').format(_selectedDate)} ($lunarStr)',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w500,
-                                  color: AppTheme.textPrimary,
+                                  color: context.ledgerColors.ink,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right,
-                            color: AppTheme.textSecondary),
+                        Icon(Icons.chevron_right,
+                            color: context.ledgerColors.muted),
                       ],
                     ),
                   ),
@@ -464,7 +466,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Note field
                 TextFormField(
                   controller: _noteController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: context.ledgerColors.ink),
                   decoration: _buildInputDecoration(
                     '备注 (可选)',
                     icon: Icons.notes,

@@ -2,6 +2,7 @@ import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../models/gift.dart';
 import '../services/attachments/attachment_store.dart';
 import '../services/ledger/ledger_service.dart';
@@ -210,10 +211,10 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
             if (!didPop) _leave();
           },
           child: Scaffold(
-            backgroundColor: LedgerColors.paper,
+            backgroundColor: context.ledgerColors.paper,
             appBar: AppBar(
               title: const Text('凭证档案'),
-              backgroundColor: LedgerColors.paper,
+              backgroundColor: context.ledgerColors.paper,
               leading: IconButton(
                   tooltip: '返回',
                   onPressed: _leave,
@@ -268,13 +269,15 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
                               ? Icons.edit_outlined
                               : Icons.check_circle_outline_rounded,
                           size: 16,
-                          color:
-                              _dirty ? LedgerColors.red : LedgerColors.green),
+                          color: _dirty
+                              ? context.ledgerColors.red
+                              : context.ledgerColors.green),
                       const SizedBox(width: 8),
                       Expanded(
                           child: Text(_dirty ? '有更改尚未保存' : '所有凭证已保存',
-                              style: const TextStyle(
-                                  fontSize: 13, color: LedgerColors.muted))),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  color: context.ledgerColors.muted))),
                     ]),
                     child: FilledButton.icon(
                       onPressed: _busy || !_dirty ? null : _save,
@@ -296,10 +299,10 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
           LedgerSectionHeading(
               title: '图片凭证',
               trailing: Text('${_ids.length} / 6',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontFeatures: ledgerTabularFigures,
                       fontSize: 14,
-                      color: LedgerColors.muted))),
+                      color: context.ledgerColors.muted))),
           const SizedBox(height: 16),
           if (_ids.isEmpty)
             ReceiptEmptyState(readOnly: _closed, onAdd: _busy ? null : _add)
@@ -337,7 +340,7 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
                 style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 50),
                     shape: ledgerButtonShape,
-                    side: const BorderSide(color: LedgerColors.line)),
+                    side: BorderSide(color: context.ledgerColors.line)),
                 icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
                 label: const Text('选择图片')),
           ],
@@ -348,9 +351,11 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
                 icon: Icons.lock_outline_rounded,
                 tone: LedgerNoticeTone.success)
           else
-            const Text('最多 6 张 · 每张不超过 10 MB\n支持 JPG、PNG、WebP，点击图片查看原图。',
+            Text('最多 6 张 · 每张不超过 10 MB\n支持 JPG、PNG、WebP，点击图片查看原图。',
                 style: TextStyle(
-                    fontSize: 13, height: 1.6, color: LedgerColors.muted)),
+                    fontSize: 13,
+                    height: 1.6,
+                    color: context.ledgerColors.muted)),
           const SizedBox(height: 12),
         ],
       );

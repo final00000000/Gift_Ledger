@@ -33,9 +33,9 @@ class PendingGiftCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: context.ledgerColors.line),
         boxShadow: [
           BoxShadow(
             color: Theme.of(context).shadowColor.withValues(alpha: 0.04),
@@ -81,15 +81,15 @@ class PendingGiftCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor,
+                        color: context.ledgerColors.paper,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: PrivacyAwareText(
                         gift.eventType,
                         mask: '事由',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          color: context.ledgerColors.muted,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -102,9 +102,9 @@ class PendingGiftCard extends StatelessWidget {
                   dateLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                   ),
                 ),
                 GiftNotePreview(
@@ -125,8 +125,8 @@ class PendingGiftCard extends StatelessWidget {
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: gift.isReceived
-                      ? AppTheme.primaryColor
-                      : AppTheme.accentColor,
+                      ? context.ledgerColors.red
+                      : context.ledgerColors.gold,
                 ),
               ),
               const SizedBox(height: 2),

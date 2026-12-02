@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
@@ -17,13 +18,15 @@ class SplashActivity : AppCompatActivity() {
 
         // 设置沉浸式状态栏
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-        window.statusBarColor = 0xFFFFFFFF.toInt()
-        window.navigationBarColor = 0xFFFFFFFF.toInt()
+        val background = ContextCompat.getColor(this, R.color.splash_paper)
+        window.statusBarColor = background
+        window.navigationBarColor = background
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            val lightBars = resources.getBoolean(R.bool.splash_light_bars)
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
         }
 
         setContentView(R.layout.activity_splash)

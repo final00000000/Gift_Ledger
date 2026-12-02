@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
+
 import '../../models/ledger/paste_preview.dart';
 import '../../services/ledger/paste_parser.dart';
-import '../ledger/ledger_design.dart';
 import '../ledger/ledger_primitives.dart';
 import '../privacy/privacy_guard.dart';
 
@@ -50,13 +51,14 @@ class _PasteLineEditorState extends State<PasteLineEditor> {
             children: [
               const LedgerSheetHandle(margin: EdgeInsets.only(bottom: 20)),
               Text('修改第 ${widget.line.lineNumber} 行',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: LedgerColors.ink)),
+                      color: context.ledgerColors.ink)),
               const SizedBox(height: 6),
-              const Text('修改后会重新检查金额和重复项。',
-                  style: TextStyle(fontSize: 14, color: LedgerColors.muted)),
+              Text('修改后会重新检查金额和重复项。',
+                  style: TextStyle(
+                      fontSize: 14, color: context.ledgerColors.muted)),
               const SizedBox(height: 20),
               TextField(
                 key: const ValueKey('paste-line-editor'),
@@ -64,14 +66,15 @@ class _PasteLineEditorState extends State<PasteLineEditor> {
                 maxLength: 200,
                 autofocus: true,
                 onSubmitted: (_) => _save(),
-                style: const TextStyle(fontSize: 16, color: LedgerColors.ink),
+                style: TextStyle(fontSize: 16, color: context.ledgerColors.ink),
                 decoration: ledgerInputDecoration(
+                  context,
                   labelText: '姓名 金额',
                   hintText: '张三 500',
                   errorText: _error,
                   errorMaxLines: 3,
-                  fillColor: LedgerColors.surface,
-                  enabledBorderColor: LedgerColors.line,
+                  fillColor: context.ledgerColors.surface,
+                  enabledBorderColor: context.ledgerColors.line,
                 ),
               ),
               const SizedBox(height: 16),

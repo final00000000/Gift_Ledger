@@ -166,13 +166,14 @@ class UpdateSettingsSection extends StatelessWidget {
     return null;
   }
 
-  Widget? _buildStatusBody() {
+  Widget? _buildStatusBody(BuildContext context) {
     final installerError = _resolveInstallerError();
 
     if (_isPermissionRequired) {
       return _buildInfoBanner(
+        context,
         icon: Icons.verified_user_outlined,
-        color: AppTheme.primaryColor,
+        color: context.ledgerColors.red,
         message: installerError ?? '请先允许“随礼记”安装应用，返回后会自动继续更新。',
       );
     }
@@ -186,8 +187,9 @@ class UpdateSettingsSection extends StatelessWidget {
       return Column(
         children: [
           _buildInfoBanner(
+            context,
             icon: Icons.downloading_rounded,
-            color: AppTheme.primaryColor,
+            color: context.ledgerColors.red,
             message: progressText,
           ),
           const SizedBox(height: 10),
@@ -195,9 +197,8 @@ class UpdateSettingsSection extends StatelessWidget {
             value: downloadProgress?.fraction,
             minHeight: 8,
             borderRadius: BorderRadius.circular(999),
-            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-            valueColor:
-                const AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+            backgroundColor: context.ledgerColors.red.withValues(alpha: 0.12),
+            valueColor: AlwaysStoppedAnimation<Color>(context.ledgerColors.red),
           ),
         ],
       );
@@ -205,16 +206,18 @@ class UpdateSettingsSection extends StatelessWidget {
 
     if (_isInstalling) {
       return _buildInfoBanner(
+        context,
         icon: Icons.install_mobile_rounded,
-        color: AppTheme.primaryColor,
+        color: context.ledgerColors.red,
         message: installResult?.message ?? '安装器已启动，请按系统提示完成更新。',
       );
     }
 
     if (installerError != null && installerError.isNotEmpty) {
       return _buildInfoBanner(
+        context,
         icon: Icons.error_outline_rounded,
-        color: const Color(0xFFDC2626),
+        color: Theme.of(context).colorScheme.error,
         message: installerError,
       );
     }
@@ -222,7 +225,8 @@ class UpdateSettingsSection extends StatelessWidget {
     return null;
   }
 
-  Widget _buildInfoBanner({
+  Widget _buildInfoBanner(
+    BuildContext context, {
     required IconData icon,
     required Color color,
     required String message,
@@ -242,9 +246,9 @@ class UpdateSettingsSection extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textSecondary,
+                color: context.ledgerColors.muted,
                 height: 1.5,
               ),
             ),
@@ -256,13 +260,13 @@ class UpdateSettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBody = _buildStatusBody();
+    final statusBody = _buildStatusBody(context);
 
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: context.ledgerColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,7 +278,7 @@ class UpdateSettingsSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                color: context.ledgerColors.muted,
               ),
             ),
           ),
@@ -282,28 +286,28 @@ class UpdateSettingsSection extends StatelessWidget {
             leading: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                color: context.ledgerColors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.system_update_rounded,
-                color: AppTheme.primaryColor,
+                color: context.ledgerColors.red,
                 size: 18,
               ),
             ),
             title: Text(
               _headline,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
-                color: AppTheme.textPrimary,
+                color: context.ledgerColors.ink,
               ),
             ),
             subtitle: Text(
               _currentVersionLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textSecondary,
+                color: context.ledgerColors.muted,
                 height: 1.45,
               ),
             ),
@@ -318,7 +322,7 @@ class UpdateSettingsSection extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.06),
+                  color: context.ledgerColors.red.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
@@ -331,8 +335,8 @@ class UpdateSettingsSection extends StatelessWidget {
                             target!.version == null || target!.version!.isEmpty
                                 ? '发现可更新版本'
                                 : '目标版本 v${target!.version}',
-                            style: const TextStyle(
-                              color: AppTheme.textPrimary,
+                            style: TextStyle(
+                              color: context.ledgerColors.ink,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -344,15 +348,16 @@ class UpdateSettingsSection extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withValues(alpha: 0.14),
+                              color: context.ledgerColors.orange
+                                  .withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Beta',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.orange,
+                                color: context.ledgerColors.orange,
                               ),
                             ),
                           ),

@@ -102,14 +102,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
         widget.child,
         Positioned.fill(
           child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: const SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.dark,
-              statusBarBrightness: Brightness.light,
-              systemNavigationBarColor: AppTheme.backgroundColor,
-              systemNavigationBarDividerColor: Colors.transparent,
-              systemNavigationBarIconBrightness: Brightness.dark,
-            ),
+            value: AppTheme.systemBars(Theme.of(context).brightness),
             child: IgnorePointer(
               ignoring: true,
               child: AnimatedBuilder(
@@ -121,7 +114,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                   );
                 },
                 child: ColoredBox(
-                  color: AppTheme.backgroundColor,
+                  color: context.ledgerColors.paper,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       const logoSize = 144.0;
@@ -156,7 +149,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                                   ),
                                 );
                               },
-                              child: const Column(
+                              child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
@@ -165,19 +158,19 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                                     style: TextStyle(
                                       fontSize: 30,
                                       fontWeight: FontWeight.w800,
-                                      color: AppTheme.primaryColor,
+                                      color: context.ledgerColors.red,
                                       letterSpacing: 3.4,
                                       decoration: TextDecoration.none,
                                     ),
                                   ),
-                                  SizedBox(height: 8),
+                                  const SizedBox(height: 8),
                                   Text(
                                     '人情往来 · 心意相传',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
-                                      color: Color(0xFF7B6F67),
+                                      color: context.ledgerColors.muted,
                                       letterSpacing: 2.2,
                                       decoration: TextDecoration.none,
                                     ),

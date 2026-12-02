@@ -321,13 +321,13 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
           child: Material(
             elevation: 20,
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white,
+            color: context.ledgerColors.surface,
             child: Container(
               constraints: const BoxConstraints(maxHeight: 250),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1)),
+                      color: context.ledgerColors.red.withValues(alpha: 0.1)),
                   boxShadow: [
                     BoxShadow(
                         color: Colors.black.withValues(alpha: 0.1),
@@ -343,8 +343,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                   itemBuilder: (context, index) {
                     final g = _filteredGuests[index];
                     return ListTile(
-                      leading: const Icon(Icons.person_search_rounded,
-                          color: AppTheme.primaryColor),
+                      leading: Icon(Icons.person_search_rounded,
+                          color: context.ledgerColors.red),
                       title: PrivacyAwareText(g.name,
                           mask: '联系人',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -596,7 +596,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       getPendingGifts: _db.getUnreturnedGifts,
       recordTypeLabel: '未还',
       actionLabel: '已还',
-      accentColor: AppTheme.primaryColor,
+      useGold: false,
       icon: Icons.card_giftcard_rounded,
     );
   }
@@ -610,7 +610,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       getPendingGifts: _db.getPendingReceipts,
       recordTypeLabel: '待收',
       actionLabel: '已收',
-      accentColor: AppTheme.accentColor,
+      useGold: true,
       icon: Icons.redeem_rounded,
     );
   }
@@ -622,7 +622,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     required Future<List<Gift>> Function() getPendingGifts,
     required String recordTypeLabel,
     required String actionLabel,
-    required Color accentColor,
+    required bool useGold,
     required IconData icon,
   }) async {
     try {
@@ -644,78 +644,85 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       // 弹出关联建议对话框
       final shouldLink = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AppDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Icon(Icons.link_rounded, color: accentColor),
-              const SizedBox(width: 12),
-              const Expanded(child: Text('关联提示')),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PrivacyAwareText('检测到 $guestName 有一笔$recordTypeLabel记录：'),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, color: accentColor, size: 32),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PrivacyAwareText(
-                            '${matchedGift.eventType} ¥${formatMoney(matchedGift.amount)}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            DateFormat('yyyy-MM-dd').format(matchedGift.date),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textSecondary,
+        builder: (ctx) {
+          final accentColor =
+              useGold ? ctx.ledgerColors.gold : ctx.ledgerColors.red;
+          return AppDialog(
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                Icon(Icons.link_rounded, color: accentColor),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('关联提示')),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PrivacyAwareText('检测到 $guestName 有一笔$recordTypeLabel记录：'),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: accentColor, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            PrivacyAwareText(
+                              '${matchedGift.eventType} ¥${formatMoney(matchedGift.amount)}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
                             ),
-                          ),
-                        ],
+                            Text(
+                              DateFormat('yyyy-MM-dd').format(matchedGift.date),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ctx.ledgerColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 16),
+                Text('是否将这笔记录关联到该记录，并标记为$actionLabel？'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('不关联'),
               ),
-              const SizedBox(height: 16),
-              Text('是否将这笔记录关联到该记录，并标记为$actionLabel？'),
+              ElevatedButton(
+                onPressed: () {
+                  if (SecurityService().isUnlocked.value) {
+                    Navigator.pop(ctx, true);
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accentColor,
+                  foregroundColor: useGold
+                      ? Theme.of(ctx).colorScheme.onSecondary
+                      : ctx.ledgerColors.onRed,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: const Text('关联'),
+              ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('不关联'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (SecurityService().isUnlocked.value) {
-                  Navigator.pop(ctx, true);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('关联'),
-            ),
-          ],
-        ),
+          );
+        },
       );
 
       if (shouldLink == true &&

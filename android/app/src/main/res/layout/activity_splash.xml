@@ -2,7 +2,7 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/splash_paper"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -44,7 +44,7 @@
             android:text="随礼记"
             android:textSize="34sp"
             android:textStyle="bold"
-            android:textColor="#C62828"
+            android:textColor="@color/splash_title"
             android:letterSpacing="0.12" />
 
         <!-- Slogan -->
@@ -54,7 +54,7 @@
             android:layout_marginTop="6dp"
             android:text="人情往来 · 心意相传"
             android:textSize="14sp"
-            android:textColor="#757575"
+            android:textColor="@color/splash_caption"
             android:letterSpacing="0.08" />
 
     </LinearLayout>

@@ -90,14 +90,14 @@ class EmptyStateWidget extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        AppTheme.primaryColor.withValues(alpha: 0.1),
-                        AppTheme.accentColor.withValues(alpha: 0.1),
+                        context.ledgerColors.red.withValues(alpha: 0.1),
+                        context.ledgerColors.gold.withValues(alpha: 0.1),
                       ],
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        color: context.ledgerColors.red.withValues(alpha: 0.1),
                         blurRadius: 30,
                         spreadRadius: 5,
                       ),
@@ -113,7 +113,7 @@ class EmptyStateWidget extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                            color: context.ledgerColors.red.withValues(alpha: 0.2),
                             width: 2,
                           ),
                         ),
@@ -122,7 +122,7 @@ class EmptyStateWidget extends StatelessWidget {
                       Icon(
                         data.icon,
                         size: 56,
-                        color: AppTheme.primaryColor,
+                        color: context.ledgerColors.red,
                       ),
                     ],
                   ),
@@ -148,7 +148,7 @@ class EmptyStateWidget extends StatelessWidget {
                 child: Text(
                   data.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                     fontWeight: FontWeight.w600,
                   ),
                   textAlign: TextAlign.center,
@@ -174,7 +174,7 @@ class EmptyStateWidget extends StatelessWidget {
                 child: Text(
                   data.subtitle,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                     ),
                   textAlign: TextAlign.center,
                 ),
@@ -202,8 +202,8 @@ class EmptyStateWidget extends StatelessWidget {
                     icon: const Icon(Icons.add_rounded),
                     label: Text(data.actionText!),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.ledgerColors.red,
+                      foregroundColor: context.ledgerColors.onRed,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppTheme.spacingL,
                         vertical: AppTheme.spacingM,
@@ -267,6 +267,8 @@ class _LoadingWidgetState extends State<LoadingWidget>
                   child: CustomPaint(
                     painter: _GradientRingPainter(
                       progress: _controller.value,
+                      primaryColor: context.ledgerColors.red,
+                      accentColor: context.ledgerColors.gold,
                     ),
                   ),
                 );
@@ -288,7 +290,7 @@ class _LoadingWidgetState extends State<LoadingWidget>
               child: Text(
                 widget.message!,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
+                  color: context.ledgerColors.muted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -304,7 +306,10 @@ class _LoadingWidgetState extends State<LoadingWidget>
 class _GradientRingPainter extends CustomPainter {
   final double progress;
 
-  _GradientRingPainter({required this.progress});
+  final Color primaryColor;
+  final Color accentColor;
+
+  _GradientRingPainter({required this.progress, required this.primaryColor, required this.accentColor});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,7 +318,7 @@ class _GradientRingPainter extends CustomPainter {
 
     // 绘制底层圆环（淡色）
     final bgPaint = Paint()
-      ..color = AppTheme.primaryColor.withValues(alpha: 0.1)
+      ..color = primaryColor.withValues(alpha: 0.1)
       ..strokeWidth = 6
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -324,10 +329,10 @@ class _GradientRingPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
     
     final gradient = SweepGradient(
-      colors: const [
-        AppTheme.primaryColor,
-        AppTheme.accentColor,
-        AppTheme.primaryColor,
+      colors: [
+        primaryColor,
+        accentColor,
+        primaryColor,
       ],
       stops: const [0.0, 0.5, 1.0],
       transform: GradientRotation(progress * 6.28),
@@ -350,7 +355,7 @@ class _GradientRingPainter extends CustomPainter {
 
     // 添加光晕效果
     final glowPaint = Paint()
-      ..color = AppTheme.primaryColor.withValues(alpha: 0.3)
+      ..color = primaryColor.withValues(alpha: 0.3)
       ..strokeWidth = 12
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -367,6 +372,8 @@ class _GradientRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GradientRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.accentColor != accentColor;
   }
 }

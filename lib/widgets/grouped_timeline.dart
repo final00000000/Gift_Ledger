@@ -294,13 +294,13 @@ class _GroupHeaderState extends State<_GroupHeader>
   Color _getGroupColor() {
     switch (widget.group.group) {
       case DateGroup.today:
-        return AppTheme.primaryColor;
+        return context.ledgerColors.red;
       case DateGroup.yesterday:
-        return AppTheme.accentColor;
+        return context.ledgerColors.gold;
       case DateGroup.thisWeek:
-        return AppTheme.statisticsColor;
+        return context.ledgerColors.blue;
       case DateGroup.earlier:
-        return AppTheme.textSecondary;
+        return context.ledgerColors.muted;
     }
   }
 

@@ -32,14 +32,14 @@ class UpdateStatusBanner extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppTheme.primaryColor.withValues(alpha: 0.14),
+          color: context.ledgerColors.red.withValues(alpha: 0.14),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: context.ledgerColors.line,
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -52,12 +52,12 @@ class UpdateStatusBanner extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
+              color: context.ledgerColors.red.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.system_update_alt_rounded,
-              color: AppTheme.primaryColor,
+              color: context.ledgerColors.red,
             ),
           ),
           const SizedBox(width: 12),
@@ -70,10 +70,10 @@ class UpdateStatusBanner extends StatelessWidget {
                     Expanded(
                       child: Text(
                         _title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                         ),
                       ),
                     ),
@@ -84,15 +84,16 @@ class UpdateStatusBanner extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.12),
+                          color: context.ledgerColors.orange
+                              .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Beta',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: Colors.orange,
+                            color: context.ledgerColors.orange,
                           ),
                         ),
                       ),
@@ -104,10 +105,10 @@ class UpdateStatusBanner extends StatelessWidget {
                     target.notes.trim(),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.45,
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                     ),
                   ),
                 ],
@@ -134,9 +135,9 @@ class UpdateStatusBanner extends StatelessWidget {
           IconButton(
             onPressed: onDismiss,
             tooltip: '关闭更新横幅',
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
             ),
           ),
         ],

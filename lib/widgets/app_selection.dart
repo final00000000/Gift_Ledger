@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'ledger/ledger_design.dart';
 
 class AppChoice<T> {
   const AppChoice({
@@ -177,7 +176,7 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
       child: Transform.translate(
         offset: Offset(0, _dragOffset),
         child: Material(
-          color: Colors.white,
+          color: context.ledgerColors.surface,
           surfaceTintColor: Colors.transparent,
           clipBehavior: Clip.antiAlias,
           shape: const RoundedRectangleBorder(
@@ -197,7 +196,7 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCD3C8),
+                      color: context.ledgerColors.muted.withValues(alpha: 0.45),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -212,10 +211,10 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                             children: [
                               Text(
                                 widget.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.textPrimary,
+                                  color: context.ledgerColors.ink,
                                   letterSpacing: -0.2,
                                 ),
                               ),
@@ -223,10 +222,10 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                                 const SizedBox(height: 4),
                                 Text(
                                   widget.subtitle!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     height: 1.4,
-                                    color: LedgerColors.muted,
+                                    color: context.ledgerColors.muted,
                                   ),
                                 ),
                               ],
@@ -243,8 +242,8 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                           ),
                           padding: EdgeInsets.zero,
                           style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFF5F1EB),
-                            foregroundColor: LedgerColors.muted,
+                            backgroundColor: context.ledgerColors.inset,
+                            foregroundColor: context.ledgerColors.muted,
                             shape: const CircleBorder(),
                           ),
                           onPressed: () => Navigator.pop(context),
@@ -253,10 +252,10 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                       ],
                     ),
                   ),
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFF2ECE4),
+                    color: context.ledgerColors.line,
                   ),
                   Flexible(
                     child: IgnorePointer(
@@ -271,114 +270,116 @@ class _SwipeableChoiceSheetState<T> extends State<_SwipeableChoiceSheet<T>>
                         itemCount: widget.choices.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (_, index) {
-                        final choice = widget.choices[index];
-                        final active = choice.value == widget.selected;
-                        final enabled = choice.enabled;
-                        return Material(
-                          color: active
-                              ? const Color(0xFFFDF2F2)
-                              : const Color(0xFFFAF8F5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(
-                              color: active
-                                  ? AppTheme.primaryColor.withValues(alpha: 0.28)
-                                  : const Color(0xFFF0EAE1),
+                          final choice = widget.choices[index];
+                          final active = choice.value == widget.selected;
+                          final enabled = choice.enabled;
+                          return Material(
+                            color: active
+                                ? context.ledgerColors.redSoft
+                                : context.ledgerColors.paper,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: BorderSide(
+                                color: active
+                                    ? context.ledgerColors.red
+                                        .withValues(alpha: 0.28)
+                                    : context.ledgerColors.line,
+                              ),
                             ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: enabled
-                                ? () => Navigator.pop(context, choice.value)
-                                : null,
-                            child: Opacity(
-                              opacity: enabled ? 1 : 0.45,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    if (choice.icon != null) ...[
-                                      Container(
-                                        width: 34,
-                                        height: 34,
-                                        decoration: BoxDecoration(
-                                          color: active
-                                              ? AppTheme.primaryColor
-                                                  .withValues(alpha: 0.12)
-                                              : Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: Icon(
-                                          choice.icon,
-                                          size: 18,
-                                          color: active
-                                              ? AppTheme.primaryColor
-                                              : LedgerColors.muted,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                    ],
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          DefaultTextStyle.merge(
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: active
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w600,
-                                              height: 1.35,
-                                              color: active
-                                                  ? AppTheme.primaryColor
-                                                  : AppTheme.textPrimary,
-                                            ),
-                                            child: choice.label,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: enabled
+                                  ? () => Navigator.pop(context, choice.value)
+                                  : null,
+                              child: Opacity(
+                                opacity: enabled ? 1 : 0.45,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      if (choice.icon != null) ...[
+                                        Container(
+                                          width: 34,
+                                          height: 34,
+                                          decoration: BoxDecoration(
+                                            color: active
+                                                ? context.ledgerColors.red
+                                                    .withValues(alpha: 0.12)
+                                                : context.ledgerColors.surface,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
                                           ),
-                                          if (choice.subtitle != null) ...[
-                                            const SizedBox(height: 4),
+                                          child: Icon(
+                                            choice.icon,
+                                            size: 18,
+                                            color: active
+                                                ? context.ledgerColors.red
+                                                : context.ledgerColors.muted,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                      ],
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
                                             DefaultTextStyle.merge(
-                                              style: const TextStyle(
-                                                fontSize: 12.5,
-                                                height: 1.45,
-                                                color: LedgerColors.muted,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: active
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                height: 1.35,
+                                                color: active
+                                                    ? context.ledgerColors.red
+                                                    : context.ledgerColors.ink,
                                               ),
-                                              child: choice.subtitle!,
+                                              child: choice.label,
                                             ),
+                                            if (choice.subtitle != null) ...[
+                                              const SizedBox(height: 4),
+                                              DefaultTextStyle.merge(
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  height: 1.45,
+                                                  color: context
+                                                      .ledgerColors.muted,
+                                                ),
+                                                child: choice.subtitle!,
+                                              ),
+                                            ],
                                           ],
-                                        ],
-                                      ),
-                                    ),
-                                    if (active) ...[
-                                      const SizedBox(width: 12),
-                                      Container(
-                                        width: 22,
-                                        height: 22,
-                                        decoration: const BoxDecoration(
-                                          color: AppTheme.primaryColor,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.check_rounded,
-                                          color: Colors.white,
-                                          size: 14,
                                         ),
                                       ),
+                                      if (active) ...[
+                                        const SizedBox(width: 12),
+                                        Container(
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            color: context.ledgerColors.red,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.check_rounded,
+                                            color: context.ledgerColors.onRed,
+                                            size: 14,
+                                          ),
+                                        ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],
@@ -452,7 +453,7 @@ class AppSelectionField<T> extends StatelessWidget {
         label: decoration.labelText,
         child: Container(
           decoration: BoxDecoration(
-            color: tileColor ?? AppTheme.backgroundColor,
+            color: tileColor ?? context.ledgerColors.paper,
             borderRadius: BorderRadius.circular(16),
             boxShadow: tileShadow,
           ),
@@ -469,7 +470,7 @@ class AppSelectionField<T> extends StatelessWidget {
                   children: [
                     if (leadingIcon != null) ...[
                       Icon(leadingIcon,
-                          size: 18, color: AppTheme.textSecondary),
+                          size: 18, color: context.ledgerColors.muted),
                       const SizedBox(width: 10),
                     ],
                     Expanded(
@@ -481,17 +482,16 @@ class AppSelectionField<T> extends StatelessWidget {
                               decoration.labelText!,
                               style: TextStyle(
                                 fontSize: 10,
-                                color: AppTheme.textSecondary
-                                    .withValues(alpha: 0.6),
+                                color: context.ledgerColors.muted,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                           DefaultTextStyle.merge(
                             style: style ??
-                                const TextStyle(
+                                TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: AppTheme.textPrimary,
+                                  color: context.ledgerColors.ink,
                                 ),
                             child: current?.child ?? const Text('请选择'),
                           ),
@@ -501,7 +501,7 @@ class AppSelectionField<T> extends StatelessWidget {
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.4),
+                      color: context.ledgerColors.muted,
                     ),
                   ],
                 ),
@@ -524,14 +524,14 @@ class AppSelectionField<T> extends StatelessWidget {
             isEmpty: current == null,
             decoration: decoration.copyWith(
               enabled: onChanged != null,
-              suffixIcon: const Icon(
+              suffixIcon: Icon(
                 Icons.expand_more_rounded,
-                color: LedgerColors.muted,
+                color: context.ledgerColors.muted,
               ),
             ),
             child: DefaultTextStyle.merge(
               style: style ??
-                  const TextStyle(fontSize: 16, color: LedgerColors.ink),
+                  TextStyle(fontSize: 16, color: context.ledgerColors.ink),
               child: current?.child ?? const Text('请选择'),
             ),
           ),

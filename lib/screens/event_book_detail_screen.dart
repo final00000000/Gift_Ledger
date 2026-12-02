@@ -11,7 +11,6 @@ import '../theme/app_theme.dart';
 import '../widgets/gift_list_item.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/events/event_ledger_header.dart';
-import '../widgets/ledger/ledger_design.dart';
 import '../services/ledger/ledger_service.dart';
 import '../services/ledger/paste_submission.dart';
 import '../models/ledger/model_values.dart';
@@ -168,9 +167,9 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
         child: Column(
@@ -182,7 +181,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5C7B6),
+                  color: context.ledgerColors.muted.withValues(alpha: .48),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -191,10 +190,10 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color: context.ledgerColors.red.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.add, color: AppTheme.primaryColor),
+                child: Icon(Icons.add, color: context.ledgerColors.red),
               ),
               title: const Text('单条录入'),
               subtitle: const Text('常规方式，详细记录'),
@@ -212,19 +211,20 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 if (result == true) _loadData();
               },
             ),
-            const Divider(
+            Divider(
                 height: 1,
                 indent: 72,
                 endIndent: 16,
-                color: AppTheme.cloudGray),
+                color: context.ledgerColors.line),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color: context.ledgerColors.orange.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.playlist_add, color: Colors.orange),
+                child: Icon(Icons.playlist_add,
+                    color: context.ledgerColors.orange),
               ),
               title: const Text('连续录入'),
               subtitle: const Text('快速添加多条记录'),
@@ -241,20 +241,20 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 if (result == true) _loadData();
               },
             ),
-            const Divider(
+            Divider(
                 height: 1,
                 indent: 72,
                 endIndent: 16,
-                color: AppTheme.cloudGray),
+                color: context.ledgerColors.line),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color: context.ledgerColors.red.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.content_paste,
-                    color: AppTheme.primaryColor),
+                child:
+                    Icon(Icons.content_paste, color: context.ledgerColors.red),
               ),
               title: const Text('粘贴名单'),
               subtitle: const Text('先核对姓名与金额，再一次性录入'),
@@ -299,10 +299,10 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               icon: const Icon(Icons.fact_check_outlined))
         ],
         centerTitle: true,
-        backgroundColor: LedgerColors.paper,
+        backgroundColor: context.ledgerColors.paper,
         elevation: 0,
       ),
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       body: Center(
           child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
@@ -320,15 +320,15 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                             received: _totalReceived,
                             sent: _totalSent,
                             onReview: _openReview)),
-                    const SliverToBoxAdapter(
+                    SliverToBoxAdapter(
                         child: Padding(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 12),
                             child: Text('礼金明细',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 18,
-                                    color: LedgerColors.ink)))),
+                                    color: context.ledgerColors.ink)))),
                     if (_gifts.isEmpty)
                       SliverToBoxAdapter(
                           child: EmptyStateWidget(
@@ -376,16 +376,16 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
   void _showGiftDetail(Gift gift, Guest? guest) {
     final guestName = guest?.name ?? '未知联系人';
     final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+        gift.isReceived ? context.ledgerColors.red : context.ledgerColors.gold;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.all(24),
         child: SingleChildScrollView(
@@ -399,7 +399,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
+                  color: context.ledgerColors.muted.withValues(alpha: .48),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -426,17 +426,17 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                       PrivacyAwareText(
                         guestName,
                         mask: '联系人',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                         ),
                       ),
                       PrivacyAwareText(
                         guest?.relationship ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppTheme.textSecondary,
+                          color: context.ledgerColors.muted,
                         ),
                       ),
                     ],
@@ -445,7 +445,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            const Divider(height: 1, color: AppTheme.cloudGray),
+            Divider(height: 1, color: context.ledgerColors.line),
             const SizedBox(height: 16),
             _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
             _buildDetailRow('事由', gift.eventType),
@@ -498,7 +498,8 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('删除'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.red,
+                        backgroundColor: Theme.of(context).colorScheme.error,
+                        foregroundColor: Theme.of(context).colorScheme.onError,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
@@ -556,7 +557,9 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 const SnackBar(content: Text('已删除')),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('删除'),
           ),
         ],

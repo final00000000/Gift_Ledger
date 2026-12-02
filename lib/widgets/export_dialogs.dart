@@ -266,14 +266,16 @@ class ExportDialogs {
                 height: 100,
                 width: double.maxFinite,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: context.ledgerColors.inset,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(8),
                   child: Text(
                     result.errors.join('\n'),
-                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               ),
@@ -314,7 +316,11 @@ class ExportDialogs {
 
   static void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
+      SnackBar(
+        content: Text(message,
+            style: TextStyle(color: Theme.of(context).colorScheme.onError)),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
     );
   }
 }

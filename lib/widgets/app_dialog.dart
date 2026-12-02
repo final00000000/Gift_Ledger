@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'ledger/ledger_design.dart';
 
 /// 应用内确认、编辑和说明弹窗共用的精致卡片容器。
 /// 支持内容在顶部时整块向下滑动关闭，避免只能点顶部按钮关闭。
@@ -141,8 +140,8 @@ class _AppDialogState extends State<AppDialog>
     final dialogTheme = theme.copyWith(
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppTheme.primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: context.ledgerColors.red,
+          foregroundColor: context.ledgerColors.onRed,
           elevation: 0,
           minimumSize: const Size(64, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -154,9 +153,9 @@ class _AppDialogState extends State<AppDialog>
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppTheme.textPrimary,
+          foregroundColor: context.ledgerColors.ink,
           minimumSize: const Size(64, 44),
-          side: const BorderSide(color: LedgerColors.line),
+          side: BorderSide(color: context.ledgerColors.line),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           textStyle: buttonTextStyle,
           shape: RoundedRectangleBorder(
@@ -166,8 +165,8 @@ class _AppDialogState extends State<AppDialog>
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          backgroundColor: const Color(0xFFF5F1EB),
-          foregroundColor: AppTheme.textPrimary,
+          backgroundColor: context.ledgerColors.inset,
+          foregroundColor: context.ledgerColors.ink,
           minimumSize: const Size(64, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           textStyle: buttonTextStyle,
@@ -195,7 +194,7 @@ class _AppDialogState extends State<AppDialog>
           child: Opacity(
             opacity: opacity,
             child: Dialog(
-              backgroundColor: Colors.white,
+              backgroundColor: context.ledgerColors.surface,
               surfaceTintColor: Colors.transparent,
               elevation: 6,
               shadowColor: const Color(0x14000000),
@@ -205,7 +204,7 @@ class _AppDialogState extends State<AppDialog>
               shape: widget.shape ??
                   RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
-                    side: const BorderSide(color: Color(0xFFEDE6DC)),
+                    side: BorderSide(color: context.ledgerColors.line),
                   ),
               child: Theme(
                 data: dialogTheme,
@@ -222,7 +221,8 @@ class _AppDialogState extends State<AppDialog>
                             width: 32,
                             height: 3.5,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE3DBD1),
+                              color: context.ledgerColors.muted
+                                  .withValues(alpha: 0.45),
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -239,10 +239,10 @@ class _AppDialogState extends State<AppDialog>
                           children: [
                             Expanded(
                               child: DefaultTextStyle.merge(
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.textPrimary,
+                                  color: context.ledgerColors.ink,
                                   height: 1.35,
                                   letterSpacing: -0.2,
                                 ),
@@ -259,8 +259,8 @@ class _AppDialogState extends State<AppDialog>
                               ),
                               padding: EdgeInsets.zero,
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFF5F1EB),
-                                foregroundColor: LedgerColors.muted,
+                                backgroundColor: context.ledgerColors.inset,
+                                foregroundColor: context.ledgerColors.muted,
                                 shape: const CircleBorder(),
                               ),
                               onPressed: () => Navigator.of(context).pop(),
@@ -280,10 +280,10 @@ class _AppDialogState extends State<AppDialog>
                                   : const ClampingScrollPhysics(),
                               padding: widget.contentPadding,
                               child: DefaultTextStyle.merge(
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14.5,
                                   height: 1.6,
-                                  color: Color(0xFF574F49),
+                                  color: context.ledgerColors.muted,
                                 ),
                                 child: widget.content!,
                               ),
@@ -295,9 +295,9 @@ class _AppDialogState extends State<AppDialog>
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                           child: LayoutBuilder(
                             builder: (context, constraints) {
-                              final textScale = MediaQuery.textScalerOf(context)
-                                      .scale(14) /
-                                  14;
+                              final textScale =
+                                  MediaQuery.textScalerOf(context).scale(14) /
+                                      14;
                               final useSplitRow = widget.actions.length == 2 &&
                                   constraints.maxWidth >= 250 &&
                                   textScale <= 1.25;
