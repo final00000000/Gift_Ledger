@@ -3,10 +3,13 @@ package com.giftmoney.gift_ledger
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -15,6 +18,22 @@ import java.io.FileInputStream
 import java.io.IOException
 
 class MainActivity: FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 启用沉浸式边到边布局，让各页面的 AppBar / SliverAppBar 背景自然延伸至状态栏下方。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.parseColor("#FAF8F5")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowCompat.getInsetsController(window, window.decorView)?.apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
+    }
+
     private val fileSaverChannelName = "com.giftmoney.gift_ledger/file_saver"
     private val appInstallerChannelName = "com.giftmoney.gift_ledger/app_installer"
     private val appInfoChannelName = "com.giftmoney.gift_ledger/app_info"
@@ -147,7 +166,7 @@ class MainActivity: FlutterActivity() {
         }
 
         val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-            data = apkUri
+            setDataAndType(apkUri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             putExtra(Intent.EXTRA_RETURN_RESULT, false)
@@ -157,11 +176,8 @@ class MainActivity: FlutterActivity() {
             installIntent,
             PackageManager.MATCH_DEFAULT_ONLY,
         )
-        if (resolvedActivities.isEmpty()) {
-            result.error("NO_INSTALLER", "当前设备未找到可用的系统安装器", null)
-            return
-        }
-
+        // Android 11+ 的包可见性过滤可能拿不到安装器列表，这里不阻断，
+        // 交给系统解析隐式 Intent；真正的失败由 startActivity 异常兜底。
         val preferredPackage = resolvePreferredInstallerPackage(resolvedActivities)
         if (!preferredPackage.isNullOrBlank()) {
             installIntent.setPackage(preferredPackage)

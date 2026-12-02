@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
 import '../models/gift.dart';
@@ -63,6 +64,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
   List<int> _availableYears = [];
   int? _selectedYear;
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
   int _dataVersion = 0;
 
   // 缓存年份筛选结果，避免重复计算
@@ -95,8 +97,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadData({bool showLoading = false}) async {
+    if ((showLoading || !_hasLoadedOnce) && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
 
     try {
       final gifts = await _db.getAllGifts();
@@ -124,6 +128,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                     icon: insight.icon,
                   ))
               .toList(growable: false);
+          _hasLoadedOnce = true;
           _isLoading = false;
           _dataVersion += 1;
         });
@@ -131,7 +136,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     } catch (e) {
       debugPrint('Error loading statistics: $e');
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _hasLoadedOnce = true;
+          _isLoading = false;
+        });
       }
     }
   }
@@ -308,7 +316,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
         splashColor: AppTheme.primaryColor.withValues(alpha: 0.05),
         highlightColor: Colors.transparent,
       ),
-      child: PopupMenuButton<int>(
+      child: AppMenuButton<int>(
         initialValue: _selectedYear ?? -1,
         // 使用 -1 作为"全部年份"的哨兵值，确保回调一定会被触发
         onSelected: (int value) {
@@ -318,16 +326,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           });
         },
         tooltip: '选择年份',
-        offset: const Offset(0, 48),
-        elevation: 4,
-        shadowColor: Colors.black.withValues(alpha: 0.05),
-        // 强制菜单宽度与按钮一致
-        constraints: const BoxConstraints.tightFor(width: selectorWidth),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side:
-              BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.1)),
-        ),
         itemBuilder: (context) => [
           PopupMenuItem<int>(
             value: -1,

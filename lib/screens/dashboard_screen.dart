@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -11,7 +12,6 @@ import '../widgets/dashboard/dashboard_empty_state.dart';
 import '../widgets/dashboard/dashboard_fab.dart';
 import '../widgets/dashboard/dashboard_header.dart';
 import '../widgets/dashboard/dashboard_recent_section_header.dart';
-import '../widgets/skeleton.dart';
 import '../widgets/hero_section.dart';
 import '../widgets/horizontal_quick_actions.dart';
 import '../widgets/grouped_timeline.dart';
@@ -159,6 +159,8 @@ class DashboardScreenState extends State<DashboardScreen>
     _snapshot = snapshot;
     _quickActions = _createQuickActions(snapshot);
     _isLoading = false;
+    _isFirstLoad = false;
+    _animationController.value = 1.0;
   }
 
   List<HorizontalActionItem> _createQuickActions(DashboardSnapshot snapshot) {
@@ -213,7 +215,9 @@ class DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    if (_snapshot == null && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
 
     try {
       final includeEventBooks = await _db.getStatsIncludeEventBooks();
@@ -249,7 +253,7 @@ class DashboardScreenState extends State<DashboardScreen>
 
         if (_isFirstLoad) {
           _isFirstLoad = false;
-          _animationController.forward(from: 0.0);
+          _animationController.value = 1.0;
         }
       }
     } catch (e) {
@@ -270,7 +274,7 @@ class DashboardScreenState extends State<DashboardScreen>
         });
         if (_isFirstLoad) {
           _isFirstLoad = false;
-          _animationController.forward(from: 0.0);
+          _animationController.value = 1.0;
         }
       }
     }
@@ -520,7 +524,7 @@ class DashboardScreenState extends State<DashboardScreen>
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('确认删除'),
         content: PrivacyAwareText(
           '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${formatMoney(gift.amount)}',
@@ -623,9 +627,10 @@ class DashboardScreenState extends State<DashboardScreen>
               color: AppTheme.primaryColor,
               child: CustomScrollView(
                 slivers: [
-                  if (_isLoading && _recentGifts.isEmpty)
+                  if (_isLoading && _snapshot == null)
                     const SliverFillRemaining(
-                      child: DashboardSkeleton(),
+                      hasScrollBody: false,
+                      child: SizedBox.shrink(),
                     )
                   else ...[
                     _buildSecurityAwareSummary(),
