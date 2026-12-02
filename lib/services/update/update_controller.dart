@@ -109,7 +109,7 @@ class UpdateController extends ChangeNotifier {
   }
 
   Future<void> checkForUpdates({required UpdateCheckSource source}) async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    if (!AppBuildInfoService.supportsInAppUpdates) {
       _clearPendingInstallTracking();
       _state = UpdateState(
         status: UpdateStateStatus.unsupported,

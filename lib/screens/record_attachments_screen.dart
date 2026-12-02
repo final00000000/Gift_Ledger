@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +6,7 @@ import '../models/gift.dart';
 import '../services/attachments/attachment_store.dart';
 import '../services/ledger/ledger_service.dart';
 import '../services/security_service.dart';
+import '../utils/security_unlock.dart';
 import '../widgets/attachments/attachment_picker.dart';
 import '../widgets/attachments/receipt_image.dart';
 import '../widgets/privacy/privacy_guard.dart';
@@ -90,8 +92,9 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
       _error = null;
     });
     try {
-      final bytes = await pickReceiptImage();
-      if (bytes != null && mounted && SecurityService().isUnlocked.value) {
+      final bytes = await pickReceiptImage(context);
+      if (bytes != null && mounted) {
+        if (!await SecurityService().ensureUnlocked(context) || !mounted) return;
         final id = await _store.addImage(bytes);
         if (!mounted) return;
         if (_ids.contains(id)) {
@@ -138,7 +141,7 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
   Future<void> _remove(String id) async {
     final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
               title: const Text('移除此凭证？'),
               content: const Text('点击“保存凭证”后生效，原始图片和已有备份不会被删除。'),
               actions: [
@@ -180,7 +183,7 @@ class _RecordAttachmentsScreenState extends State<RecordAttachmentsScreen> {
     }
     final discard = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
               title: const Text('尚有未保存的凭证'),
               content: const Text('返回将放弃本次选择和移除操作。'),
               actions: [

@@ -26,6 +26,10 @@ class AppBuildInfoService {
 
   const AppBuildInfoService();
 
+  static bool get supportsInAppUpdates => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.windows);
+
   Future<AppBuildInfo> getCurrentBuildInfo() async {
     final packageInfo = await PackageInfo.fromPlatform();
     final version = packageInfo.version.trim().isEmpty ? '0.0.0' : packageInfo.version.trim();
