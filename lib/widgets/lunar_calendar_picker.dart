@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:lunar/lunar.dart';
 import '../theme/app_theme.dart';
@@ -85,7 +86,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
     
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('选择年份', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900)),
         contentPadding: const EdgeInsets.all(16),
         content: SizedBox(
@@ -137,7 +138,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
     
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('选择月份', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900)),
         contentPadding: const EdgeInsets.all(16),
         content: SizedBox(

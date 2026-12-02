@@ -1,3 +1,5 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
 import '../models/event_book.dart';
@@ -105,7 +107,7 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
     if (book == null || _saving || (!book.isClosed && !_canClose)) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(book.isClosed ? '重新开启活动簿？' : '确认核对并封账？'),
         content: Text(book.isClosed
             ? '重新开启后可以修改记录。再次封账前，需要重新核对所有渠道。'
@@ -470,7 +472,7 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
                               trailing: widget.readOnly
                                   ? const Icon(Icons.lock_outline,
                                       color: AppTheme.textSecondary)
-                                  : PopupMenuButton<String>(
+                                  : AppMenuButton<String>(
                                       enabled: !_saving,
                                       tooltip: '修改渠道',
                                       onSelected: (method) =>

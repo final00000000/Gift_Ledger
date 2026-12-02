@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -128,7 +129,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
           title: const Text('往来档案'),
           backgroundColor: LedgerColors.paper,
           actions: [
-            PopupMenuButton<String>(
+            AppMenuButton<String>(
               tooltip: '整理联系人',
               onSelected: (value) => value == 'edit' ? _edit() : _merge(),
               itemBuilder: (_) => const [

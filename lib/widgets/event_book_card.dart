@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/event_book.dart';
@@ -97,7 +98,7 @@ class EventBookCard extends StatelessWidget {
                     ],
                   ])),
               if (!eventBook.isClosed && (onEdit != null || onDelete != null))
-                PopupMenuButton<String>(
+                AppMenuButton<String>(
                   tooltip: '活动簿操作',
                   onSelected: (value) =>
                       value == 'edit' ? onEdit?.call() : onDelete?.call(),

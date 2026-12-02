@@ -1,3 +1,4 @@
+import '../app_selection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -67,6 +68,8 @@ class AddRecordForm extends StatelessWidget {
     final accentColor =
         isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
     final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
+    final topContentInset =
+        MediaQuery.paddingOf(context).top + kToolbarHeight + AppTheme.spacingS;
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -101,8 +104,8 @@ class AddRecordForm extends StatelessWidget {
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(AppTheme.spacingL, 100,
-                      AppTheme.spacingL, AppTheme.spacingL),
+                  padding: EdgeInsets.fromLTRB(AppTheme.spacingL,
+                      topContentInset, AppTheme.spacingL, AppTheme.spacingL),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -602,6 +605,29 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
+  IconData _pickerItemIcon(String title, String item) {
+    if (title.contains('关系')) {
+      return switch (item) {
+        '亲戚' => Icons.family_restroom_rounded,
+        '朋友' => Icons.people_outline_rounded,
+        '同事' => Icons.work_outline_rounded,
+        '同学' => Icons.school_outlined,
+        '邻居' => Icons.home_outlined,
+        _ => Icons.person_outline_rounded,
+      };
+    }
+    return switch (item) {
+      '婚礼' => Icons.favorite_outline_rounded,
+      '满月' => Icons.child_care_rounded,
+      '乔迁' => Icons.home_outlined,
+      '生日' => Icons.cake_outlined,
+      '升学' => Icons.school_outlined,
+      '过年' => Icons.celebration_outlined,
+      '白事' => Icons.local_florist_outlined,
+      _ => Icons.card_giftcard_rounded,
+    };
+  }
+
   void _showPicker(
     BuildContext context, {
     required String title,
@@ -612,75 +638,21 @@ class AddRecordForm extends StatelessWidget {
     // 显示前清除焦点 - 使用 FocusManager 直接操作
     FocusManager.instance.primaryFocus?.unfocus();
 
-    await showModalBottomSheet(
+    final selected = await showAppChoiceSheet<String>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 24),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: items.map((item) {
-                  final isSelected = item == current;
-                  return GestureDetector(
-                    onTap: () {
-                      onSelect(item);
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.primaryColor
-                            : AppTheme.backgroundColor,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                    color: AppTheme.primaryColor
-                                        .withValues(alpha: 0.3),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 4))
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        item,
-                        style: TextStyle(
-                          color: isSelected
-                              ? Theme.of(context).colorScheme.onPrimary
-                              : AppTheme.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 32),
-            ],
+      title: title,
+      subtitle: title.contains('关系') ? '选择与对方的关系' : '选择最贴近这笔人情的分类',
+      selected: current,
+      choices: [
+        for (final item in items)
+          AppChoice(
+            value: item,
+            label: Text(item),
+            icon: _pickerItemIcon(title, item),
           ),
-        );
-      },
+      ],
     );
+    if (selected != null && context.mounted) onSelect(selected);
 
     // 弹窗关闭后，再次确保取消焦点，防止键盘弹出
     FocusManager.instance.primaryFocus?.unfocus();

@@ -263,14 +263,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
   Widget build(BuildContext context) {
     return PrivacyGuard(
         child: Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title:
             const Text('批量录入', style: TextStyle(fontWeight: FontWeight.w600)),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.backgroundColor,
         elevation: 0,
-        leading: const BackButton(color: Colors.black),
+        leading: const BackButton(color: AppTheme.textPrimary),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -301,6 +301,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: PaymentMethodField(
                 value: _paymentMethod,
+                cardSurface: true,
                 onChanged: (value) => setState(() => _paymentMethod = value)),
           ),
           // Header Card (Read Only)

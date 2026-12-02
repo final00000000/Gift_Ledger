@@ -1,3 +1,5 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../services/export_service.dart';
@@ -9,147 +11,89 @@ import '../theme/app_theme.dart';
 class ExportDialogs {
   static final ExportService _exportService = ExportService();
 
-  static void showExportOptions(BuildContext context) {
+  static Future<void> showExportOptions(BuildContext context) async {
     final parentContext = context;
-    showModalBottomSheet(
+    final choice = await showAppChoiceSheet<String>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      title: '导出数据',
+      subtitle: '支持备份还原或导出表格查看',
+      choices: const [
+        AppChoice(
+          value: 'json',
+          icon: Icons.data_object_rounded,
+          label: Text('导出为 JSON (备份)'),
+          subtitle: Text('含凭证；图片总量最多 20 MB，文件最多 32 MB'),
         ),
-        padding: const EdgeInsets.all(AppTheme.spacingL),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '导出数据',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppTheme.spacingM),
-            _buildOptionTile(
-              context,
-              icon: Icons.data_object_rounded,
-              title: '导出为 JSON (备份)',
-              subtitle: '含凭证；图片总量最多 20 MB，文件最多 32 MB',
-              onTap: () async {
-                Navigator.pop(context);
-                await _performExport(
-                    parentContext, 'JSON', () => _exportService.exportToJson());
-              },
-            ),
-            _buildOptionTile(
-              context,
-              icon: Icons.table_chart_rounded,
-              title: '导出为 Excel',
-              subtitle: '生成表格文件，便于在电脑查看编辑',
-              onTap: () async {
-                Navigator.pop(context);
-                await _performExport(parentContext, 'Excel',
-                    () => _exportService.exportToExcel());
-              },
-            ),
-            _buildOptionTile(
-              context,
-              icon: Icons.history_rounded,
-              title: '保存恢复前快照',
-              subtitle: '导出最近一次恢复前的账本快照',
-              onTap: () async {
-                Navigator.pop(context);
-                await _performExport(parentContext, '快照',
-                    () => _exportService.exportRecoverySnapshot());
-              },
-            ),
-            const SizedBox(height: AppTheme.spacingL),
-          ],
+        AppChoice(
+          value: 'excel',
+          icon: Icons.table_chart_rounded,
+          label: Text('导出为 Excel'),
+          subtitle: Text('生成表格文件，便于在电脑查看编辑'),
         ),
-      ),
+        AppChoice(
+          value: 'snapshot',
+          icon: Icons.history_rounded,
+          label: Text('保存恢复前快照'),
+          subtitle: Text('导出最近一次恢复前的账本快照'),
+        ),
+      ],
     );
+    if (choice == null || !parentContext.mounted) return;
+    switch (choice) {
+      case 'json':
+        await _performExport(
+            parentContext, 'JSON', () => _exportService.exportToJson());
+      case 'excel':
+        await _performExport(
+            parentContext, 'Excel', () => _exportService.exportToExcel());
+      case 'snapshot':
+        await _performExport(parentContext, '快照',
+            () => _exportService.exportRecoverySnapshot());
+    }
   }
 
-  static void showImportOptions(BuildContext context, VoidCallback? onSuccess) {
-    // 保存稳定的scaffold context，在整个导入流程中使用
+  static Future<void> showImportOptions(
+      BuildContext context, VoidCallback? onSuccess) async {
     final scaffoldContext = context;
-
-    showModalBottomSheet(
+    final choice = await showAppChoiceSheet<String>(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(sheetContext).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      title: '导入数据',
+      subtitle: 'JSON 恢复会先校验并保存恢复前快照；Excel 仅导入表格明细',
+      choices: const [
+        AppChoice(
+          value: 'json',
+          icon: Icons.data_object_rounded,
+          label: Text('从 JSON 恢复'),
+          subtitle: Text('恢复之前的备份文件'),
         ),
-        padding: const EdgeInsets.all(AppTheme.spacingL),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '导入数据',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppTheme.spacingS),
-            Container(
-              padding: const EdgeInsets.all(AppTheme.spacingM),
-              decoration: BoxDecoration(
-                color: AppTheme.warningColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'JSON 恢复会先检查重复与关联，确认后先保存恢复前快照。Excel 导入仅导入表格明细。',
-                style: TextStyle(color: AppTheme.warningColor, fontSize: 13),
-              ),
-            ),
-            const SizedBox(height: AppTheme.spacingM),
-            _buildOptionTile(
-              sheetContext,
-              icon: Icons.data_object_rounded,
-              title: '从 JSON 恢复',
-              subtitle: '恢复之前的备份文件',
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                if (!await SecurityService().ensureUnlocked(scaffoldContext)) {
-                  return;
-                }
-                if (!scaffoldContext.mounted) return;
-                final restored = await Navigator.of(scaffoldContext).push<bool>(
-                    MaterialPageRoute(
-                        builder: (_) => const BackupRestoreScreen()));
-                if (restored == true) onSuccess?.call();
-              },
-            ),
-            _buildOptionTile(
-              sheetContext,
-              icon: Icons.table_chart_rounded,
-              title: '从 Excel 导入',
-              subtitle: '导入编辑好的表格数据',
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showExcelTips(scaffoldContext, onSuccess);
-              },
-            ),
-            const SizedBox(height: AppTheme.spacingL),
-          ],
+        AppChoice(
+          value: 'excel',
+          icon: Icons.table_chart_rounded,
+          label: Text('从 Excel 导入'),
+          subtitle: Text('导入编辑好的表格数据'),
         ),
-      ),
+      ],
     );
+    if (choice == null || !scaffoldContext.mounted) return;
+    if (choice == 'json') {
+      if (!await SecurityService().ensureUnlocked(scaffoldContext)) {
+        return;
+      }
+      if (!scaffoldContext.mounted) return;
+      final restored = await Navigator.of(scaffoldContext).push<bool>(
+        MaterialPageRoute(builder: (_) => const BackupRestoreScreen()),
+      );
+      if (restored == true) onSuccess?.call();
+      return;
+    }
+    _showExcelTips(scaffoldContext, onSuccess);
   }
 
   static void _showExcelTips(
       BuildContext parentContext, VoidCallback? onSuccess) {
     showDialog(
       context: parentContext,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppDialog(
         title: const Text('Excel 导入说明'),
         content: const Column(
           mainAxisSize: MainAxisSize.min,
@@ -287,7 +231,7 @@ class ExportDialogs {
 
         showDialog(
           context: navigator.context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppDialog(
             title: const Text('导入失败'),
             content: Text(errorMsg),
             actions: [
@@ -306,7 +250,7 @@ class ExportDialogs {
       BuildContext context, ImportResult result, VoidCallback? onSuccess) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('导入完成'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -371,30 +315,6 @@ class ExportDialogs {
   static void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
-    );
-  }
-
-  static Widget _buildOptionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon, color: AppTheme.primaryColor),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 }
