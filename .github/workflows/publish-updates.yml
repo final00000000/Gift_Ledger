@@ -75,6 +75,41 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Configure Android release signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          missing=0
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少 Android 发布签名 secret：$name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+          keystore_path="$GITHUB_WORKSPACE/android/app/release-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore_path"
+          if [ ! -s "$keystore_path" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 解码失败或 keystore 为空"
+            exit 1
+          fi
+
+          {
+            echo "storeFile=$keystore_path"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > "$GITHUB_WORKSPACE/android/key.properties"
+
       - name: Build Android split APKs
         run: |
           flutter build apk \
@@ -83,6 +118,39 @@ jobs:
             --target-platform android-arm,android-arm64 \
             --build-name "${{ steps.meta.outputs.semver }}" \
             --build-number "${{ steps.meta.outputs.build_number }}"
+
+      - name: Verify Android release signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+
+          keystore_path="$GITHUB_WORKSPACE/android/app/release-keystore.jks"
+          expected_cert_sha256="$("$JAVA_HOME/bin/keytool" -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$keystore_path" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | sha256sum | awk '{print $1}')"
+          if [ -z "$expected_cert_sha256" ]; then
+            echo "::error::无法从 release keystore 读取签名证书"
+            exit 1
+          fi
+
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          apksigner="$(find "$sdk_root/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::未找到 apksigner"
+            exit 1
+          fi
+
+          for apk in build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-arm64-v8a-release.apk; do
+            actual_cert_sha256="$("$apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr 'A-Z' 'a-z')"
+            if [ "$actual_cert_sha256" != "$expected_cert_sha256" ]; then
+              echo "::error::$apk 签名证书与 release keystore 不一致"
+              echo "expected: $expected_cert_sha256"
+              echo "actual:   $actual_cert_sha256"
+              exit 1
+            fi
+            echo "Android release signing OK: $apk ($actual_cert_sha256)"
+          done
 
       - name: Prepare Android assets
         id: asset
