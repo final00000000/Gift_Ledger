@@ -46,8 +46,8 @@ jobs:
             echo "No version change"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "zhang"
+          git config user.email "57308075+final00000000@users.noreply.github.com"
           git add version.json
           git commit -m "chore: sync version.json"
           git push
