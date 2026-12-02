@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/event_book.dart';
@@ -28,6 +29,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
   List<EventBook> _eventBooks = [];
   Map<int, int> _giftCounts = {};
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
 
   @override
   void initState() {
@@ -51,7 +53,9 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    if (!_hasLoadedOnce && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
     try {
       final books = await _db.getAllEventBooks();
       final bookIds = books
@@ -68,12 +72,16 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
         setState(() {
           _eventBooks = snapshot.eventBooks;
           _giftCounts = snapshot.giftCounts;
+          _hasLoadedOnce = true;
           _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _hasLoadedOnce = true;
+          _isLoading = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('加载失败: $e')),
         );
@@ -132,7 +140,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
     if (!mounted) return;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('确认删除'),
         content: PrivacyAwareText(
           '确定要删除活动簿 "${eventBook.name}" 吗？\n删除后，该活动簿下的所有礼金记录也将一并删除，且不可恢复。',
@@ -181,7 +189,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
         title: const Text('活动簿',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.backgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),

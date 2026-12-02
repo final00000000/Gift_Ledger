@@ -9,7 +9,7 @@ import '../services/template_service.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../services/security_service.dart';
-import '../services/update/app_build_info_service.dart';
+import '../services/app_version_service.dart';
 import '../services/update/update_controller.dart';
 import '../widgets/pin_code_dialog.dart';
 import '../widgets/update/about_app_entry_tile.dart';
@@ -48,7 +48,7 @@ class SettingsScreenState extends State<SettingsScreen> {
   late final dynamic _notificationService;
   late final dynamic _db;
   late final dynamic _securityService;
-  final AppBuildInfoService _appBuildInfoService = const AppBuildInfoService();
+  final AppVersionService _appVersionService = const AppVersionService();
 
   @override
   void initState() {
@@ -77,10 +77,10 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadAppInfo() async {
     try {
-      final buildInfo = await _appBuildInfoService.getCurrentBuildInfo();
+      final version = await _appVersionService.getAppVersion();
       if (!mounted) return;
       setState(() {
-        _appVersion = buildInfo.version;
+        _appVersion = version;
       });
     } catch (_) {
       if (!mounted) return;

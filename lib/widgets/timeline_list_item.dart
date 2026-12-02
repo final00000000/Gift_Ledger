@@ -1,7 +1,7 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import '../utils/money_format.dart';
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/gift.dart';
@@ -124,18 +124,24 @@ class _TimelineListItemState extends State<TimelineListItem>
     // 用 Slidable 替代 Dismissible：避免可“划到最外面/整行飞走”的体验，同时可控地展示编辑/删除动作。
     final card = _buildCard(itemColor);
 
-    // 统一由外层控制间距，保证动作区高度与 item 高度一致。
-    return Padding(
-      padding: const EdgeInsets.only(
-        right: AppTheme.spacingM,
-        bottom: AppTheme.spacingS,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    // 用 Stack 绘制左侧时间线，避免 IntrinsicHeight 触发双倍布局计算。
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.only(
+          right: AppTheme.spacingM,
+          bottom: AppTheme.spacingS,
+        ),
+        child: Stack(
           children: [
-            _buildTimeline(itemColor),
-            Expanded(
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 60,
+              child: _buildTimeline(itemColor),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 60),
               child: ValueListenableBuilder<bool>(
                 valueListenable: SecurityService().isUnlocked,
                 builder: (context, isUnlocked, _) {
@@ -406,9 +412,9 @@ class _TimelineListItemState extends State<TimelineListItem>
   }
 
   Future<bool> _showDeleteConfirmation() async {
-    final result = await showCupertinoDialog<bool>(
+    final result = await showDialog<bool>(
       context: context,
-      builder: (context) => CupertinoAlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('确认删除'),
         content: Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -432,12 +438,12 @@ class _TimelineListItemState extends State<TimelineListItem>
           ),
         ),
         actions: [
-          CupertinoDialogAction(
+          TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('删除'),
           ),

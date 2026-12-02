@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/update_target.dart';
 import '../services/update/update_controller.dart';
+import '../services/update/app_build_info_service.dart';
 import '../services/update/update_prompt_policy.dart';
 import '../services/update/update_ui_coordinator.dart';
 import '../theme/app_theme.dart';
@@ -43,7 +43,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
 
     if (state.status == UpdateStateStatus.unsupported) {
       if (mounted) {
-        CustomToast.show(context, '当前 iOS 版本不支持应用内检查更新，请前往 GitHub 查看最新发布');
+        CustomToast.show(context, '当前平台不支持应用内检查更新，请前往 GitHub 查看发布');
       }
       return;
     }
@@ -106,7 +106,8 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isIos = Platform.isIOS;
+    final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final supportsUpdates = AppBuildInfoService.supportsInAppUpdates;
     final updateController = context.watch<UpdateController>();
     final updateState = updateController.state;
     final updateTarget = updateState.target;
@@ -116,7 +117,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
         updateState.status == UpdateStateStatus.installing;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: const Text('关于随礼记'),
       ),
@@ -125,7 +126,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
         children: [
           _AboutHeader(versionLabel: _versionLabel),
           const SizedBox(height: 16),
-          if (isIos)
+          if (!supportsUpdates)
             Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
@@ -136,18 +137,22 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'iOS 版本说明',
-                    style: TextStyle(
+                  Text(
+                    isIos ? 'iOS 版本说明' : '版本说明',
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    '当前 iOS 版本不支持应用内检查更新。你可以前往 GitHub 查看最新发布，并下载未签名 IPA 后自行签名安装。',
-                    style: TextStyle(
+                  Text(
+                    isIos
+                        ? '当前 iOS 版本不支持应用内检查更新。你可以前往 GitHub 查看最新发布，并下载未签名 IPA 后自行签名安装。'
+                        : kIsWeb
+                            ? '网页版随站点部署更新，刷新页面即可加载已发布版本。其他平台安装包可前往 GitHub 查看。'
+                            : '当前平台暂不支持应用内安装更新，请前往 GitHub 查看发布与安装说明。',
+                    style: const TextStyle(
                       fontSize: 13,
                       height: 1.5,
                       color: AppTheme.textSecondary,
@@ -175,7 +180,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
               installResult: updateState.installResult,
               downloadProgress: updateState.downloadProgress,
             ),
-          if (!isIos) ...[
+          if (supportsUpdates) ...[
             const SizedBox(height: 12),
             UpdateChannelSection(
               selectedChannel: updateController.selectedChannel,
@@ -185,7 +190,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
               },
             ),
           ],
-          if (!isIos && (updateTarget?.notes.trim().isNotEmpty ?? false)) ...[
+          if (supportsUpdates && (updateTarget?.notes.trim().isNotEmpty ?? false)) ...[
             const SizedBox(height: 12),
             UpdateReleaseNotesSection(notes: updateTarget!.notes),
           ],

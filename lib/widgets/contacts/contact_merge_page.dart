@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/event_book.dart';
@@ -438,10 +439,9 @@ class _ContactMergePageState extends State<ContactMergePage> {
                             color: AppTheme.textPrimary),
                       ),
                     )))
-            : DropdownButtonFormField<String>(
+            : AppSelectionField<String>(
                 key: ValueKey('${_target?.id}-$label'),
                 initialValue: _choices[label],
-                isExpanded: true,
                 decoration: ledgerInputDecoration(
                   labelText: '$label · 请选择',
                   enabledBorderColor:

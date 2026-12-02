@@ -22,6 +22,7 @@ import 'services/update/update_prompt_policy.dart';
 import 'services/update/update_repository.dart';
 import 'services/update/update_ui_coordinator.dart';
 import 'theme/app_theme.dart';
+import 'widgets/brand_splash_overlay.dart';
 import 'widgets/update/update_prompt_dialog.dart';
 
 void main() async {
@@ -34,24 +35,21 @@ void main() async {
   // 预加载配置服务（一次性加载所有 SharedPreferences 到内存）
   await ConfigService().init();
 
-  // 设置系统UI样式 - 沉浸式状态栏，与应用背景色一致
+  // 设置系统UI样式 - 沉浸式透明状态栏 + 纸白色底部导航栏
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Color(0xFFFAF8F5),
+    statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
     systemNavigationBarColor: Color(0xFFFAF8F5),
+    systemNavigationBarDividerColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.dark,
   ));
 
   // 3. 🔑 优先启动 UI - 确保 Flutter 首帧尽快渲染
+  // 原生启动页将由 BrandSplashOverlay 在 Logo 预解码并完成首帧绘制后无缝移除。
   runApp(const GiftMoneyTrackerApp());
 
-  // 4. 🔑 首帧渲染完成后，立即移除启动页（无缝切换）
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    FlutterNativeSplash.remove();
-  });
-
-  // 5. 后台初始化非关键服务（不阻塞 UI）
+  // 4. 后台初始化非关键服务（不阻塞 UI）
   _initServicesInBackground();
 }
 
@@ -105,7 +103,9 @@ class GiftMoneyTrackerApp extends StatelessWidget {
           Locale('en', 'US'),
         ],
         locale: const Locale('zh', 'CN'),
-        home: const MainNavigation(),
+        home: const BrandSplashOverlay(
+          child: MainNavigation(),
+        ),
       ),
     );
   }
@@ -159,9 +159,9 @@ class _MainNavigationState extends State<MainNavigation>
     const _NavItem(label: '设置', icon: Icons.settings_rounded),
   ];
 
-  // 缓存屏幕实例，避免每次访问都创建新实例
-  // 移除 GlobalKey 反模式，使用 Provider 自动刷新机制
+  // 缓存屏幕实例，按需首次激活，避免冷启动时同时加载统计页和设置页。
   late final List<Widget> _screens;
+  late final List<bool> _activatedTabs;
 
   @override
   void initState() {
@@ -174,6 +174,10 @@ class _MainNavigationState extends State<MainNavigation>
           const StatisticsScreen(),
           const SettingsScreen(),
         ];
+    _activatedTabs = List<bool>.generate(
+      _screens.length,
+      (index) => index == _currentIndex,
+    );
   }
 
   @override
@@ -262,7 +266,10 @@ class _MainNavigationState extends State<MainNavigation>
 
   void _onTabSelected(int index) {
     if (_currentIndex == index) return;
-    setState(() => _currentIndex = index);
+    setState(() {
+      _activatedTabs[index] = true;
+      _currentIndex = index;
+    });
     // 不再需要手动刷新，页面会自动响应数据变化
   }
 
@@ -356,16 +363,29 @@ class _MainNavigationState extends State<MainNavigation>
       (controller) => controller.state.showRedDot,
     );
 
-    return Scaffold(
-      // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
-      backgroundColor: AppTheme.backgroundColor,
-      body: Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: AppTheme.backgroundColor,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
+        backgroundColor: AppTheme.backgroundColor,
+        body: Stack(
         children: [
-          // 使用 IndexedStack 替代手动管理的 Stack + AnimatedOpacity
-          // IndexedStack 只渲染当前索引的子组件，但保持所有子组件的状态
+          // 按需挂载已访问的标签页并保持状态，减少首帧布局与数据库压力
           IndexedStack(
             index: _currentIndex,
-            children: _screens,
+            children: List<Widget>.generate(
+              _screens.length,
+              (index) => _activatedTabs[index]
+                  ? _screens[index]
+                  : const SizedBox.shrink(),
+            ),
           ),
           Positioned(
             left: 0,
@@ -397,6 +417,7 @@ class _MainNavigationState extends State<MainNavigation>
           //   ),
         ],
       ),
+    ),
     );
   }
 }

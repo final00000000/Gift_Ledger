@@ -22,6 +22,21 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
+def isReleaseBuild = gradle.startParameter.taskNames.any {
+    it.toLowerCase().contains('release')
+}
+if (!keystorePropertiesFile.exists() && isReleaseBuild) {
+    logger.warn('未找到 android/key.properties：release 构建将使用调试签名，不能用于发布或覆盖升级。')
+}
+
 android {
     namespace "com.giftmoney.gift_ledger"
     compileSdkVersion flutter.compileSdkVersion
@@ -41,6 +56,17 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+            }
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "com.giftmoney.gift_ledger"
@@ -54,9 +80,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig signingConfigs.debug
+            // 发布包使用固定 release keystore，确保后续版本可覆盖安装。
+            // 未配置 android/key.properties 时回退调试签名，仅用于本地验证。
+            signingConfig(keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug)
 
             // 启用代码压缩和混淆以最小化 APK 大小
             minifyEnabled true

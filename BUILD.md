@@ -39,11 +39,39 @@ flutter doctor
   - `--split-per-abi`
   - `--target-platform android-arm,android-arm64`
 
-### 本地构建：按 ABI 拆分 APK
+### 发布签名（固定 release keystore）
 
-当前 Android `release` 构建沿用 `signingConfigs.debug`，尚未配置固定发布密钥。
-不同构建的签名可能不一致，因此不能保证覆盖旧版安装；这也不是应用商店上架签名配置。
-安装或升级前先将完整 JSON 备份保存到应用之外，已有凭证时确认图片包含在备份中。
+Android 正式发布必须使用固定的 release keystore；只有签名一致才能覆盖安装。
+使用每次构建临时生成的调试签名会导致应用内更新被系统拒绝。
+
+本地构建前在 `android/key.properties`（已被 `.gitignore` 忽略）中配置：
+
+```properties
+storeFile=D:/path/to/gift-ledger-release.jks
+storePassword=******
+keyAlias=gift-ledger
+keyPassword=******
+```
+
+未配置时，`release` 构建会回退到调试签名，仅可用于本地验证，**不能发布，也不能用于覆盖升级**。
+
+GitHub Actions `publish-updates.yml` 从仓库 secrets 读取签名信息：
+
+- `ANDROID_KEYSTORE_BASE64`：keystore 文件的 base64（Git Bash 可用 `base64 -w0 gift-ledger-release.jks`）
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+缺少任一 secret 时 Android 发布任务会直接失败；构建完成后还会校验 APK 签名证书与 keystore 一致，
+避免再次产出无法覆盖安装的包。
+
+> ⚠️ **1.4.0 及更早版本使用调试签名，对应私钥未保存，无法复用。**
+> 从这些版本首次升级到固定签名版本时，系统会拒绝覆盖安装。请先导出完整 JSON 备份
+> （已有凭证时确认图片包含在备份中），再卸载旧版并安装新包；此后的版本可直接覆盖升级。
+
+**请离线备份 release keystore 与密码；丢失后将无法再为已安装用户提供覆盖升级。**
+
+### 本地构建：按 ABI 拆分 APK
 
 ```bash
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64

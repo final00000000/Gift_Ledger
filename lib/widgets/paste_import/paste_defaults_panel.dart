@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
 import '../ledger/ledger_design.dart';
@@ -53,9 +54,8 @@ class PasteDefaultsPanel extends StatelessWidget {
 
   Widget _fields(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          final direction = DropdownButtonFormField<bool>(
+          final direction = AppSelectionField<bool>(
             initialValue: isReceived,
-            isExpanded: true,
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge
@@ -70,9 +70,8 @@ class PasteDefaultsPanel extends StatelessWidget {
             ],
             onChanged: enabled ? (value) => onReceivedChanged(value!) : null,
           );
-          final payment = DropdownButtonFormField<String>(
+          final payment = AppSelectionField<String>(
             initialValue: paymentMethod,
-            isExpanded: true,
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge

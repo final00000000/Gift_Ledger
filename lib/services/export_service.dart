@@ -10,6 +10,8 @@ import '../models/gift.dart';
 import '../models/guest.dart';
 import 'storage_service.dart';
 import 'backup/backup_service.dart';
+import 'export_download_stub.dart'
+    if (dart.library.js_interop) 'export_download_web.dart';
 
 class ImportResult {
   final int insertedGuests;
@@ -36,6 +38,11 @@ class _ExportPayload {
 }
 
 class ExportService {
+  /// 移动端通过系统分享保存；桌面另存为，浏览器下载。
+  bool get pendingListUsesShareSheet => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   final StorageService _storage = StorageService();
   final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
 
@@ -149,7 +156,9 @@ class ExportService {
       final fileBytes = excel.encode();
 
       if (fileBytes != null) {
-        // 待处理清单的导出场景主要用于“分享”，因此统一写入临时目录并返回路径。
+        if (!pendingListUsesShareSheet) {
+          return _saveFile(bytes: fileBytes, fileName: fileName);
+        }
         final tempDir = await getTemporaryDirectory();
         final tempFile = File('${tempDir.path}/$fileName');
         await tempFile.writeAsBytes(fileBytes, flush: true);
@@ -161,7 +170,7 @@ class ExportService {
     }
   }
 
-  Future<void> shareFile(String path) async {
+  Future<ShareResult> shareFile(String path, {required Rect sharePositionOrigin}) async {
     final file = File(path);
     if (!await file.exists()) {
       throw Exception('分享失败：文件不存在');
@@ -171,9 +180,10 @@ class ExportService {
         ? 'application/json'
         : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-    await Share.shareXFiles(
+    return Share.shareXFiles(
       [XFile(path, mimeType: mimeType)],
       text: '随礼记数据导出',
+      sharePositionOrigin: sharePositionOrigin,
     );
   }
 
@@ -182,13 +192,7 @@ class ExportService {
     required String fileName,
   }) async {
     if (kIsWeb) {
-      return FilePicker.platform.saveFile(
-        dialogTitle: '保存导出文件',
-        fileName: fileName,
-        type: FileType.custom,
-        allowedExtensions: [fileName.split('.').last],
-        bytes: Uint8List.fromList(bytes),
-      );
+      return downloadExport(Uint8List.fromList(bytes), fileName);
     }
     if (Platform.isAndroid) {
       final tempDir = await getTemporaryDirectory();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/event_book.dart';
 import 'package:gift_ledger/models/gift.dart';
@@ -39,7 +40,7 @@ void main() {
                 onEdit: () {},
                 onDelete: () {}))));
     expect(find.text('已封账'), findsOneWidget);
-    expect(find.byType(PopupMenuButton<String>), findsNothing);
+    expect(find.byType(AppMenuButton<String>), findsNothing);
     SecurityService().lock();
     await tester.pump();
     expect(find.text(closed.name), findsNothing);

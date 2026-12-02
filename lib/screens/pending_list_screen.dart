@@ -1,4 +1,8 @@
-import '../utils/money_format.dart';
+import 'package:flutter/services.dart';
+import '../utils/share_origin.dart';
+import '../widgets/app_selection.dart';
+import '../widgets/reminder_composer.dart';
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/gift.dart';
@@ -14,7 +18,6 @@ import '../services/export_service.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
 import '../widgets/records/pending_gift_card.dart';
-import '../widgets/privacy_aware_text.dart';
 import '../widgets/slidable/unified_slidable_pane.dart';
 import 'add_record_screen.dart';
 
@@ -102,6 +105,9 @@ class _PendingListScreenState extends State<PendingListScreen>
   List<Gift> _pendingReceipts = [];
   Map<int, Guest> _guestMap = {};
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
+  bool _isExporting = false;
+  final _exportButtonKey = GlobalKey();
 
   // 排序选项
   String _sortBy = 'days'; // days, amount, relationship
@@ -133,7 +139,9 @@ class _PendingListScreenState extends State<PendingListScreen>
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    if (!_hasLoadedOnce && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
 
     final unreturnedFuture = _storageService.getUnreturnedGifts();
     final pendingFuture = _storageService.getPendingReceipts();
@@ -160,6 +168,7 @@ class _PendingListScreenState extends State<PendingListScreen>
       _guestMap = snapshot.guestMap;
       _unreturnedGifts = snapshot.unreturnedGifts;
       _pendingReceipts = snapshot.pendingReceipts;
+      _hasLoadedOnce = true;
       _isLoading = false;
     });
   }
@@ -254,34 +263,35 @@ class _PendingListScreenState extends State<PendingListScreen>
   }
 
   Future<void> _exportCurrentList() async {
+    if (_isExporting) return;
     final isUnreturned = _tabController.index == 0;
-    final gifts = isUnreturned ? _unreturnedGifts : _pendingReceipts;
+    final gifts = List<Gift>.of(isUnreturned ? _unreturnedGifts : _pendingReceipts);
     final listType = isUnreturned ? '未还' : '待收';
-
     if (gifts.isEmpty) {
       CustomToast.show(context, '当前清单为空，无需导出');
       return;
     }
-
+    setState(() => _isExporting = true);
     try {
-      CustomToast.show(context, '正在导出...');
+      if (!await _verifySecurityLock() || !mounted) return;
       final path = await _exportService.exportPendingListToExcel(
-        gifts: gifts,
-        guestMap: _guestMap,
-        listType: listType,
-      );
-
-      if (path != null && mounted) {
-        // 尝试分享文件
-        await _exportService.shareFile(path);
-        if (mounted) {
-          CustomToast.show(context, '导出成功：$listType清单');
-        }
+        gifts: gifts, guestMap: Map.of(_guestMap), listType: listType);
+      if (path == null || !mounted) return;
+      if (!_exportService.pendingListUsesShareSheet) {
+        CustomToast.show(context, path.startsWith('已开始下载')
+            ? path : '已保存：$listType清单');
+        return;
       }
-    } catch (e) {
-      if (mounted) {
-        CustomToast.show(context, '导出失败: $e', isError: true);
+      final result = await _exportService.shareFile(path,
+        sharePositionOrigin: shareOriginFor(_exportButtonKey.currentContext ?? context));
+      if (mounted && result.status != ShareResultStatus.dismissed) {
+        CustomToast.show(context, result.status == ShareResultStatus.success
+            ? '已导出：$listType清单' : '清单已生成，请在分享面板选择保存到文件');
       }
+    } catch (_) {
+      if (mounted) CustomToast.show(context, '导出未完成，请重试或检查保存位置', isError: true);
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
     }
   }
 
@@ -323,7 +333,7 @@ class _PendingListScreenState extends State<PendingListScreen>
     if (gift.remindedCount >= 3) {
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
           title: const Text('确认提醒'),
           content: const Text('已提醒多次，确认再发？'),
           actions: [
@@ -345,129 +355,32 @@ class _PendingListScreenState extends State<PendingListScreen>
     final useFuzzy = await _templateService.getUseFuzzyAmount();
     if (!mounted) return;
 
-    int selectedIndex = 0;
-    bool fuzzyAmount = useFuzzy;
-
-    await showDialog(
+    await showDialog<void>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          String amount = fuzzyAmount
-              ? _reminderService.fuzzyAmount(gift.amount)
-              : '${formatMoney(gift.amount)}元';
-
-          String previewText = templates[selectedIndex]
-              .replaceAll('{对方}', guest.name)
-              .replaceAll('{事件}', gift.eventType)
-              .replaceAll('{金额}', amount)
-              .replaceAll('{我的事件}', '活动');
-
-          return AlertDialog(
-            title: const Text('生成提醒话术',
-                style: TextStyle(fontWeight: FontWeight.w800)),
-            content: SizedBox(
-              width: 320,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 模板选择
-                  const Text('选择模板：',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      )),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: DropdownButton<int>(
-                      isExpanded: true,
-                      value: selectedIndex,
-                      underline: const SizedBox(),
-                      items: templates.asMap().entries.map((e) {
-                        return DropdownMenuItem(
-                          value: e.key,
-                          child: Text(
-                            '模板${e.key + 1}',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setDialogState(() => selectedIndex = v);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 话术预览
-                  const Text('预览：',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      )),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.2)),
-                    ),
-                    child: PrivacyAwareText(
-                      previewText,
-                      mask: '金额和姓名已隐藏',
-                      style: const TextStyle(fontSize: 14, height: 1.5),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 模糊金额开关
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: fuzzyAmount,
-                        onChanged: (v) {
-                          setDialogState(() => fuzzyAmount = v ?? false);
-                        },
-                      ),
-                      const Text('模糊金额（显示为"千把块"）'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('取消'),
-              ),
-              FilledButton.icon(
-                onPressed: () async {
-                  if (!await _verifySecurityLock()) return;
-                  if (!mounted) return;
-                  // 复制并分享
-                  await Share.share(previewText);
-                  // 增加提醒计数
-                  await _storageService.incrementRemindedCount(gift.id!);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    CustomToast.show(context, '已复制到剪贴板');
-                    _loadData();
-                  }
-                },
-                icon: const Icon(Icons.share, size: 18),
-                label: const Text('分享'),
-              ),
-            ],
-          );
+      builder: (dialogContext) => ReminderComposer(
+        templates: templates, recipient: guest.name, eventType: gift.eventType,
+        amount: gift.amount, initialFuzzyAmount: useFuzzy,
+        onCopy: (text) async {
+          if (!await _verifySecurityLock() || !mounted) return false;
+          await Clipboard.setData(ClipboardData(text: text));
+          if (mounted) CustomToast.show(context, '话术已复制');
+          return true;
+        },
+        onShare: (text, origin) async {
+          if (!await _verifySecurityLock() || !mounted) return false;
+          final result = await Share.shareWithResult(text, sharePositionOrigin: origin);
+          if (result.status != ShareResultStatus.success) {
+            if (mounted && result.status == ShareResultStatus.unavailable) {
+              CustomToast.show(context, '无法确认分享结果，未增加提醒次数；也可复制话术发送');
+            }
+            return false;
+          }
+          await _storageService.incrementRemindedCount(gift.id!);
+          if (mounted) {
+            CustomToast.show(context, '已分享话术');
+            await _loadData();
+          }
+          return true;
         },
       ),
     );
@@ -487,48 +400,21 @@ class _PendingListScreenState extends State<PendingListScreen>
     if (result == true) _loadData();
   }
 
-  void _showContextMenu(Gift gift, Offset position) {
-    final isReceived = gift.isReceived;
-
-    showMenu(
-      context: context,
-      position: RelativeRect.fromLTRB(
-          position.dx, position.dy, position.dx, position.dy),
-      items: [
-        PopupMenuItem(
-          onTap: () => Future.microtask(() => _markAsReturned(gift)),
-          child: Row(
-            children: [
-              const Icon(Icons.check_circle_outline,
-                  color: Colors.green, size: 20),
-              const SizedBox(width: 8),
-              Text(isReceived ? '还账' : '收账'),
-            ],
-          ),
-        ),
-        if (!isReceived)
-          PopupMenuItem(
-            onTap: () => Future.microtask(() => _showReminderDialog(gift)),
-            child: const Row(
-              children: [
-                Icon(Icons.message_outlined, color: Colors.blue, size: 20),
-                SizedBox(width: 8),
-                Text('提醒一下'),
-              ],
-            ),
-          ),
-        PopupMenuItem(
-          onTap: () => Future.microtask(() => _openEditRecord(gift)),
-          child: const Row(
-            children: [
-              Icon(Icons.edit_outlined, color: Colors.grey, size: 20),
-              SizedBox(width: 8),
-              Text('编辑'),
-            ],
-          ),
-        ),
-      ],
-    );
+  Future<void> _showContextMenu(Gift gift, Offset position) async {
+    final action = await showAppChoiceSheet<String>(context: context, title: '人情记录操作',
+      choices: [
+        AppChoice(value: 'return', label: Text(gift.isReceived ? '还账' : '收账'),
+            icon: Icons.check_circle_outline_rounded),
+        if (!gift.isReceived) const AppChoice(value: 'remind', label: Text('提醒一下'),
+            icon: Icons.chat_bubble_outline_rounded),
+        const AppChoice(value: 'edit', label: Text('编辑记录'), icon: Icons.edit_outlined),
+      ]);
+    if (!mounted) return;
+    switch (action) {
+      case 'return': await _markAsReturned(gift);
+      case 'remind': await _showReminderDialog(gift);
+      case 'edit': await _openEditRecord(gift);
+    }
   }
 
   Widget _buildListItem(Gift gift) {
@@ -641,8 +527,11 @@ class _PendingListScreenState extends State<PendingListScreen>
             tooltip: '排序',
           ),
           IconButton(
-            icon: const Icon(Icons.file_download_outlined),
-            onPressed: _exportCurrentList,
+            key: _exportButtonKey,
+            icon: _isExporting
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.file_download_outlined),
+            onPressed: _isExporting ? null : _exportCurrentList,
             tooltip: '导出当前清单',
           ),
         ],

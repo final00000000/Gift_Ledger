@@ -176,7 +176,9 @@ gift_ledger-beta-windows-v1.4.0-beta.2-build1040002-setup.exe
 - `release_notes` 已填写本次更新说明
 - Android Release 中只包含 `armeabi-v7a` / `arm64-v8a`
 - 产物名称中的 `version` / `build` 与目标版本一致
-- Android 覆盖升级需签名一致；当前仍使用调试签名，不能仅凭递增 versionCode 保证覆盖旧版
+- Android 覆盖升级需签名一致；发布构建必须使用固定 release keystore，缺少签名 secrets 时 CI 必须失败
+- Android 发布 secrets（`ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`）已配置，keystore 已离线备份
+- 若本次是首个固定签名版本，发布说明需写明 1.4.0 及更早版本先导出备份、卸载旧版再安装新包
 - iOS 如随版本提供 unsigned IPA，必须填写相同 `release_tag`，并注明需自行签名后安装
 
 ---

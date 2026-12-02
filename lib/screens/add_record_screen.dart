@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/gift.dart';
@@ -643,14 +644,14 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
       // 弹出关联建议对话框
       final shouldLink = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppDialog(
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
               Icon(Icons.link_rounded, color: accentColor),
               const SizedBox(width: 12),
-              const Text('关联提示'),
+              const Expanded(child: Text('关联提示')),
             ],
           ),
           content: Column(

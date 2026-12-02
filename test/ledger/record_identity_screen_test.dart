@@ -5,6 +5,7 @@ import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/add_record_screen.dart';
 import 'package:gift_ledger/services/config_service.dart';
 import 'package:gift_ledger/services/security_service.dart';
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,8 +57,8 @@ void main() {
       storageService: storage,
     )));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.ensureVisible(find.byType(AppSelectionField<String>));
+    await tester.tap(find.byType(AppSelectionField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('微信').last);
     await tester.pumpAndSettle();

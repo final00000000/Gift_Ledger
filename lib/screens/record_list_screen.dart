@@ -1,5 +1,7 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -271,7 +273,17 @@ class _RecordListScreenState extends State<RecordListScreen>
       floating: false,
       pinned: true,
       backgroundColor: barColor,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       elevation: 0,
+      systemOverlayStyle: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: AppTheme.backgroundColor,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
           title,
@@ -690,7 +702,7 @@ class _RecordListScreenState extends State<RecordListScreen>
   void _confirmDelete(Gift gift, String guestName) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('确认删除'),
         content: PrivacyAwareText(
           '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${formatMoney(gift.amount)}',

@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -55,6 +56,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
   double _totalReceived = 0;
   double _totalSent = 0;
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
 
   @override
   void initState() {
@@ -79,11 +81,18 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
 
   Future<void> _loadData() async {
     final version = ++_loadVersion;
-    setState(() => _isLoading = true);
+    if (!_hasLoadedOnce && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
     try {
       final eventBookId = widget.eventBook.id;
       if (eventBookId == null) {
-        if (mounted) setState(() => _isLoading = false);
+        if (mounted) {
+          setState(() {
+            _hasLoadedOnce = true;
+            _isLoading = false;
+          });
+        }
         return;
       }
 
@@ -115,6 +124,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
           _totalReceived = snapshot.totalReceived;
           _totalSent = snapshot.totalSent;
           _guestMap = snapshot.guestMap;
+          _hasLoadedOnce = true;
           _isLoading = false;
         });
       }
@@ -513,7 +523,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
   void _confirmDelete(Gift gift, String guestName) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('确认删除'),
         content: PrivacyAwareText(
           '确定要删除这条记录吗？\n\n$guestName · ${gift.eventType}\n¥${formatMoney(gift.amount)}',

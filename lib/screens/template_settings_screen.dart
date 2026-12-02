@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/template_service.dart';
@@ -43,7 +44,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
         }
       } else {
         if (mounted) {
-          CustomToast.show(context, '最多只能添加5个模板');
+          CustomToast.show(context, '最多可保存 ${TemplateService.maxTemplates} 个模板');
         }
       }
     }
@@ -63,7 +64,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
   Future<void> _deleteTemplate(int index) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('删除模板'),
         content: const Text('确定要删除这个模板吗？'),
@@ -93,7 +94,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
   Future<void> _resetToDefault() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('恢复默认'),
         content: const Text('确定要恢复默认模板吗？当前自定义模板将被清除。'),
@@ -123,9 +124,9 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
   Future<String?> _showEditDialog({String? initialValue}) async {
     final controller = TextEditingController(text: initialValue);
     
-    return showDialog<String>(
+    final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(initialValue == null ? '添加模板' : '编辑模板'),
         content: Column(
@@ -183,6 +184,9 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
         ],
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    controller.dispose();
+    return result;
   }
 
   Widget _buildPlaceholderRow(String placeholder, String description) {
@@ -329,7 +333,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '模板 ${index + 1}',
+                  TemplateService.styleFor(template, index: index),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -371,7 +375,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
   }
 
   Widget _buildAddButton() {
-    final canAdd = _templates.length < 5;
+    final canAdd = _templates.length < TemplateService.maxTemplates;
     
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingL),
@@ -392,7 +396,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  '最多只能添加5个模板',
+                  '最多可保存 ${TemplateService.maxTemplates} 个模板',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.textSecondary.withValues(alpha: 0.6),

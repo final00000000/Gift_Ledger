@@ -1,3 +1,4 @@
+import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/guest.dart';
@@ -161,9 +162,8 @@ class _ContactEditorState extends State<ContactEditor> {
                                 hintText: '如：大舅、老张，用顿号分隔'),
                           ),
                           const SizedBox(height: 8),
-                          DropdownButtonFormField<String>(
+                          AppSelectionField<String>(
                             initialValue: _relationship,
-                            isExpanded: true,
                             decoration: ledgerInputDecoration(labelText: '关系'),
                             items: relationships
                                 .map((value) => DropdownMenuItem(
