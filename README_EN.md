@@ -38,7 +38,8 @@ English | [简体中文](./README.md)
 | **iOS** | [📦 IPA Download](https://github.com/final00000000/Gift_Ledger/releases/latest) | Provides an unsigned IPA for developer-side signing or verification only; no in-app update support |
 
 Export a complete JSON backup before upgrading, including images if your ledger has receipts.
-Android still uses debug signing without a fixed release key, so **installing over an older APK is not guaranteed**.
+**Android 1.4.0 and earlier used debug signing**; the first upgrade to a fixed-signing build requires
+a backup, uninstalling the old app, and installing the new APK. Fixed-signing releases can be installed in place.
 Read the [release notes](./RELEASE_NOTES.md) before installation; the iOS IPA requires signing before use.
 
 ---

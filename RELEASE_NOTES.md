@@ -1,57 +1,37 @@
-# Release Notes - v1.4.0
+# Release Notes - v1.4.1
 
-## 🎉 随礼记 v1.4.0
+## 🎉 随礼记 v1.4.1
 
-发布日期：2026-11-29 · 通道：stable · Build：1040099
+发布日期：2026-12-02 · 通道：stable · Build：1040199
 
-本次带来五项现代礼簿功能，完善隐私遮挡，并统一新页面的暖白、朱红视觉风格。
+本次版本重点打磨全局弹窗与手势体验、统一 Android 开屏与沉浸式系统栏、升级移动端凭证相册与提醒话术库，并正式启用 Android 固定发布签名。
 
-## ✨ 新增功能
+## ✨ 新增与优化
 
-- 👥 **联系人档案与合并**：支持姓名和别名搜索、同名身份选择、往来明细，以及确认冲突字段后合并联系人。
-- 📒 **活动核账与封账**：按收付款渠道核对金额和差额，支持封账、明确解封及过期核对结果校验。
-- 📋 **名单粘贴**：粘贴后逐行修正、排除记录、确认重复和联系人身份，核对完成后整批提交。
-- 🧾 **图片凭证**：支持缩略图、原图查看、隐私遮挡、封账只读，以及随完整备份恢复图片。
-- 💾 **可靠恢复**：导入前预检、稳定身份去重、还礼关联恢复、恢复前快照与缺失凭证修复。
+- 🎨 **全局弹窗与选择面板升级**：重绘 `AppDialog` 与 `showAppChoiceSheet`，统一分类、收付款渠道、导出导入及操作菜单风格，支持窄屏大字滚动与全弹窗任意区域下拉关闭。
+- 🖼️ **全新移动相册选图**：凭证档案在 Android / iOS 接入 `wechat_assets_picker` 浅色主题相册（3 列分页缩略图与红白视觉统一），桌面与 Web 自动回退文件选择器。
+- 💬 **提醒话术模板库**：新增 8 种风格话术（上限提升至 20 条），支持自定义“我的活动”、模糊金额开关、实时预览、复制与分享，取消分享不计入提醒次数。
+- 🚀 **统一开屏与流畅度**：移除冗余 `SplashActivity` 跳板，改为单入口直启并由 `BrandSplashOverlay` 无缝承接居中 Logo 与品牌文案；主导航标签按需挂载，时间线移除 `IntrinsicHeight` 提升滚动帧率。
 
 ## 🐛 修复
 
-- 🔐 隐藏金额时同步遮挡姓名、备注、搜索词、编辑表单和凭证内容。
-- 🛡️ 补齐封账写保护、原子回礼、联系人身份校验、恢复并发校验与 Web 多标签写锁。
-- 🌐 修复 Web 正式入口的启动脚本，避免无效 JavaScript 导致空白页。
-- 🔄 正式更新清单默认读取 `master` 分支，修复版本同步脚本的正则和换行转义。
-
-## 🎨 界面与代码优化
-
-- 🎨 重绘联系人档案、核账单、名单核对、恢复向导和凭证画廊，适配窄屏、大字与桌面布局。
-- ♻️ 延续页面、服务与平台存储的分层，拆分长页面并复用隐私和展示组件。
-- ⚡ 批量校验联系人、后台解析与缩略图读取，成功事务统一通知一次，减少重复刷新。
-- 🧪 补齐迁移、身份、封账、恢复、隐私、窄屏大字和键盘等关键回归验证。
-- 📦 Android、Windows 和 iOS 构建统一使用已验证的 Flutter 3.38.6。
+- 📱 **沉浸式状态栏与导航栏**：Android 开启边到边透明状态栏，修复收礼/送礼/全部记录页及二级页面顶部状态栏与底部导航栏不沉浸的问题。
+- 🔄 **下拉刷新跳闪**：修复统计分析、首页、待处理及活动簿等页面下拉刷新时整页重载闪屏。
+- 🌐 **跨平台兼容**：修复 iOS 版本展示为“未知”、补齐 iOS/iPad 分享锚点与照片权限声明；待处理清单桌面端另存为、Web 端浏览器直接下载；修复 Web 与非支持平台关于页误报更新失败。
+- 🔐 **Android 固定发布签名**：Release 构建改用固定 keystore 并校验签名指纹，补齐 Android 11+ 安装器与相册包可见性声明。
 
 ## 📦 发布产物
 
-- Android ARMv7：`gift_ledger-stable-android-v1.4.0-build1040099-armeabi-v7a.apk`
-- Android ARM64：`gift_ledger-stable-android-v1.4.0-build1040099-arm64-v8a.apk`
-- Windows 安装器：`gift_ledger-stable-windows-v1.4.0-build1040099-setup.exe`
-- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa`
-
-Web 可按构建指南自行构建和部署，本次不提供 Web ZIP。
+- Android ARMv7：`gift_ledger-stable-android-v1.4.1-build1040199-armeabi-v7a.apk`
+- Android ARM64：`gift_ledger-stable-android-v1.4.1-build1040199-arm64-v8a.apk`
+- Windows 安装器：`gift_ledger-stable-windows-v1.4.1-build1040199-setup.exe`
+- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.4.1-build1040199-unsigned.ipa`
 
 ## 💾 升级与安装说明
 
-- **升级前先导出完整 JSON 备份并保存到应用之外**；已有凭证时，确认备份包含图片。当前版本会升级本地数据结构，旧版回退兼容性未验证。
-- **Android 当前仍使用调试签名，尚未配置固定发布密钥**。不同构建的签名可能不一致，不能保证直接覆盖旧版安装。若系统拒绝更新，请先保留旧应用与数据，确认备份完整后再处理；不要为安装新包直接卸载未备份的旧应用。
-- Windows 使用安装器安装或升级；Android / Windows 支持应用内检查和下载安装入口，Android 覆盖安装仍受上述签名限制。
-- **iOS IPA 未签名，需自行签名后安装**；不支持 App 内更新，本次不包含 App Store / TestFlight 发布。
+- **升级前先导出完整 JSON 备份并保存到应用之外**；已有凭证时，确认备份包含图片。
+- **Android 1.4.0 及更早版本使用调试签名**，首次升级到 `v1.4.1`（固定签名）需先完成备份，卸载旧版后再安装新包；自 `v1.4.1` 起可直接覆盖升级。
+- Windows 使用安装器安装或升级，支持应用内检查与下载安装。
+- **iOS IPA 未签名，需自行签名后安装**；不支持 App 内更新。
 
-## 📊 验证与性能边界
-
-关键功能与隐私回归已经验证，并保留可复现测试、截图生成工具和压测结果。
-大数据量仍有全量读取和统计开销：本机 5 万条记录全量读取约 1.36 秒，统计约 407ms；
-加入数据写保护后的批量写入单次观测约 4.89 秒。以上不是 Android 真机数据，不表示所有路径均提速。
-Android 真机安装升级、帧率与耗电尚未验证。
-
-查看 [完整更新日志](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/CHANGELOG.md)、
-[使用指南](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/docs/LEDGER_UPGRADE_GUIDE.md)和
-[验证与压测报告](https://github.com/final00000000/Gift_Ledger/blob/v1.4.0/docs/LEDGER_UPGRADE_REPORT.md)。
+查看 [完整更新日志](https://github.com/final00000000/Gift_Ledger/blob/v1.4.1/CHANGELOG.md) 与 [跨平台复查记录](https://github.com/final00000000/Gift_Ledger/blob/v1.4.1/docs/CROSS_PLATFORM_VALIDATION.md)。

@@ -36,12 +36,42 @@ flutter doctor
 - **x86 / x86_64 / universal.apk are no longer published**
 - The same ABI rule applies to local builds and GitHub Actions
 
-### Split APKs per ABI
+### Release signing (fixed release keystore)
 
-Android release builds currently use `signingConfigs.debug` without a fixed release key.
-Signing certificates may differ between builds, so installing over an older APK is not guaranteed.
-This is not an app-store signing configuration. Before installation or upgrade, export a complete
-JSON backup outside the app, including receipt images where applicable.
+Android releases must use a fixed release keystore. Only matching signatures can install over an
+existing app; an ephemeral debug signature makes the system reject in-app updates.
+
+Configure `android/key.properties` (ignored by `.gitignore`) before building locally:
+
+```properties
+storeFile=D:/path/to/gift-ledger-release.jks
+storePassword=******
+keyAlias=gift-ledger
+keyPassword=******
+```
+
+Without this file, `release` builds fall back to debug signing for local verification only.
+They **must not be published or used for in-place upgrades**.
+
+GitHub Actions `publish-updates.yml` reads these repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`: base64 of the keystore (`base64 -w0 gift-ledger-release.jks` in Git Bash)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The Android release job fails when any secret is missing and verifies the built APK certificate
+against the keystore, so it cannot silently publish a debug-signed build again.
+
+> ⚠️ **1.4.0 and earlier used debug signing, and those private keys were not retained.**
+> The first upgrade from those versions to a fixed-signing build will be rejected by the system.
+> Export a complete JSON backup (including receipt images), uninstall the old app, then install the
+> new APK. Later releases can be installed in place.
+
+**Back up the release keystore and passwords offline; losing them prevents in-place upgrades for
+all installed users.**
+
+### Split APKs per ABI
 
 ```bash
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
