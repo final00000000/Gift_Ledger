@@ -8,7 +8,7 @@ class UnifiedSlidableAction {
     required this.onTap,
     this.icon,
     this.fontWeight = FontWeight.w700,
-    this.foregroundColor = Colors.white,
+    this.foregroundColor,
     this.borderRadius = const BorderRadius.all(Radius.circular(16)),
     this.showIcon = false,
   });
@@ -18,7 +18,7 @@ class UnifiedSlidableAction {
   final IconData? icon;
   final VoidCallback onTap;
   final FontWeight fontWeight;
-  final Color foregroundColor;
+  final Color? foregroundColor;
   final BorderRadius borderRadius;
   final bool showIcon;
 }
@@ -78,6 +78,10 @@ class UnifiedSlidableButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = action.foregroundColor ??
+        (ThemeData.estimateBrightnessForColor(action.color) == Brightness.dark
+            ? Colors.white
+            : Colors.black87);
     return ClipRRect(
       borderRadius: action.borderRadius,
       child: Material(
@@ -89,7 +93,7 @@ class UnifiedSlidableButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (action.showIcon && action.icon != null) ...[
-                  Icon(action.icon, color: action.foregroundColor, size: 20),
+                  Icon(action.icon, color: foreground, size: 20),
                   const SizedBox(height: 6),
                 ],
                 Text(
@@ -97,7 +101,7 @@ class UnifiedSlidableButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: action.fontWeight,
-                    color: action.foregroundColor,
+                    color: foreground,
                     letterSpacing: -0.2,
                   ),
                 ),

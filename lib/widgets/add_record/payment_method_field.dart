@@ -16,12 +16,12 @@ class PaymentMethodField extends StatelessWidget {
       key: ValueKey('payment-method-$value'),
       initialValue: PaymentMethods.isValid(value) ? value : 'unknown',
       isExpanded: true,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         labelText: '收付款渠道',
-        prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+        prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
         filled: true,
-        fillColor: AppTheme.backgroundColor,
-        border: OutlineInputBorder(),
+        fillColor: context.ledgerColors.inset,
+        border: const OutlineInputBorder(),
       ),
       items: PaymentMethods.labels.entries
           .map((entry) =>

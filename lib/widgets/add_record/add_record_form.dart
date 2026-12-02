@@ -65,11 +65,11 @@ class AddRecordForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accentColor =
-        isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+        isReceived ? context.ledgerColors.red : context.ledgerColors.gold;
     final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.inset,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('新增礼金',
@@ -77,7 +77,7 @@ class AddRecordForm extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        foregroundColor: AppTheme.textPrimary,
+        foregroundColor: context.ledgerColors.ink,
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -85,8 +85,9 @@ class AddRecordForm extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              accentColor.withValues(alpha: 0.08),
-              AppTheme.backgroundColor,
+              Color.alphaBlend(accentColor.withValues(alpha: 0.08),
+                  context.ledgerColors.paper),
+              context.ledgerColors.paper,
             ],
           ),
         ),
@@ -113,15 +114,17 @@ class AddRecordForm extends StatelessWidget {
                           onAmountChanged('0');
                           onNumpadVisibilityChanged(true);
                         },
-                        child: _buildAmountCard(accentColor),
+                        child: _buildAmountCard(context, accentColor),
                       ),
                       const SizedBox(height: 24),
-                      _buildNeoSection('记录类型',
-                          _buildPremiumTypeSelector(context, accentColor)),
+                      _buildNeoSection(
+                          context, '记录类型', _buildPremiumTypeSelector(context)),
                       const SizedBox(height: 24),
-                      _buildNeoSection('基本信息', _buildInfoSection(context)),
+                      _buildNeoSection(
+                          context, '基本信息', _buildInfoSection(context)),
                       const SizedBox(height: 24),
-                      _buildNeoSection('高级选项', _buildAdvancedSection(context)),
+                      _buildNeoSection(
+                          context, '高级选项', _buildAdvancedSection(context)),
                       const SizedBox(height: 24),
                       // 给底部按钮留出空间，键盘显示时不需?
                       if (!isKeyboardVisible) const SizedBox(height: 80),
@@ -130,7 +133,7 @@ class AddRecordForm extends StatelessWidget {
                 ),
               ),
               // 键盘显示时隐藏保存按?
-              if (!isKeyboardVisible) _buildStickySaveBar(accentColor),
+              if (!isKeyboardVisible) _buildStickySaveBar(context, accentColor),
 
               // 当请求显示且系统键盘未弹出时，显示自定义数字键盘
               AnimatedSize(
@@ -138,7 +141,7 @@ class AddRecordForm extends StatelessWidget {
                 curve: Curves.easeInOutCubic,
                 alignment: Alignment.topCenter,
                 child: (showNumpad && !isKeyboardVisible)
-                    ? _buildCustomNumPad()
+                    ? _buildCustomNumPad(context)
                     : const SizedBox(width: double.infinity, height: 0),
               ),
             ],
@@ -148,11 +151,11 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildStickySaveBar(Color accentColor) {
+  Widget _buildStickySaveBar(BuildContext context, Color accentColor) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -161,11 +164,11 @@ class AddRecordForm extends StatelessWidget {
           ),
         ],
       ),
-      child: _buildPremiumSaveButton(accentColor),
+      child: _buildPremiumSaveButton(context, accentColor),
     );
   }
 
-  Widget _buildNeoSection(String title, Widget child) {
+  Widget _buildNeoSection(BuildContext context, String title, Widget child) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -176,7 +179,7 @@ class AddRecordForm extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w900,
-              color: AppTheme.textSecondary.withValues(alpha: 0.4),
+              color: context.ledgerColors.muted,
               letterSpacing: 1.5,
             ),
           ),
@@ -186,17 +189,17 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildAmountCard(Color accentColor) {
+  Widget _buildAmountCard(BuildContext context, Color accentColor) {
     final quickAmounts = [100, 200, 500, 1000, 2000, 5000, 10000];
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: accentColor.withValues(alpha: 0.12),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 30,
             offset: const Offset(0, 15),
           ),
@@ -205,12 +208,12 @@ class AddRecordForm extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 24),
-          const Text(
+          Text(
             '礼金金额',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
             ),
           ),
           const SizedBox(height: 12),
@@ -225,16 +228,16 @@ class AddRecordForm extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
-                    color: accentColor.withValues(alpha: 0.5),
+                    color: accentColor,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   amount,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 56,
                     fontWeight: FontWeight.w900,
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                     letterSpacing: -1,
                   ),
                 ),
@@ -243,7 +246,7 @@ class AddRecordForm extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // 分割线
-          Divider(color: Colors.grey.withValues(alpha: 0.1), height: 1),
+          Divider(color: context.ledgerColors.line, height: 1),
           const SizedBox(height: 16),
           // 内部快捷选择器
           SingleChildScrollView(
@@ -272,7 +275,7 @@ class AddRecordForm extends StatelessWidget {
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: accentColor.withValues(alpha: 0.4),
+                                color: Colors.black.withValues(alpha: 0.08),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -285,8 +288,10 @@ class AddRecordForm extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: isSelected
-                            ? Colors.white
-                            : accentColor.withValues(alpha: 0.8),
+                            ? (isReceived
+                                ? context.ledgerColors.onRed
+                                : Theme.of(context).colorScheme.onSecondary)
+                            : accentColor,
                       ),
                     ),
                   ),
@@ -300,12 +305,12 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildPremiumTypeSelector(BuildContext context, Color accentColor) {
+  Widget _buildPremiumTypeSelector(BuildContext context) {
     return Container(
       height: 60,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -317,8 +322,8 @@ class AddRecordForm extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildTypeButton(context, '收礼', true, accentColor),
-          _buildTypeButton(context, '送礼', false, AppTheme.accentColor),
+          _buildTypeButton(context, '收礼', true, context.ledgerColors.red),
+          _buildTypeButton(context, '送礼', false, context.ledgerColors.gold),
         ],
       ),
     );
@@ -339,7 +344,7 @@ class AddRecordForm extends StatelessWidget {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: color.withValues(alpha: 0.3),
+                      color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     )
@@ -351,8 +356,10 @@ class AddRecordForm extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : AppTheme.textSecondary,
+                    ? (value
+                        ? context.ledgerColors.onRed
+                        : Theme.of(context).colorScheme.onSecondary)
+                    : context.ledgerColors.muted,
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
               ),
@@ -367,7 +374,7 @@ class AddRecordForm extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -394,8 +401,8 @@ class AddRecordForm extends StatelessWidget {
                 child: PrivacyAwareText(selectedContactLabel!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppTheme.accentTextColor))),
+                    style: TextStyle(
+                        fontSize: 12, color: context.ledgerColors.gold))),
           ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
@@ -405,6 +412,7 @@ class AddRecordForm extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildChoiceChip(
+                  context,
                   label: '事由',
                   value: eventType,
                   icon: Icons.celebration_rounded,
@@ -420,6 +428,7 @@ class AddRecordForm extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildChoiceChip(
+                  context,
                   label: '关系',
                   value: relationship,
                   icon: Icons.people_alt_rounded,
@@ -439,7 +448,7 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildPremiumSaveButton(Color accentColor) {
+  Widget _buildPremiumSaveButton(BuildContext context, Color accentColor) {
     return SizedBox(
       width: double.infinity,
       height: 64,
@@ -447,14 +456,16 @@ class AddRecordForm extends StatelessWidget {
         onPressed: isSaving ? null : onSave,
         style: ElevatedButton.styleFrom(
           backgroundColor: accentColor,
-          foregroundColor: Colors.white,
+          foregroundColor: isReceived
+              ? context.ledgerColors.onRed
+              : Theme.of(context).colorScheme.onSecondary,
           elevation: 8,
-          shadowColor: accentColor.withValues(alpha: 0.5),
+          shadowColor: Colors.black.withValues(alpha: 0.12),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
         child: isSaving
-            ? const CircularProgressIndicator(color: Colors.white)
+            ? CircularProgressIndicator(color: context.ledgerColors.muted)
             : const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -475,7 +486,7 @@ class AddRecordForm extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -488,6 +499,7 @@ class AddRecordForm extends StatelessWidget {
       child: Column(
         children: [
           _buildChoiceChip(
+            context,
             label: '日期',
             value: DateFormat('yyyy年MM月dd日', 'zh_CN').format(selectedDate),
             icon: Icons.calendar_month_rounded,
@@ -533,9 +545,8 @@ class AddRecordForm extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(
-            color: AppTheme.textSecondary.withValues(alpha: 0.5),
-            fontWeight: FontWeight.w500),
-        prefixIcon: Icon(icon, color: AppTheme.primaryColor),
+            color: context.ledgerColors.muted, fontWeight: FontWeight.w500),
+        prefixIcon: Icon(icon, color: context.ledgerColors.red),
         border: InputBorder.none,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
       ),
@@ -552,7 +563,8 @@ class AddRecordForm extends StatelessWidget {
     return textField;
   }
 
-  Widget _buildChoiceChip({
+  Widget _buildChoiceChip(
+    BuildContext context, {
     required String label,
     required String value,
     required IconData icon,
@@ -569,13 +581,13 @@ class AddRecordForm extends StatelessWidget {
         width: fullWidth ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppTheme.backgroundColor,
+          color: context.ledgerColors.inset,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: AppTheme.textSecondary),
+            Icon(icon, size: 18, color: context.ledgerColors.muted),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -584,18 +596,18 @@ class AddRecordForm extends StatelessWidget {
                   Text(label,
                       style: TextStyle(
                           fontSize: 10,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                          color: context.ledgerColors.muted,
                           fontWeight: FontWeight.w800)),
                   Text(value,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary)),
+                          color: context.ledgerColors.ink)),
                 ],
               ),
             ),
             Icon(Icons.keyboard_arrow_down_rounded,
-                size: 20, color: AppTheme.textSecondary.withValues(alpha: 0.4)),
+                size: 20, color: context.ledgerColors.muted),
           ],
         ),
       ),
@@ -614,7 +626,6 @@ class AddRecordForm extends StatelessWidget {
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (context) {
@@ -627,7 +638,7 @@ class AddRecordForm extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: Colors.grey[300],
+                      color: context.ledgerColors.line,
                       borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 24),
               Text(title,
@@ -649,14 +660,13 @@ class AddRecordForm extends StatelessWidget {
                           horizontal: 20, vertical: 12),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppTheme.primaryColor
-                            : AppTheme.backgroundColor,
+                            ? context.ledgerColors.red
+                            : context.ledgerColors.inset,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                    color: AppTheme.primaryColor
-                                        .withValues(alpha: 0.3),
+                                    color: Colors.black.withValues(alpha: 0.08),
                                     blurRadius: 8,
                                     offset: const Offset(0, 4))
                               ]
@@ -667,7 +677,7 @@ class AddRecordForm extends StatelessWidget {
                         style: TextStyle(
                           color: isSelected
                               ? Theme.of(context).colorScheme.onPrimary
-                              : AppTheme.textPrimary,
+                              : context.ledgerColors.ink,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -686,10 +696,10 @@ class AddRecordForm extends StatelessWidget {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  Widget _buildCustomNumPad() {
+  Widget _buildCustomNumPad(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         boxShadow: [
           BoxShadow(

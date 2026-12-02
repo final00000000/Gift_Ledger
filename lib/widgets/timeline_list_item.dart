@@ -119,7 +119,7 @@ class _TimelineListItemState extends State<TimelineListItem>
 
   Widget _buildContent() {
     final itemColor =
-        widget.gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+        widget.gift.isReceived ? context.ledgerColors.red : context.ledgerColors.gold;
 
     // 用 Slidable 替代 Dismissible：避免可“划到最外面/整行飞走”的体验，同时可控地展示编辑/删除动作。
     final card = _buildCard(itemColor);
@@ -145,7 +145,8 @@ class _TimelineListItemState extends State<TimelineListItem>
                       if (widget.onEdit != null)
                         UnifiedSlidableAction(
                           label: '编辑',
-                          color: const Color(0xFF2C2C2E),
+                          color: context.ledgerColors.inset,
+                          foregroundColor: context.ledgerColors.ink,
                           onTap: () {
                             widget.onEdit?.call();
                           },
@@ -153,7 +154,8 @@ class _TimelineListItemState extends State<TimelineListItem>
                       if (widget.onDelete != null)
                         UnifiedSlidableAction(
                           label: '删除',
-                          color: const Color(0xFFFF3B30),
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
                           onTap: () async {
                             if (!SecurityService().isUnlocked.value) return;
                             final confirmed = await _showDeleteConfirmation();
@@ -224,7 +226,7 @@ class _TimelineListItemState extends State<TimelineListItem>
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: itemColor.withValues(alpha: 0.1),
@@ -255,7 +257,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                       Icon(
                         Icons.calendar_today_rounded,
                         size: 14,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                        color: context.ledgerColors.muted,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -263,7 +265,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                          color: context.ledgerColors.muted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -271,7 +273,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                         LunarUtils.getLunarDateString(widget.gift.date),
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                          color: context.ledgerColors.muted,
                         ),
                       ),
                     ],
@@ -314,10 +316,10 @@ class _TimelineListItemState extends State<TimelineListItem>
                                 child: PrivacyAwareText(
                                   widget.guest?.name ?? '未知',
                                   mask: '联系人',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.textPrimary,
+                                    color: context.ledgerColors.ink,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -352,7 +354,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.1),
+                                  color: context.ledgerColors.inset,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: PrivacyAwareText(
@@ -360,8 +362,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   mask: '事由',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary
-                                        .withValues(alpha: 0.8),
+                                    color: context.ledgerColors.muted,
                                   ),
                                 ),
                               ),
@@ -371,8 +372,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   dateFormat.format(widget.gift.date),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary
-                                        .withValues(alpha: 0.6),
+                                    color: context.ledgerColors.muted,
                                   ),
                                 ),
                               ],
@@ -495,24 +495,24 @@ class TimelineDateHeader extends StatelessWidget {
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
+              color: context.ledgerColors.red.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_month_rounded,
                   size: 14,
-                  color: AppTheme.primaryColor,
+                  color: context.ledgerColors.red,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   dateFormat.format(date),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor,
+                    color: context.ledgerColors.red,
                   ),
                 ),
               ],
@@ -523,7 +523,7 @@ class TimelineDateHeader extends StatelessWidget {
             LunarUtils.getLunarDateString(date),
             style: TextStyle(
               fontSize: 11,
-              color: AppTheme.textSecondary.withValues(alpha: 0.6),
+              color: context.ledgerColors.muted,
             ),
           ),
         ],

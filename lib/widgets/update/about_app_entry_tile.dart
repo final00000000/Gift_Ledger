@@ -29,12 +29,12 @@ class AboutAppEntryTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          color: context.ledgerColors.red.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.info_outline_rounded,
-          color: AppTheme.primaryColor,
+          color: context.ledgerColors.red,
           size: 20,
         ),
       ),
@@ -54,8 +54,8 @@ class AboutAppEntryTile extends StatelessWidget {
               key: const ValueKey('about-app-red-dot'),
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
-                color: Colors.redAccent,
+              decoration: BoxDecoration(
+                color: context.ledgerColors.red,
                 shape: BoxShape.circle,
               ),
             ),
@@ -71,33 +71,33 @@ class AboutAppEntryTile extends StatelessWidget {
           children: [
             Text(
               _versionLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textSecondary,
+                color: context.ledgerColors.muted,
               ),
             ),
             if (showUpdateChip)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color: context.ledgerColors.red.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   updateChipText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryColor,
+                    color: context.ledgerColors.red,
                   ),
                 ),
               ),
           ],
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right_rounded,
-        color: AppTheme.textSecondary,
+        color: context.ledgerColors.muted,
         size: 20,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

@@ -414,9 +414,9 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
       duration: const Duration(milliseconds: 150),
       padding: EdgeInsets.only(bottom: needsScroll ? bottomInset : 0),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 32),
@@ -429,7 +429,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: context.ledgerColors.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -437,10 +437,10 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
               // 标题
               Text(
                 _displayTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.textPrimary,
+                  color: context.ledgerColors.ink,
                 ),
               ),
               const SizedBox(height: 12),
@@ -465,12 +465,12 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
         if (_isLockedOutForPinEntry)
           Text(
             '锁定中，请在 $_timerText 后重试',
-            style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold),
           )
         else if (!widget.isSettingPin && _mode == _DialogMode.enterPin && _remainingAttempts < 5)
           Text(
             '密码错误，还剩 $_remainingAttempts 次机会',
-            style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600, fontSize: 13),
+            style: TextStyle(color: context.ledgerColors.orange, fontWeight: FontWeight.w600, fontSize: 13),
           )
         else
           const SizedBox(height: 18), // 占位保持高度一致
@@ -493,10 +493,10 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                     width: 16,
                     height: 16,
                     decoration: BoxDecoration(
-                      color: isFilled ? AppTheme.primaryColor : AppTheme.backgroundColor,
+                      color: isFilled ? context.ledgerColors.red : context.ledgerColors.inset,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isFilled ? AppTheme.primaryColor : Colors.grey[300]!,
+                        color: isFilled ? context.ledgerColors.red : context.ledgerColors.line,
                         width: 2,
                       ),
                     ),
@@ -514,7 +514,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
             child: Text(
               '忘记密码？',
               style: TextStyle(
-                color: AppTheme.primaryColor,
+                color: context.ledgerColors.red,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -536,7 +536,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
           Text(
             '设置提示问题可在忘记密码时找回',
             style: TextStyle(
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
               fontSize: 13,
             ),
           ),
@@ -552,7 +552,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                borderSide: BorderSide(color: context.ledgerColors.red, width: 2),
               ),
             ),
             textInputAction: TextInputAction.next,
@@ -569,7 +569,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                borderSide: BorderSide(color: context.ledgerColors.red, width: 2),
               ),
             ),
             textInputAction: TextInputAction.done,
@@ -582,16 +582,16 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
             child: ElevatedButton(
               onPressed: _savePasswordWithHint,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
+                backgroundColor: context.ledgerColors.red,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 '完成',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.ledgerColors.onRed,
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
                 ),
@@ -613,7 +613,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: context.ledgerColors.red.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -622,7 +622,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                 Text(
                   '提示问题',
                   style: TextStyle(
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -631,7 +631,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                 Text(
                   _securityQuestion ?? '',
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
@@ -651,7 +651,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.primaryColor, width: 2),
+                borderSide: BorderSide(color: context.ledgerColors.red, width: 2),
               ),
             ),
             textInputAction: TextInputAction.done,
@@ -674,12 +674,12 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    side: BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.3)),
+                    side: BorderSide(color: context.ledgerColors.muted.withValues(alpha: 0.3)),
                   ),
                   child: Text(
                     '返回',
                     style: TextStyle(
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -690,16 +690,16 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
                 child: ElevatedButton(
                   onPressed: _verifySecurityAnswer,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
+                    backgroundColor: context.ledgerColors.red,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     '验证',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.ledgerColors.onRed,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -762,10 +762,10 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
           alignment: Alignment.center,
           child: Text(
             digit,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.w600,
-              color: AppTheme.textPrimary,
+              color: context.ledgerColors.ink,
             ),
           ),
         ),
@@ -787,7 +787,7 @@ class _PinCodeDialogState extends State<PinCodeDialog> with SingleTickerProvider
           width: 80,
           height: 80,
           alignment: Alignment.center,
-          child: Icon(icon, size: 32, color: AppTheme.textSecondary),
+          child: Icon(icon, size: 32, color: context.ledgerColors.muted),
         ),
       ),
     );

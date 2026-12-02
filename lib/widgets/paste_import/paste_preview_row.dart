@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../models/ledger/paste_preview.dart';
 import '../../theme/app_theme.dart';
-import '../ledger/ledger_design.dart';
 import '../ledger/ledger_primitives.dart';
 import '../privacy_aware_text.dart';
 
@@ -31,18 +30,20 @@ class PastePreviewRow extends StatelessWidget {
     final hasError = line.error != null;
     final needsConfirmation = isDuplicate && !isConfirmed && !isExcluded;
     final stateColor = isExcluded
-        ? LedgerColors.muted
+        ? context.ledgerColors.muted
         : hasError
-            ? AppTheme.errorColor
+            ? Theme.of(context).colorScheme.error
             : needsConfirmation
-                ? AppTheme.accentTextColor
-                : LedgerColors.green;
+                ? context.ledgerColors.gold
+                : context.ledgerColors.green;
     return Container(
       key: ValueKey('paste-line-${line.lineNumber}'),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 0),
       decoration: BoxDecoration(
-        color: isExcluded ? LedgerColors.inset : LedgerColors.surface,
-        border: const Border(bottom: BorderSide(color: LedgerColors.line)),
+        color: isExcluded
+            ? context.ledgerColors.inset
+            : context.ledgerColors.surface,
+        border: Border(bottom: BorderSide(color: context.ledgerColors.line)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +92,7 @@ class PastePreviewRow extends StatelessWidget {
                   onPressed: onConfirmDuplicate,
                   style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
-                      foregroundColor: AppTheme.accentTextColor,
+                      foregroundColor: context.ledgerColors.gold,
                       textStyle: Theme.of(context)
                           .textTheme
                           .labelLarge
@@ -107,7 +108,7 @@ class PastePreviewRow extends StatelessWidget {
   }
 
   ButtonStyle _secondaryStyle(BuildContext context) => TextButton.styleFrom(
-        foregroundColor: LedgerColors.muted,
+        foregroundColor: context.ledgerColors.muted,
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         textStyle: Theme.of(context)
@@ -126,7 +127,9 @@ class PastePreviewRow extends StatelessWidget {
       style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: isExcluded ? LedgerColors.muted : LedgerColors.ink),
+          color: isExcluded
+              ? context.ledgerColors.muted
+              : context.ledgerColors.ink),
     );
     final amount = record == null
         ? null
@@ -135,7 +138,9 @@ class PastePreviewRow extends StatelessWidget {
             style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: isExcluded ? LedgerColors.muted : LedgerColors.ink,
+                color: isExcluded
+                    ? context.ledgerColors.muted
+                    : context.ledgerColors.ink,
                 fontFeatures: ledgerTabularFigures),
           );
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -144,9 +149,9 @@ class PastePreviewRow extends StatelessWidget {
           child: Padding(
               padding: const EdgeInsets.only(top: 3),
               child: Text('${line.lineNumber}'.padLeft(2, '0'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
-                      color: LedgerColors.muted,
+                      color: context.ledgerColors.muted,
                       fontFeatures: ledgerTabularFigures)))),
       Expanded(child: LayoutBuilder(builder: (context, constraints) {
         final stack = constraints.maxWidth < 270 ||

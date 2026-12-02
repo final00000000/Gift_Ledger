@@ -25,7 +25,7 @@ class CustomToast extends StatelessWidget {
             child: CustomToast._(
               message: message,
               icon: isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
-              color: isError ? Colors.red : AppTheme.primaryColor,
+              color: isError ? Theme.of(context).colorScheme.error : context.ledgerColors.red,
             ),
           ),
         ),
@@ -47,7 +47,7 @@ class CustomToast extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
@@ -72,10 +72,10 @@ class CustomToast extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
-                color: AppTheme.textPrimary,
+                color: context.ledgerColors.ink,
                 decoration: TextDecoration.none,
               ),
               maxLines: 2,

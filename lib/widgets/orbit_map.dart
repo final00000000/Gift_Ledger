@@ -94,7 +94,7 @@ class _OrbitMapState extends State<OrbitMap>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.05), width: 1),
+                    color: context.ledgerColors.line, width: 1),
               ),
             ),
             Container(
@@ -103,7 +103,7 @@ class _OrbitMapState extends State<OrbitMap>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.05), width: 1),
+                    color: context.ledgerColors.line, width: 1),
               ),
             ),
 
@@ -113,7 +113,8 @@ class _OrbitMapState extends State<OrbitMap>
                 size: const Size(400, 400),
                 painter: OrbitLinesPainter(
                   gifts: widget.gifts,
-                  centerColor: AppTheme.primaryColor,
+                  receivedColor: context.ledgerColors.blue,
+                  sentColor: context.ledgerColors.red,
                 ),
               ),
             ),
@@ -135,7 +136,7 @@ class _OrbitMapState extends State<OrbitMap>
                           height: 100 + (_pulseController.value * 20),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF6366F1).withValues(
+                            color: context.ledgerColors.blue.withValues(
                                 alpha: 0.1 * (1 - _pulseController.value)),
                           ),
                         );
@@ -146,7 +147,7 @@ class _OrbitMapState extends State<OrbitMap>
                       width: 96,
                       height: 96,
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
+                        color: context.ledgerColors.surface,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: Theme.of(context)
@@ -213,18 +214,14 @@ class _OrbitMapState extends State<OrbitMap>
                   '${widget.category}往来',
                   mask: '往来记录',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.color
-                            ?.withValues(alpha: 0.5),
+                        color: context.ledgerColors.muted,
                       ),
                 ),
                 const SizedBox(height: 4),
                 PrivacyAwareText(
                   '¥${formatMoney(flowAmount)}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.ledgerColors.ink,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
@@ -254,7 +251,7 @@ class _OrbitMapState extends State<OrbitMap>
 
             // 卫星节点 (Satellites) - 限制最多显示 12 个
             ...(() {
-              final maxNodes = 12;
+              const maxNodes = 12;
               final displayGifts = widget.gifts.take(maxNodes).toList();
               final displayCount = displayGifts.length;
 
@@ -267,8 +264,8 @@ class _OrbitMapState extends State<OrbitMap>
                 final isSelected = _activeNodeIndex == index;
 
                 final color = gift.isReceived
-                    ? const Color(0xFF6366F1) // Indigo
-                    : const Color(0xFFF43F5E); // Rose
+                    ? context.ledgerColors.blue
+                    : context.ledgerColors.red;
 
                 return Positioned(
                   // Center is at 225, 225 (half of 450)
@@ -296,7 +293,7 @@ class _OrbitMapState extends State<OrbitMap>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: context.ledgerColors.inset,
                                   borderRadius: BorderRadius.circular(8),
                                   boxShadow: [
                                     BoxShadow(
@@ -309,8 +306,8 @@ class _OrbitMapState extends State<OrbitMap>
                                 child: PrivacyAwareText(
                                   '${gift.date.month}/${gift.date.day} · ${gift.note ?? '记录'}',
                                   mask: '备注已隐藏',
-                                  style: const TextStyle(
-                                    color: Colors.black87,
+                                  style: TextStyle(
+                                    color: context.ledgerColors.ink,
                                     fontSize: 9,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -322,9 +319,7 @@ class _OrbitMapState extends State<OrbitMap>
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: gift.isReceived
-                                    ? const Color(0xFF1E1B4B) // Indigo 950
-                                    : const Color(0xFF4C0519), // Rose 950
+                                color: Color.alphaBlend(color.withValues(alpha: 0.12), context.ledgerColors.surface),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: color,
@@ -345,7 +340,7 @@ class _OrbitMapState extends State<OrbitMap>
                             ),
                             // Info Text (Bottom)
                             AnimatedOpacity(
-                              opacity: isSelected ? 1.0 : 0.6,
+                              opacity: isSelected ? 1.0 : 0.9,
                               duration: const Duration(milliseconds: 300),
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 8),
@@ -355,8 +350,8 @@ class _OrbitMapState extends State<OrbitMap>
                                       widget.guestMap[gift.guestId]?.name ??
                                           '未知客人',
                                       mask: '联系人',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
+                                      style: TextStyle(
+                                        color: context.ledgerColors.muted,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w900,
                                       ),
@@ -390,18 +385,20 @@ class _OrbitMapState extends State<OrbitMap>
 
 class OrbitLinesPainter extends CustomPainter {
   final List<Gift> gifts;
-  final Color centerColor;
+  final Color receivedColor;
+  final Color sentColor;
 
   OrbitLinesPainter({
     required this.gifts,
-    required this.centerColor,
+    required this.receivedColor,
+    required this.sentColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
 
-    final maxNodes = 12;
+    const maxNodes = 12;
     final displayCount = gifts.length > maxNodes ? maxNodes : gifts.length;
 
     for (var i = 0; i < displayCount; i++) {
@@ -417,26 +414,7 @@ class OrbitLinesPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0;
 
-      // Gradient line
-      final rect = Rect.fromPoints(center, Offset(endX, endY));
-      paint.shader = LinearGradient(
-        colors: [
-          gift.isReceived
-              ? const Color(0xFF6366F1)
-              : const Color(0xFFF43F5E).withValues(alpha: 0.3),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 1.0],
-        begin: Alignment
-            .centerLeft, // This needs adjustment based on angle, but simple gradient works ok for radial feel if tailored
-        // Alternatively, use a radial gradient or just simple color transition
-      ).createShader(rect);
-
-      // Simple solid line with opacity for now better visual control
-      paint.shader = null;
-      paint.color = gift.isReceived
-          ? const Color(0xFF6366F1).withValues(alpha: 0.3)
-          : const Color(0xFFF43F5E).withValues(alpha: 0.15);
+      paint.color = (gift.isReceived ? receivedColor : sentColor).withValues(alpha: 0.36);
 
       canvas.drawLine(center, Offset(endX, endY), paint);
     }
@@ -444,6 +422,8 @@ class OrbitLinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant OrbitLinesPainter oldDelegate) {
-    return oldDelegate.gifts != gifts;
+    return oldDelegate.gifts != gifts ||
+        oldDelegate.receivedColor != receivedColor ||
+        oldDelegate.sentColor != sentColor;
   }
 }

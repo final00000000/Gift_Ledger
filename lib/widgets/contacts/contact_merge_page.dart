@@ -172,10 +172,10 @@ class _ContactMergePageState extends State<ContactMergePage> {
   @override
   Widget build(BuildContext context) => PrivacyGuard(
           child: Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: context.ledgerColors.paper,
         appBar: AppBar(
             title: const Text('合并重复联系人'),
-            backgroundColor: AppTheme.backgroundColor),
+            backgroundColor: context.ledgerColors.paper),
         bottomNavigationBar: _target == null ? null : _buildActions(),
         body: Center(
             child: ConstrainedBox(
@@ -201,25 +201,26 @@ class _ContactMergePageState extends State<ContactMergePage> {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const LedgerStepRail(labels: ['选择档案', '核对信息'], current: 0),
             const SizedBox(height: 18),
-            const Text('选择要保留的档案',
+            Text('选择要保留的档案',
                 style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.textPrimary)),
+                    color: context.ledgerColors.ink)),
             const SizedBox(height: 8),
             PrivacyAwareText(
                 '将“${widget.source.name}”的往来整理到另一份档案中。确认前不会修改任何记录。',
                 mask: '将当前联系人的往来整理到另一份档案中。确认前不会修改任何记录。',
-                style: const TextStyle(
-                    color: AppTheme.textSecondary, height: 1.5)),
+                style:
+                    TextStyle(color: context.ledgerColors.muted, height: 1.5)),
             const SizedBox(height: 16),
             TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
                 decoration: ledgerInputDecoration(
+                  context,
                   hintText: '搜索姓名或别名',
                   prefixIcon:
-                      const Icon(Icons.search, color: AppTheme.textSecondary),
+                      Icon(Icons.search, color: context.ledgerColors.muted),
                 )),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -244,16 +245,16 @@ class _ContactMergePageState extends State<ContactMergePage> {
                     return Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.ledgerColors.surface,
                         borderRadius: radius,
                         border: Border(
-                          left: const BorderSide(color: ledgerBorderColor),
-                          right: const BorderSide(color: ledgerBorderColor),
+                          left: BorderSide(color: context.ledgerColors.line),
+                          right: BorderSide(color: context.ledgerColors.line),
                           top: isFirst
-                              ? const BorderSide(color: ledgerBorderColor)
+                              ? BorderSide(color: context.ledgerColors.line)
                               : BorderSide.none,
                           bottom: isLast
-                              ? const BorderSide(color: ledgerBorderColor)
+                              ? BorderSide(color: context.ledgerColors.line)
                               : BorderSide.none,
                         ),
                       ),
@@ -264,11 +265,11 @@ class _ContactMergePageState extends State<ContactMergePage> {
                               duplicateName: true,
                               onTap: () => _select(candidates[index])),
                           if (!isLast)
-                            const Divider(
+                            Divider(
                               height: 1,
                               indent: 76,
                               endIndent: 16,
-                              color: AppTheme.cloudGray,
+                              color: context.ledgerColors.line,
                             ),
                         ],
                       ),
@@ -281,11 +282,11 @@ class _ContactMergePageState extends State<ContactMergePage> {
       ListView(padding: const EdgeInsets.all(20), children: [
         const LedgerStepRail(labels: ['选择档案', '核对信息'], current: 1),
         const SizedBox(height: 20),
-        const Text('合并前，再核对一次',
+        Text('合并前，再核对一次',
             style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: LedgerColors.ink)),
+                color: context.ledgerColors.ink)),
         const SizedBox(height: 16),
         ContactMergeSummary(
             source: widget.source,
@@ -293,14 +294,14 @@ class _ContactMergePageState extends State<ContactMergePage> {
             sourceCount: _sourceCount,
             targetCount: _targetCount),
         const SizedBox(height: 24),
-        const Text('确认保留的信息',
+        Text('确认保留的信息',
             style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary)),
+                color: context.ledgerColors.ink)),
         const SizedBox(height: 6),
-        const Text('有不同内容的字段，请明确选择。双方姓名会保留为可搜索别名。',
-            style: TextStyle(color: AppTheme.textSecondary, height: 1.5)),
+        Text('有不同内容的字段，请明确选择。双方姓名会保留为可搜索别名。',
+            style: TextStyle(color: context.ledgerColors.muted, height: 1.5)),
         const SizedBox(height: 16),
         for (final field in _fields(target).entries)
           _fieldChoice(field.key, field.value),
@@ -313,8 +314,8 @@ class _ContactMergePageState extends State<ContactMergePage> {
                   child: PrivacyAwareText(
                     '合并后别名：${_aliases(target).join('、')}',
                     mask: '别名已隐藏',
-                    style: const TextStyle(
-                        color: AppTheme.accentTextColor, height: 1.5),
+                    style: TextStyle(
+                        color: context.ledgerColors.gold, height: 1.5),
                   ),
                 ),
               )),
@@ -329,8 +330,8 @@ class _ContactMergePageState extends State<ContactMergePage> {
               children: [
                 for (var i = 0; i < _blockedBooks.length; i++) ...[
                   ListTile(
-                      leading: const Icon(Icons.lock_outline_rounded,
-                          color: AppTheme.errorColor, size: 20),
+                      leading: Icon(Icons.lock_outline_rounded,
+                          color: Theme.of(context).colorScheme.error, size: 20),
                       title:
                           PrivacyAwareText(_blockedBooks[i].name, mask: '活动簿'),
                       subtitle: const Text('点击前往重新开启',
@@ -345,11 +346,11 @@ class _ContactMergePageState extends State<ContactMergePage> {
                         if (mounted) await _select(target);
                       }),
                   if (i < _blockedBooks.length - 1)
-                    const Divider(
+                    Divider(
                         height: 1,
                         indent: 16,
                         endIndent: 16,
-                        color: AppTheme.cloudGray),
+                        color: context.ledgerColors.line),
                 ],
               ],
             ),
@@ -365,18 +366,22 @@ class _ContactMergePageState extends State<ContactMergePage> {
                 liveRegion: true,
                 child: Text(_error!,
                     key: const ValueKey('contact-merge-error'),
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.4, color: AppTheme.errorColor)))
-            : _blockedBooks.isNotEmpty
-                ? const Text('关联活动已封账，请先重新开启后再合并。',
                     style: TextStyle(
-                        fontSize: 13, height: 1.4, color: AppTheme.errorColor))
+                        fontSize: 13,
+                        height: 1.4,
+                        color: Theme.of(context).colorScheme.error)))
+            : _blockedBooks.isNotEmpty
+                ? Text('关联活动已封账，请先重新开启后再合并。',
+                    style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: Theme.of(context).colorScheme.error))
                 : _choices.values.any((value) => value == null)
-                    ? const Text('请先选择存在差异的信息。',
+                    ? Text('请先选择存在差异的信息。',
                         style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
-                            color: LedgerColors.muted))
+                            color: context.ledgerColors.muted))
                     : null,
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -426,16 +431,16 @@ class _ContactMergePageState extends State<ContactMergePage> {
             ? ContactSection(
                 child: ListTile(
                     title: Text(label,
-                        style: const TextStyle(
-                            fontSize: 13, color: AppTheme.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 13, color: context.ledgerColors.muted)),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: PrivacyAwareText(
                         options.firstOrNull ?? '未填写',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
-                            color: AppTheme.textPrimary),
+                            color: context.ledgerColors.ink),
                       ),
                     )))
             : DropdownButtonFormField<String>(
@@ -443,9 +448,11 @@ class _ContactMergePageState extends State<ContactMergePage> {
                 initialValue: _choices[label],
                 isExpanded: true,
                 decoration: ledgerInputDecoration(
+                  context,
                   labelText: '$label · 请选择',
-                  enabledBorderColor:
-                      unresolved ? AppTheme.accentColor : AppTheme.cloudGray,
+                  enabledBorderColor: unresolved
+                      ? context.ledgerColors.gold
+                      : context.ledgerColors.line,
                 ),
                 items: options
                     .map((value) => DropdownMenuItem(

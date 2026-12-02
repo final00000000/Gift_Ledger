@@ -1,45 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'ledger_palette.dart';
+
+export 'ledger_palette.dart';
+
 class AppTheme {
   // ═══════════════════════════════════════════════════════════════════════════
   // 新中式奢华配色 (Chinese Luxury Palette)
   // ═══════════════════════════════════════════════════════════════════════════
 
   // 主色调 - 中国红与奢华金
-  static const Color primaryColor = Color(0xFFC62828);      // Logo Red (Deep Red 800)
-  static const Color accentColor = Color(0xFFD4AF37);       // 奢华金 Luxury Gold
-  static const Color accentTextColor = Color(0xFF8F5E00);   // 深古铜金（浅色背景高对比文本用）
-  static const Color chineseRed = Color(0xFFBF1E2E);        // 中国红
-  static const Color vermilion = Color(0xFFE63946);         // 朱红
-  static const Color luxuryGold = Color(0xFFD4AF37);        // 奢华金
-  static const Color champagneGold = Color(0xFFC49A48);     // 香槟金
-  static const Color roseGold = Color(0xFFB76E79);          // 玫瑰金
+  static const Color primaryColor =
+      Color(0xFFC62828); // Logo Red (Deep Red 800)
+  static const Color accentColor = Color(0xFFD4AF37); // 奢华金 Luxury Gold
+  static const Color accentTextColor = Color(0xFF8F5E00); // 深古铜金（浅色背景高对比文本用）
+  static const Color chineseRed = Color(0xFFBF1E2E); // 中国红
+  static const Color vermilion = Color(0xFFE63946); // 朱红
+  static const Color luxuryGold = Color(0xFFD4AF37); // 奢华金
+  static const Color champagneGold = Color(0xFFC49A48); // 香槟金
+  static const Color roseGold = Color(0xFFB76E79); // 玫瑰金
 
   // 中性色 - 水墨风格
-  static const Color inkBlack = Color(0xFF1A1A1A);          // 墨黑
-  static const Color charcoal = Color(0xFF2D2D2D);          // 炭灰
-  static const Color cloudGray = Color(0xFFE8E8E8);         // 云灰
-  static const Color riceWhite = Color(0xFFFAF8F5);         // 米白（温暖的白）
-  static const Color parchment = Color(0xFFF5F0E8);         // 羊皮纸色
+  static const Color inkBlack = Color(0xFF1A1A1A); // 墨黑
+  static const Color charcoal = Color(0xFF2D2D2D); // 炭灰
+  static const Color cloudGray = Color(0xFFE8E8E8); // 云灰
+  static const Color riceWhite = Color(0xFFFAF8F5); // 米白（温暖的白）
+  static const Color parchment = Color(0xFFF5F0E8); // 羊皮纸色
 
   // 背景色 - 温暖的米白色调
-  static const Color backgroundColor = Color(0xFFFAF8F5);   // 温暖米白背景
+  static const Color backgroundColor = Color(0xFFFAF8F5); // 温暖米白背景
   static const Color cardColor = Colors.white;
   static const Color textPrimary = Color(0xFF2D2D2D);
   static const Color textSecondary = Color(0xFF6B6B6B);
 
   // Functional Colors
-  static const Color successColor = Color(0xFF43A047);      // Green 600
-  static const Color warningColor = Color(0xFFFFA000);      // Amber 700
-  static const Color errorColor = Color(0xFFD32F2F);        // Red 700
+  static const Color successColor = Color(0xFF43A047); // Green 600
+  static const Color warningColor = Color(0xFFFFA000); // Amber 700
+  static const Color errorColor = Color(0xFFD32F2F); // Red 700
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Hero Section 渐变色 - 红金渐变
   // ═══════════════════════════════════════════════════════════════════════════
   static const Color heroGradientStart = Color(0xFFE63946); // 朱红
   static const Color heroGradientMiddle = Color(0xFFC62828); // 深红
-  static const Color heroGradientEnd = Color(0xFF8B1538);   // 酒红
+  static const Color heroGradientEnd = Color(0xFF8B1538); // 酒红
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 玻璃态效果 (Glassmorphism)
@@ -52,10 +57,10 @@ class AppTheme {
   static const double glassBlurLight = 10.0;
 
   // Quick Action Colors - 更和谐的配色
-  static const Color eventBookColor = Color(0xFF8B5CF6);    // 紫色 - 活动簿
-  static const Color pendingColor = Color(0xFFF97316);      // 橙色 - 待处理
-  static const Color statisticsColor = Color(0xFF0EA5E9);   // 蓝色 - 统计
-  static const Color settingsColor = Color(0xFF10B981);     // 绿色 - 设置
+  static const Color eventBookColor = Color(0xFF8B5CF6); // 紫色 - 活动簿
+  static const Color pendingColor = Color(0xFFF97316); // 橙色 - 待处理
+  static const Color statisticsColor = Color(0xFF0EA5E9); // 蓝色 - 统计
+  static const Color settingsColor = Color(0xFF10B981); // 绿色 - 设置
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 圆角系统 (Border Radius System)
@@ -66,7 +71,7 @@ class AppTheme {
   static const double radiusLarge = 16.0;
   static const double radiusXL = 24.0;
   static const double radiusXXL = 28.0;
-  static const double radiusHero = 32.0;    // 英雄区特大圆角
+  static const double radiusHero = 32.0; // 英雄区特大圆角
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 间距系统 (Spacing System)
@@ -111,21 +116,21 @@ class AppTheme {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFD4AF37),  // 奢华金
-      Color(0xFFC49A48),  // 香槟金
-      Color(0xFFD4AF37),  // 奢华金
+      Color(0xFFD4AF37), // 奢华金
+      Color(0xFFC49A48), // 香槟金
+      Color(0xFFD4AF37), // 奢华金
     ],
   );
 
   // 玻璃态渐变背景
   static LinearGradient get glassGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Colors.white.withValues(alpha: 0.9),
-      Colors.white.withValues(alpha: 0.7),
-    ],
-  );
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.9),
+          Colors.white.withValues(alpha: 0.7),
+        ],
+      );
 
   // ═══════════════════════════════════════════════════════════════════════════
   // 装饰系统 (Decoration System)
@@ -179,90 +184,117 @@ class AppTheme {
 
   // 卡片阴影 - 柔和版
   static List<BoxShadow> get softShadow => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.06),
-      blurRadius: 16,
-      offset: const Offset(0, 6),
-    ),
-  ];
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.06),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ];
 
   // 卡片阴影 - 金色光晕
   static List<BoxShadow> get goldGlowShadow => [
-    BoxShadow(
-      color: luxuryGold.withValues(alpha: 0.2),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.08),
-      blurRadius: 12,
-      offset: const Offset(0, 4),
-    ),
-  ];
+        BoxShadow(
+          color: luxuryGold.withValues(alpha: 0.2),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.08),
+          blurRadius: 12,
+          offset: const Offset(0, 4),
+        ),
+      ];
 
-  static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryColor,
-        primary: primaryColor,
-        secondary: accentColor,
-        error: errorColor,
-        surface: backgroundColor,
-        brightness: Brightness.light,
-        outline: Colors.transparent,
-        outlineVariant: Colors.transparent,
-      ),
-      dividerColor: Colors.transparent,
-      scaffoldBackgroundColor: backgroundColor,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: backgroundColor,
+  static final lightTheme = _buildTheme(Brightness.light);
+  static final darkTheme = _buildTheme(Brightness.dark);
+
+  static SystemUiOverlayStyle systemBars(Brightness brightness) {
+    final palette = LedgerPalette.forBrightness(brightness);
+    final icons =
+        brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: brightness,
+      systemNavigationBarColor: palette.paper,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+
+  static ThemeData _buildTheme(Brightness brightness) {
+    final colors = LedgerPalette.forBrightness(brightness);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: primaryColor,
+      brightness: brightness,
+      primary: colors.red,
+      onPrimary: colors.onRed,
+      primaryContainer: colors.redSoft,
+      onPrimaryContainer: colors.ink,
+      secondary: colors.gold,
+      surface: colors.surface,
+      surfaceContainerLowest: colors.paper,
+      surfaceContainerLow: colors.surface,
+      surfaceContainer: colors.inset,
+      onSurface: colors.ink,
+      onSurfaceVariant: colors.muted,
+      outline: colors.muted,
+      outlineVariant: colors.line,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    return base.copyWith(
+      scaffoldBackgroundColor: colors.paper,
+      canvasColor: colors.surface,
+      cardColor: colors.surface,
+      dividerColor: colors.line,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.paper,
+        foregroundColor: colors.ink,
         elevation: 0,
         centerTitle: true,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: backgroundColor,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
+        systemOverlayStyle: systemBars(brightness),
         titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: textPrimary,
-        ),
-        iconTheme: IconThemeData(color: textPrimary),
+            fontSize: 18, fontWeight: FontWeight.w600, color: colors.ink),
       ),
       cardTheme: CardThemeData(
-        color: cardColor,
+        color: colors.surface,
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.1),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLarge),
-        ),
+            borderRadius: BorderRadius.circular(radiusLarge)),
       ),
-      iconTheme: const IconThemeData(color: primaryColor),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+      dialogTheme: DialogThemeData(backgroundColor: colors.surface),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: colors.surface),
+      popupMenuTheme: PopupMenuThemeData(color: colors.surface),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colors.red,
+        foregroundColor: colors.onRed,
         elevation: 4,
       ),
-      chipTheme: ChipThemeData(
-        backgroundColor: Colors.grey.withValues(alpha: 0.1),
-        selectedColor: primaryColor.withValues(alpha: 0.1),
-        labelStyle: const TextStyle(color: textPrimary),
-        secondaryLabelStyle: const TextStyle(color: primaryColor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSmall)),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: colors.inset,
+        selectedColor: colors.redSoft,
+        labelStyle: TextStyle(color: colors.ink),
+        secondaryLabelStyle: TextStyle(color: colors.red),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusSmall)),
         side: BorderSide.none,
       ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: textPrimary),
-        displayMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: textPrimary),
-        headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: textPrimary),
-        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: textPrimary),
-        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: textPrimary),
-        bodyLarge: TextStyle(fontSize: 16, color: textPrimary),
-        bodyMedium: TextStyle(fontSize: 14, color: textSecondary),
-        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textPrimary),
-      ),
+      textTheme: base.textTheme.merge(TextTheme(
+        displayLarge: TextStyle(
+            fontSize: 32, fontWeight: FontWeight.bold, color: colors.ink),
+        displayMedium: TextStyle(
+            fontSize: 28, fontWeight: FontWeight.bold, color: colors.ink),
+        headlineMedium: TextStyle(
+            fontSize: 24, fontWeight: FontWeight.w600, color: colors.ink),
+        titleLarge: TextStyle(
+            fontSize: 20, fontWeight: FontWeight.w600, color: colors.ink),
+        titleMedium: TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w500, color: colors.ink),
+        bodyLarge: TextStyle(fontSize: 16, color: colors.ink),
+        bodyMedium: TextStyle(fontSize: 14, color: colors.muted),
+        labelLarge: TextStyle(
+            fontSize: 14, fontWeight: FontWeight.w600, color: colors.ink),
+      )),
     );
   }
 }

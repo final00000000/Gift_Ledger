@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/guest.dart';
 import '../../theme/app_theme.dart';
 import '../ledger/ledger_primitives.dart';
-import '../ledger/ledger_design.dart';
 import '../privacy_aware_text.dart';
 
 /// 姓名和别名只用于搜索，身份始终由联系人 ID 决定。
@@ -49,10 +48,10 @@ class ContactIdentityTile extends StatelessWidget {
                 width: 34,
                 height: 34,
                 margin: const EdgeInsets.only(top: 2),
-                decoration: const BoxDecoration(
-                    color: LedgerColors.inset, shape: BoxShape.circle),
-                child: const Icon(Icons.person_outline_rounded,
-                    color: LedgerColors.muted, size: 19),
+                decoration: BoxDecoration(
+                    color: context.ledgerColors.inset, shape: BoxShape.circle),
+                child: Icon(Icons.person_outline_rounded,
+                    color: context.ledgerColors.muted, size: 19),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -63,11 +62,11 @@ class ContactIdentityTile extends StatelessWidget {
                       mask: '联系人',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 16,
                           height: 1.3,
                           fontWeight: FontWeight.w600,
-                          color: LedgerColors.ink)),
+                          color: context.ledgerColors.ink)),
                   const SizedBox(height: 5),
                   PrivacyAwareText(
                       duplicateName
@@ -76,10 +75,10 @@ class ContactIdentityTile extends StatelessWidget {
                       mask: '身份信息已隐藏',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           height: 1.4,
-                          color: LedgerColors.muted,
+                          color: context.ledgerColors.muted,
                           fontFeatures: ledgerTabularFigures)),
                   if (contact.aliases.isNotEmpty) ...[
                     const SizedBox(height: 5),
@@ -87,10 +86,10 @@ class ContactIdentityTile extends StatelessWidget {
                         mask: '别名已隐藏',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
-                            color: LedgerColors.muted)),
+                            color: context.ledgerColors.muted)),
                   ],
                   if (contact.note?.trim().isNotEmpty == true) ...[
                     const SizedBox(height: 5),
@@ -98,18 +97,18 @@ class ContactIdentityTile extends StatelessWidget {
                         mask: '备注已隐藏',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13,
                             height: 1.4,
-                            color: LedgerColors.muted)),
+                            color: context.ledgerColors.muted)),
                   ],
                 ],
               )),
               const SizedBox(width: 6),
-              const Padding(
-                  padding: EdgeInsets.only(top: 8),
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Icon(Icons.chevron_right_rounded,
-                      color: LedgerColors.muted, size: 20)),
+                      color: context.ledgerColors.muted, size: 20)),
             ]),
           ),
         ),
@@ -124,9 +123,9 @@ class ContactSection extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: LedgerColors.surface,
+          color: context.ledgerColors.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ledgerBorderColor),
+          border: Border.all(color: context.ledgerColors.line),
         ),
         child: child,
       );
@@ -147,24 +146,23 @@ class ContactEmptyState extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: context.ledgerColors.red.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.people_outline_rounded,
-                size: 28, color: AppTheme.primaryColor),
+            child: Icon(Icons.people_outline_rounded,
+                size: 28, color: context.ledgerColors.red),
           ),
           const SizedBox(height: 16),
           Text(title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary)),
+                  color: context.ledgerColors.ink)),
           const SizedBox(height: 8),
           Text(description,
               textAlign: TextAlign.center,
-              style:
-                  const TextStyle(color: AppTheme.textSecondary, height: 1.5)),
+              style: TextStyle(color: context.ledgerColors.muted, height: 1.5)),
           if (action != null) ...[const SizedBox(height: 20), action!],
         ]),
       );

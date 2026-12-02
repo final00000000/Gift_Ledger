@@ -33,7 +33,7 @@ class RecordSummaryCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -82,10 +82,10 @@ class RecordSummaryCard extends StatelessWidget {
                       PrivacyAwareText(
                         guest?.name ?? '未知联系人',
                         mask: '联系人',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                           letterSpacing: -0.5,
                         ),
                         maxLines: 1,
@@ -110,7 +110,7 @@ class RecordSummaryCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: itemColor.withValues(alpha: 0.8),
+                                color: itemColor,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -124,8 +124,7 @@ class RecordSummaryCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppTheme.textSecondary
-                                    .withValues(alpha: 0.5),
+                                color: context.ledgerColors.muted,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

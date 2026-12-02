@@ -111,7 +111,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryColor : AppTheme.backgroundColor,
+                    color: isSelected ? context.ledgerColors.red : context.ledgerColors.inset,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
@@ -119,7 +119,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       '$year',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : AppTheme.textPrimary,
+                        color: isSelected ? context.ledgerColors.onRed : context.ledgerColors.ink,
                       ),
                     ),
                   ),
@@ -163,7 +163,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryColor : AppTheme.backgroundColor,
+                    color: isSelected ? context.ledgerColors.red : context.ledgerColors.inset,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
@@ -172,7 +172,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
-                        color: isSelected ? Colors.white : AppTheme.textPrimary,
+                        color: isSelected ? context.ledgerColors.onRed : context.ledgerColors.ink,
                       ),
                     ),
                   ),
@@ -206,7 +206,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 IconButton(
                   onPressed: _previousMonth,
                   icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                  color: AppTheme.primaryColor,
+                  color: context.ledgerColors.red,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
@@ -220,15 +220,15 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.backgroundColor,
+                            color: context.ledgerColors.inset,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${_displayMonth.year}年',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                              color: context.ledgerColors.ink,
                             ),
                           ),
                         ),
@@ -239,15 +239,15 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.backgroundColor,
+                            color: context.ledgerColors.inset,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${_displayMonth.month}月',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                              color: context.ledgerColors.ink,
                             ),
                           ),
                         ),
@@ -258,7 +258,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 IconButton(
                   onPressed: _nextMonth,
                   icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                  color: AppTheme.primaryColor,
+                  color: context.ledgerColors.red,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
@@ -277,7 +277,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                        color: context.ledgerColors.muted,
                       ),
                     ),
                   ),
@@ -321,9 +321,9 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppTheme.primaryColor
+                          ? context.ledgerColors.red
                           : isToday
-                              ? AppTheme.primaryColor.withValues(alpha: 0.1)
+                              ? context.ledgerColors.red.withValues(alpha: 0.1)
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -336,10 +336,10 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: isSelected
-                                ? Colors.white
+                                ? context.ledgerColors.onRed
                                 : isToday
-                                    ? AppTheme.primaryColor
-                                    : AppTheme.textPrimary,
+                                    ? context.ledgerColors.red
+                                    : context.ledgerColors.ink,
                           ),
                         ),
                         if (lunarDay.isNotEmpty)
@@ -349,8 +349,8 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                               color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.8)
-                                  : AppTheme.textSecondary.withValues(alpha: 0.5),
+                                  ? context.ledgerColors.onRed
+                                  : context.ledgerColors.muted,
                             ),
                           ),
                       ],
@@ -368,7 +368,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.backgroundColor,
+                color: context.ledgerColors.inset,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -378,14 +378,14 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     children: [
                       Icon(Icons.calendar_today_rounded, 
                         size: 16, 
-                        color: AppTheme.primaryColor),
+                        color: context.ledgerColors.red),
                       const SizedBox(width: 8),
                       Text(
                         '${_selectedDate.year}年${_selectedDate.month}月${_selectedDate.day}日',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                         ),
                       ),
                     ],
@@ -396,7 +396,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                      color: context.ledgerColors.muted,
                     ),
                   ),
                 ],
@@ -413,16 +413,16 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     onPressed: () => Navigator.pop(context),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: Colors.grey[100],
+                      backgroundColor: context.ledgerColors.inset,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '取消',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: Colors.black54,
+                        color: context.ledgerColors.muted,
                       ),
                     ),
                   ),
@@ -434,17 +434,17 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     onPressed: () => Navigator.pop(context, _selectedDate),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: AppTheme.primaryColor,
+                      backgroundColor: context.ledgerColors.red,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '确定',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                        color: context.ledgerColors.onRed,
                         fontSize: 15,
                       ),
                     ),

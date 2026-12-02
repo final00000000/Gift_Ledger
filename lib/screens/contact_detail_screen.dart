@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../theme/app_theme.dart';
+
 import '../models/gift.dart';
 import '../models/guest.dart';
 import '../services/ledger/ledger_service.dart';
@@ -123,10 +125,10 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: LedgerColors.paper,
+        backgroundColor: context.ledgerColors.paper,
         appBar: AppBar(
           title: const Text('往来档案'),
-          backgroundColor: LedgerColors.paper,
+          backgroundColor: context.ledgerColors.paper,
           actions: [
             PopupMenuButton<String>(
               tooltip: '整理联系人',
@@ -192,9 +194,9 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                         child: LedgerSectionHeading(
                           title: '每一次往来',
                           trailing: Text('${_gifts.length} 笔',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
-                                  color: LedgerColors.muted,
+                                  color: context.ledgerColors.muted,
                                   fontFeatures: ledgerTabularFigures)),
                         ),
                       ),

@@ -19,7 +19,7 @@ Future<Guest?> showContactEditor(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -115,16 +115,16 @@ class _ContactEditorState extends State<ContactEditor> {
                   child: Row(children: [
                     Expanded(
                         child: Text(widget.contact == null ? '添一位联系人' : '整理联系人',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
-                                color: LedgerColors.ink))),
+                                color: context.ledgerColors.ink))),
                     IconButton(
                         tooltip: '关闭',
                         onPressed:
                             _saving ? null : () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.close_rounded,
-                            color: LedgerColors.muted)),
+                        icon: Icon(Icons.close_rounded,
+                            color: context.ledgerColors.muted)),
                   ]),
                 ),
                 Expanded(
@@ -135,17 +135,18 @@ class _ContactEditorState extends State<ContactEditor> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text('基本资料',
+                          Text('基本资料',
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: LedgerColors.muted)),
+                                  color: context.ledgerColors.muted)),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _name,
                             maxLength: 60,
                             textInputAction: TextInputAction.next,
-                            decoration: ledgerInputDecoration(labelText: '姓名'),
+                            decoration:
+                                ledgerInputDecoration(context, labelText: '姓名'),
                             validator: (value) =>
                                 value == null || value.trim().isEmpty
                                     ? '请填写姓名'
@@ -156,7 +157,7 @@ class _ContactEditorState extends State<ContactEditor> {
                             controller: _aliases,
                             maxLength: 240,
                             textInputAction: TextInputAction.next,
-                            decoration: ledgerInputDecoration(
+                            decoration: ledgerInputDecoration(context,
                                 labelText: '别名 / 称呼',
                                 hintText: '如：大舅、老张，用顿号分隔'),
                           ),
@@ -164,7 +165,8 @@ class _ContactEditorState extends State<ContactEditor> {
                           DropdownButtonFormField<String>(
                             initialValue: _relationship,
                             isExpanded: true,
-                            decoration: ledgerInputDecoration(labelText: '关系'),
+                            decoration:
+                                ledgerInputDecoration(context, labelText: '关系'),
                             items: relationships
                                 .map((value) => DropdownMenuItem(
                                     value: value,
@@ -176,28 +178,28 @@ class _ContactEditorState extends State<ContactEditor> {
                                     setState(() => _relationship = value!),
                           ),
                           const SizedBox(height: 12),
-                          const Text('同名的人会保留独立身份，备注可帮助区分。',
+                          Text('同名的人会保留独立身份，备注可帮助区分。',
                               style: TextStyle(
                                   fontSize: 13,
                                   height: 1.5,
-                                  color: LedgerColors.muted)),
-                          const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 22),
-                              child:
-                                  Divider(height: 1, color: LedgerColors.line)),
-                          const Text('补充资料 · 选填',
+                                  color: context.ledgerColors.muted)),
+                          Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 22),
+                              child: Divider(
+                                  height: 1, color: context.ledgerColors.line)),
+                          Text('补充资料 · 选填',
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: LedgerColors.muted)),
+                                  color: context.ledgerColors.muted)),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _phone,
                             maxLength: 40,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.next,
-                            decoration:
-                                ledgerInputDecoration(labelText: '联系方式（选填）'),
+                            decoration: ledgerInputDecoration(context,
+                                labelText: '联系方式（选填）'),
                           ),
                           const SizedBox(height: 8),
                           TextFormField(
@@ -205,7 +207,7 @@ class _ContactEditorState extends State<ContactEditor> {
                             minLines: 2,
                             maxLines: 4,
                             maxLength: 300,
-                            decoration: ledgerInputDecoration(
+                            decoration: ledgerInputDecoration(context,
                                 labelText: '区别说明 / 备注', hintText: '如：项目组、住在老家'),
                           ),
                           if (_error != null)

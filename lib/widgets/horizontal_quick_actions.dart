@@ -92,13 +92,13 @@ class _CapsuleActionButton extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: item.color,
+                    color: item.color.withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '${item.badge}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: item.color,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                     ),

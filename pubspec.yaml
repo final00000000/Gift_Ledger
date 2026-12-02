@@ -52,8 +52,8 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/icon/app_icon.jpg"
-    background_color: "#C62828"
-    theme_color: "#C62828"
+    background_color: "#1B1919"
+    theme_color: "#1B1919"
   windows:
     generate: true
     image_path: "assets/icon/app_icon.jpg"
@@ -72,22 +72,25 @@ flutter:
 # ============================================
 flutter_native_splash:
   # 通用配置（Android 11 及以下、iOS）
-  color: "#FFFFFF"  # 纯白色背景，与图标一致
+  color: "#FAF8F5"
+  color_dark: "#1B1919"
   image: assets/splash/logo.png  # PNG 图标
 
   # Android 12+ 特殊配置（必须单独设置）
   android_12:
     image: assets/splash/logo.png
-    icon_background_color: "#FFFFFF"  # 纯白色背景
-    color: "#FFFFFF"  # 背景色
+    icon_background_color: "#FAF8F5"
+    icon_background_color_dark: "#1B1919"
+    color: "#FAF8F5"
+    color_dark: "#1B1919"
 
   # 平台开关
   android: true
   ios: true
   web: false
 
-  # 全屏模式
-  fullscreen: true
+  # 保留系统栏，Flutter 首帧后根据应用主题设置图标亮度
+  fullscreen: false
 
   # 图标居中
   android_gravity: center

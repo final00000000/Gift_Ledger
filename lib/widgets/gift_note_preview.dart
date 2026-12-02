@@ -40,19 +40,19 @@ class GiftNotePreview extends StatelessWidget {
         if (!isUnlocked) {
           return const SizedBox.shrink();
         }
-        return _buildPreview(normalizedNote);
+        return _buildPreview(context, normalizedNote);
       },
     );
   }
 
-  Widget _buildPreview(String normalizedNote) {
+  Widget _buildPreview(BuildContext context, String normalizedNote) {
     final preview = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
           Icons.notes_rounded,
           size: iconSize,
-          color: AppTheme.textSecondary.withValues(alpha: 0.55),
+          color: context.ledgerColors.muted,
         ),
         const SizedBox(width: 4),
         Expanded(
@@ -62,7 +62,7 @@ class GiftNotePreview extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: fontSize,
-              color: AppTheme.textSecondary.withValues(alpha: 0.72),
+              color: context.ledgerColors.muted,
               height: 1.25,
             ),
           ),

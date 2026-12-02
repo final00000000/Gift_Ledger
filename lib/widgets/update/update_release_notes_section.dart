@@ -38,29 +38,31 @@ class _UpdateReleaseNotesSectionState extends State<UpdateReleaseNotesSection> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: context.ledgerColors.line),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '更新说明',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textPrimary,
+              color: context.ledgerColors.ink,
             ),
           ),
           const SizedBox(height: 10),
           Text(
             normalizedNotes,
             maxLines: _expanded || !_canExpand ? null : 3,
-            overflow: _expanded || !_canExpand ? TextOverflow.visible : TextOverflow.ellipsis,
-            style: const TextStyle(
+            overflow: _expanded || !_canExpand
+                ? TextOverflow.visible
+                : TextOverflow.ellipsis,
+            style: TextStyle(
               fontSize: 13,
               height: 1.6,
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
             ),
           ),
           if (_canExpand) ...[

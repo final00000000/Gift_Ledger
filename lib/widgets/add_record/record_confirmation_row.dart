@@ -18,8 +18,8 @@ class RecordConfirmationRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppTheme.textSecondary,
+          style: TextStyle(
+            color: context.ledgerColors.muted,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -31,7 +31,9 @@ class RecordConfirmationRow extends StatelessWidget {
             maxLines: isHighlight ? 1 : 3,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: isHighlight ? AppTheme.primaryColor : AppTheme.textPrimary,
+              color: isHighlight
+                  ? context.ledgerColors.red
+                  : context.ledgerColors.ink,
               fontWeight: isHighlight ? FontWeight.w900 : FontWeight.w700,
               fontSize: isHighlight ? 24 : 16,
             ),

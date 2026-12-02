@@ -102,10 +102,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final duplicateCount =
         _nameCounts.values.where((count) => count > 1).length;
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       appBar: AppBar(
           title: const Text('联系人'),
-          backgroundColor: AppTheme.backgroundColor,
+          backgroundColor: context.ledgerColors.paper,
           actions: [
             TextButton.icon(
                 onPressed: _create,
@@ -131,27 +131,27 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                   controller: _search,
                                   hasQuery: _search.text.isNotEmpty)),
                           const SizedBox(height: 10),
-                          const Text('姓名、别名或熟悉的称呼，都能找到。',
+                          Text('姓名、别名或熟悉的称呼，都能找到。',
                               style: TextStyle(
                                   fontSize: 13,
-                                  color: LedgerColors.muted,
+                                  color: context.ledgerColors.muted,
                                   height: 1.5)),
                           const SizedBox(height: 26),
                           LedgerSectionHeading(
                             title: _search.text.isEmpty ? '亲友名册' : '查找结果',
                             trailing: Text(
                                 '${_search.text.isEmpty ? _count : _visible.length} 位',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 14,
-                                    color: LedgerColors.muted,
+                                    color: context.ledgerColors.muted,
                                     fontFeatures: ledgerTabularFigures)),
                           ),
                           if (duplicateCount > 0) ...[
                             const SizedBox(height: 8),
                             Text('$duplicateCount 组同名联系人 · 请留意身份编号',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 12,
-                                    color: LedgerColors.muted,
+                                    color: context.ledgerColors.muted,
                                     height: 1.5)),
                           ],
                         ],
@@ -205,20 +205,20 @@ class _ContactsScreenState extends State<ContactsScreen> {
                               return Container(
                                 clipBehavior: Clip.antiAlias,
                                 decoration: BoxDecoration(
-                                  color: LedgerColors.surface,
+                                  color: context.ledgerColors.surface,
                                   borderRadius: radius,
                                   border: Border(
-                                    left: const BorderSide(
-                                        color: ledgerBorderColor),
-                                    right: const BorderSide(
-                                        color: ledgerBorderColor),
+                                    left: BorderSide(
+                                        color: context.ledgerColors.line),
+                                    right: BorderSide(
+                                        color: context.ledgerColors.line),
                                     top: isFirst
-                                        ? const BorderSide(
-                                            color: ledgerBorderColor)
+                                        ? BorderSide(
+                                            color: context.ledgerColors.line)
                                         : BorderSide.none,
                                     bottom: isLast
-                                        ? const BorderSide(
-                                            color: ledgerBorderColor)
+                                        ? BorderSide(
+                                            color: context.ledgerColors.line)
                                         : BorderSide.none,
                                   ),
                                 ),
@@ -229,11 +229,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           (_nameCounts[guest.name] ?? 0) > 1,
                                       onTap: () => _open(guest)),
                                   if (!isLast)
-                                    const Divider(
+                                    Divider(
                                       height: 1,
                                       indent: 64,
                                       endIndent: 16,
-                                      color: AppTheme.cloudGray,
+                                      color: context.ledgerColors.line,
                                     ),
                                 ]),
                               );

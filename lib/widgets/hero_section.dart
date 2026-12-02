@@ -35,10 +35,10 @@ class HeroSection extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
         border: Border.all(
-          color: AppTheme.goldGlassBorder.withValues(alpha: 0.25),
+          color: context.ledgerColors.gold.withValues(alpha: 0.25),
           width: 1,
         ),
         boxShadow: [
@@ -54,42 +54,42 @@ class HeroSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 标题行
-          _buildTitleRow(),
+          _buildTitleRow(context),
           const SizedBox(height: 18),
           // 收支数据
-          _buildStatsRow(),
+          _buildStatsRow(context),
           const SizedBox(height: 14),
           // 净收支
-          _buildBalanceRow(),
+          _buildBalanceRow(context),
         ],
       ),
     );
   }
 
   /// 标题行
-  Widget _buildTitleRow() {
+  Widget _buildTitleRow(BuildContext context) {
     return Row(
       children: [
         // 简洁标签
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withValues(alpha: 0.08),
+            color: context.ledgerColors.red.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.account_balance_wallet_rounded,
-                color: AppTheme.primaryColor,
+                color: context.ledgerColors.red,
                 size: 16,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
                 '收支总览',
                 style: TextStyle(
-                  color: AppTheme.primaryColor,
+                  color: context.ledgerColors.red,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -100,36 +100,38 @@ class HeroSection extends StatelessWidget {
         const Spacer(),
         // 迷你趋势图
         if (recentTrend != null && recentTrend!.length >= 2)
-          _buildMiniChart(),
+          _buildMiniChart(context),
       ],
     );
   }
 
   /// 收支数据行
-  Widget _buildStatsRow() {
+  Widget _buildStatsRow(BuildContext context) {
     return Row(
       children: [
         Expanded(
           child: _buildStatCard(
+            context,
             title: '收礼总额',
             amount: totalReceived,
             trend: receivedTrend,
             icon: Icons.arrow_downward_rounded,
             onTap: onReceivedTap,
-            accentColor: AppTheme.primaryColor,
-            textColor: AppTheme.primaryColor,
+            accentColor: context.ledgerColors.red,
+            textColor: context.ledgerColors.red,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _buildStatCard(
+            context,
             title: '送礼总额',
             amount: totalSent,
             trend: sentTrend,
             icon: Icons.arrow_upward_rounded,
             onTap: onSentTap,
-            accentColor: AppTheme.accentColor,
-            textColor: AppTheme.accentTextColor,
+            accentColor: context.ledgerColors.gold,
+            textColor: context.ledgerColors.gold,
           ),
         ),
       ],
@@ -137,7 +139,7 @@ class HeroSection extends StatelessWidget {
   }
 
   /// 统计卡片
-  Widget _buildStatCard({
+  Widget _buildStatCard(BuildContext context, {
     required String title,
     required double amount,
     double? trend,
@@ -188,8 +190,8 @@ class HeroSection extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
+                      style: TextStyle(
+                        color: context.ledgerColors.muted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -199,7 +201,7 @@ class HeroSection extends StatelessWidget {
                     const SizedBox(width: 4),
                     Icon(
                       Icons.chevron_right_rounded,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.55),
+                      color: context.ledgerColors.muted,
                       size: 16,
                     ),
                   ],
@@ -266,7 +268,7 @@ class HeroSection extends StatelessWidget {
   }
 
   /// 迷你趋势图
-  Widget _buildMiniChart() {
+  Widget _buildMiniChart(BuildContext context) {
     if (recentTrend == null || recentTrend!.length < 2) {
       return const SizedBox.shrink();
     }
@@ -284,7 +286,7 @@ class HeroSection extends StatelessWidget {
       height: 30,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withValues(alpha: 0.05),
+        color: context.ledgerColors.red.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(8),
       ),
       child: CustomPaint(
@@ -292,26 +294,26 @@ class HeroSection extends StatelessWidget {
           data: recentTrend!,
           minValue: minValue,
           range: range,
-          lineColor: AppTheme.primaryColor,
+          lineColor: context.ledgerColors.red,
         ),
       ),
     );
   }
 
   /// 净收支行
-  Widget _buildBalanceRow() {
+  Widget _buildBalanceRow(BuildContext context) {
     final balance = totalReceived - totalSent;
     final isPositive = balance >= 0;
     final balanceColor =
-        isPositive ? AppTheme.primaryColor : AppTheme.accentTextColor;
+        isPositive ? context.ledgerColors.red : context.ledgerColors.gold;
     final dotColor = !isUnlocked
-        ? AppTheme.textSecondary.withValues(alpha: 0.5)
+        ? context.ledgerColors.muted
         : balanceColor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppTheme.parchment.withValues(alpha: 0.55),
+        color: context.ledgerColors.inset.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
       ),
       child: Row(
@@ -328,10 +330,10 @@ class HeroSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 '净收支',
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: context.ledgerColors.muted,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
@@ -350,7 +352,7 @@ class HeroSection extends StatelessWidget {
                 textAlign: TextAlign.end,
                 scaleDown: true,
                 style: TextStyle(
-                  color: isUnlocked ? balanceColor : AppTheme.textPrimary,
+                  color: isUnlocked ? balanceColor : context.ledgerColors.ink,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,

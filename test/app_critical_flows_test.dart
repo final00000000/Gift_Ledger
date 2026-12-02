@@ -12,6 +12,8 @@ import 'package:gift_ledger/screens/record_list_screen.dart';
 import 'package:gift_ledger/screens/settings_screen.dart';
 import 'package:gift_ledger/screens/statistics_screen.dart';
 import 'package:gift_ledger/services/config_service.dart';
+import 'package:gift_ledger/services/theme_preference.dart';
+import 'package:gift_ledger/theme/app_theme.dart';
 import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/services/update/app_build_info_service.dart';
 import 'package:gift_ledger/services/update/update_controller.dart';
@@ -256,9 +258,15 @@ Widget _buildMainNavigationTestApp({
     note: '首页最近记录',
   );
 
-  return ChangeNotifierProvider<UpdateController>.value(
-    value: updateController,
-    child: MaterialApp(
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => ThemePreference(ConfigService())),
+      ChangeNotifierProvider<UpdateController>.value(value: updateController),
+    ],
+    builder: (context, _) => MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: context.watch<ThemePreference>().mode,
       home: MainNavigation(
         screens: [
           DashboardScreen(

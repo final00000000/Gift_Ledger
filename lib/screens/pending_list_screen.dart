@@ -166,9 +166,9 @@ class _PendingListScreenState extends State<PendingListScreen>
 
   Color _getStatusColor(DateTime date) {
     final days = _reminderService.getDaysPassed(date);
-    if (days < 90) return Colors.green;
-    if (days < 180) return Colors.orange;
-    return Colors.red;
+    if (days < 90) return context.ledgerColors.green;
+    if (days < 180) return context.ledgerColors.orange;
+    return context.ledgerColors.red;
   }
 
   void _sortLists() {
@@ -190,9 +190,9 @@ class _PendingListScreenState extends State<PendingListScreen>
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -202,7 +202,7 @@ class _PendingListScreenState extends State<PendingListScreen>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: context.ledgerColors.muted.withValues(alpha: .48),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -217,7 +217,7 @@ class _PendingListScreenState extends State<PendingListScreen>
             ListTile(
               leading: Icon(
                   _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: AppTheme.primaryColor),
+                  color: context.ledgerColors.red),
               title: Text(_sortAscending ? '升序（小→大）' : '降序（大→小）'),
               onTap: () {
                 Navigator.pop(context);
@@ -236,14 +236,18 @@ class _PendingListScreenState extends State<PendingListScreen>
     final isSelected = _sortBy == value;
     return ListTile(
       leading: Icon(icon,
-          color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary),
+          color: isSelected
+              ? context.ledgerColors.red
+              : context.ledgerColors.muted),
       title: Text(label,
           style: TextStyle(
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.textPrimary,
+            color: isSelected
+                ? context.ledgerColors.red
+                : context.ledgerColors.ink,
           )),
       trailing: isSelected
-          ? const Icon(Icons.check, color: AppTheme.primaryColor)
+          ? Icon(Icons.check, color: context.ledgerColors.red)
           : null,
       onTap: () {
         Navigator.pop(context);
@@ -372,16 +376,16 @@ class _PendingListScreenState extends State<PendingListScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // 模板选择
-                  const Text('选择模板：',
+                  Text('选择模板：',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: context.ledgerColors.muted,
                       )),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor,
+                      color: context.ledgerColors.paper,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: DropdownButton<int>(
@@ -407,19 +411,20 @@ class _PendingListScreenState extends State<PendingListScreen>
                   const SizedBox(height: 16),
 
                   // 话术预览
-                  const Text('预览：',
+                  Text('预览：',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: context.ledgerColors.muted,
                       )),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor,
+                      color: context.ledgerColors.paper,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.2)),
+                          color:
+                              context.ledgerColors.red.withValues(alpha: 0.2)),
                     ),
                     child: PrivacyAwareText(
                       previewText,
@@ -499,8 +504,8 @@ class _PendingListScreenState extends State<PendingListScreen>
           onTap: () => Future.microtask(() => _markAsReturned(gift)),
           child: Row(
             children: [
-              const Icon(Icons.check_circle_outline,
-                  color: Colors.green, size: 20),
+              Icon(Icons.check_circle_outline,
+                  color: context.ledgerColors.green, size: 20),
               const SizedBox(width: 8),
               Text(isReceived ? '还账' : '收账'),
             ],
@@ -509,21 +514,23 @@ class _PendingListScreenState extends State<PendingListScreen>
         if (!isReceived)
           PopupMenuItem(
             onTap: () => Future.microtask(() => _showReminderDialog(gift)),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.message_outlined, color: Colors.blue, size: 20),
-                SizedBox(width: 8),
-                Text('提醒一下'),
+                Icon(Icons.message_outlined,
+                    color: context.ledgerColors.blue, size: 20),
+                const SizedBox(width: 8),
+                const Text('提醒一下'),
               ],
             ),
           ),
         PopupMenuItem(
           onTap: () => Future.microtask(() => _openEditRecord(gift)),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.edit_outlined, color: Colors.grey, size: 20),
-              SizedBox(width: 8),
-              Text('编辑'),
+              Icon(Icons.edit_outlined,
+                  color: context.ledgerColors.muted, size: 20),
+              const SizedBox(width: 8),
+              const Text('编辑'),
             ],
           ),
         ),
@@ -572,7 +579,7 @@ class _PendingListScreenState extends State<PendingListScreen>
               actions: [
                 UnifiedSlidableAction(
                   label: isReceived ? '还账' : '收账',
-                  color: Colors.green,
+                  color: context.ledgerColors.green,
                   onTap: () => _markAsReturned(gift),
                   icon: Icons.check_circle_outline,
                   showIcon: false,
@@ -583,8 +590,10 @@ class _PendingListScreenState extends State<PendingListScreen>
                       ? '编辑'
                       : (gift.remindedCount > 2 ? '已提醒' : '提醒'),
                   color: isReceived
-                      ? const Color(0xFF2C2C2E)
-                      : (gift.remindedCount > 2 ? Colors.grey : Colors.blue),
+                      ? context.ledgerColors.ink
+                      : (gift.remindedCount > 2
+                          ? context.ledgerColors.muted
+                          : context.ledgerColors.blue),
                   onTap: () => isReceived
                       ? _openEditRecord(gift)
                       : _showReminderDialog(gift),
@@ -613,14 +622,14 @@ class _PendingListScreenState extends State<PendingListScreen>
           Icon(
             isUnreturned ? Icons.inbox_outlined : Icons.outbox_outlined,
             size: 64,
-            color: AppTheme.textSecondary.withValues(alpha: 0.3),
+            color: context.ledgerColors.muted.withValues(alpha: 0.3),
           ),
           const SizedBox(height: 16),
           Text(
             isUnreturned ? '暂无待还人情' : '暂无待收人情',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              color: AppTheme.textSecondary,
+              color: context.ledgerColors.muted,
             ),
           ),
         ],
@@ -653,8 +662,8 @@ class _PendingListScreenState extends State<PendingListScreen>
             Tab(text: '待收 (${_pendingReceipts.length})'),
           ],
           labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-          indicatorColor: AppTheme.primaryColor,
-          labelColor: AppTheme.primaryColor,
+          indicatorColor: context.ledgerColors.red,
+          labelColor: context.ledgerColors.red,
         ),
       ),
       body: _isLoading

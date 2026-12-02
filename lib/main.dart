@@ -16,6 +16,7 @@ import 'services/db_init_native.dart'
 import 'services/notification_service.dart';
 import 'services/security_service.dart';
 import 'services/storage_service.dart';
+import 'services/theme_preference.dart';
 import 'services/update/app_build_info_service.dart';
 import 'services/update/update_controller.dart';
 import 'services/update/update_prompt_policy.dart';
@@ -33,15 +34,6 @@ void main() async {
 
   // 预加载配置服务（一次性加载所有 SharedPreferences 到内存）
   await ConfigService().init();
-
-  // 设置系统UI样式 - 沉浸式状态栏，与应用背景色一致
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Color(0xFFFAF8F5),
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFFFAF8F5),
-    systemNavigationBarIconBrightness: Brightness.dark,
-  ));
 
   // 3. 🔑 优先启动 UI - 确保 Flutter 首帧尽快渲染
   runApp(const GiftMoneyTrackerApp());
@@ -79,6 +71,7 @@ class GiftMoneyTrackerApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         // 使用 ChangeNotifierProvider 延迟创建，避免启动时立即实例化
+        ChangeNotifierProvider(create: (_) => ThemePreference(ConfigService())),
         ChangeNotifierProvider(create: (_) => StorageService()),
         ChangeNotifierProvider(create: (_) => SecurityService()),
         ChangeNotifierProvider(
@@ -88,10 +81,17 @@ class GiftMoneyTrackerApp extends StatelessWidget {
           ),
         ),
       ],
-      child: MaterialApp(
+      builder: (context, _) => MaterialApp(
         title: '随礼记',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: context.watch<ThemePreference>().mode,
+        themeAnimationDuration: Duration.zero,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.systemBars(Theme.of(context).brightness),
+          child: child!,
+        ),
         scrollBehavior: const MaterialScrollBehavior().copyWith(
           overscroll: false,
         ),
@@ -272,9 +272,9 @@ class _MainNavigationState extends State<MainNavigation>
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: context.ledgerColors.surface.withValues(alpha: 0.96),
         borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: Colors.white, width: 0.5),
+        border: Border.all(color: context.ledgerColors.line, width: 0.5),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -312,7 +312,7 @@ class _MainNavigationState extends State<MainNavigation>
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isActive ? AppTheme.textPrimary : Colors.transparent,
+          color: isActive ? context.ledgerColors.redSoft : Colors.transparent,
           borderRadius: BorderRadius.circular(28),
         ),
         child: Stack(
@@ -320,7 +320,9 @@ class _MainNavigationState extends State<MainNavigation>
           children: [
             Icon(
               item.icon,
-              color: isActive ? Colors.white : AppTheme.textSecondary,
+              color: isActive
+                  ? context.ledgerColors.red
+                  : context.ledgerColors.muted,
               size: 24,
             ),
             if (shouldShowBadge)
@@ -332,12 +334,12 @@ class _MainNavigationState extends State<MainNavigation>
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: Colors.redAccent,
+                    color: context.ledgerColors.red,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isActive
-                          ? AppTheme.textPrimary
-                          : Colors.white.withValues(alpha: 0.96),
+                          ? context.ledgerColors.redSoft
+                          : context.ledgerColors.surface,
                       width: 1.8,
                     ),
                   ),
@@ -358,7 +360,7 @@ class _MainNavigationState extends State<MainNavigation>
 
     return Scaffold(
       // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       body: Stack(
         children: [
           // 使用 IndexedStack 替代手动管理的 Stack + AnimatedOpacity

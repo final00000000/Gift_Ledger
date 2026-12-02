@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../models/ledger/model_values.dart';
 import '../../services/security_service.dart';
-import '../../theme/app_theme.dart';
 import '../privacy/privacy_guard.dart';
 import 'record_confirmation_row.dart';
 
@@ -19,7 +18,6 @@ Future<bool?> showRecordSaveConfirmation(
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppTheme.backgroundColor,
     builder: (context) => PrivacyGuard(
       child: SafeArea(
         child: SingleChildScrollView(

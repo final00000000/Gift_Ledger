@@ -28,7 +28,7 @@ class BalanceBarChart extends StatelessWidget {
           vertical: AppTheme.spacingL,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.ledgerColors.surface,
           borderRadius: BorderRadius.circular(24),
           // 多层软阴影，营造高级悬浮感
           boxShadow: [
@@ -57,7 +57,7 @@ class BalanceBarChart extends StatelessWidget {
                       '收支对比',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w900,
-                            color: AppTheme.textPrimary,
+                            color: context.ledgerColors.ink,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -66,7 +66,7 @@ class BalanceBarChart extends StatelessWidget {
                       '最近数据概览',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color:
-                                AppTheme.textSecondary.withValues(alpha: 0.6),
+                                context.ledgerColors.muted,
                           ),
                     ),
                   ],
@@ -76,7 +76,7 @@ class BalanceBarChart extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.05),
+                      color: context.ledgerColors.red.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -84,12 +84,12 @@ class BalanceBarChart extends StatelessWidget {
                         Icon(Icons.account_balance_wallet_rounded,
                             size: 14,
                             color:
-                                AppTheme.primaryColor.withValues(alpha: 0.7)),
+                                context.ledgerColors.red.withValues(alpha: 0.7)),
                         const SizedBox(width: 6),
                         PrivacyAwareText(
                           '¥${formatMoney(total)}',
-                          style: const TextStyle(
-                            color: AppTheme.primaryColor,
+                          style: TextStyle(
+                            color: context.ledgerColors.red,
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
                           ),
@@ -111,7 +111,7 @@ class BalanceBarChart extends StatelessWidget {
                       4,
                       (index) => Container(
                         height: 1,
-                        color: Colors.grey.withValues(alpha: 0.05),
+                        color: context.ledgerColors.line,
                       ),
                     ),
                   ),
@@ -127,16 +127,16 @@ class BalanceBarChart extends StatelessWidget {
                         label: '收入',
                         amount: received,
                         ratio: received / safeMax,
-                        color: AppTheme.primaryColor,
-                        topColor: const Color(0xFF67E8F9), // 亮青色
+                        color: context.ledgerColors.red,
+                        topColor: context.ledgerColors.red.withValues(alpha: 0.65),
                       ),
                       _buildBar(
                         context,
                         label: '支出',
                         amount: sent,
                         ratio: sent / safeMax,
-                        color: AppTheme.accentColor,
-                        topColor: const Color(0xFFFDA4AF), // 亮粉色
+                        color: context.ledgerColors.gold,
+                        topColor: context.ledgerColors.gold.withValues(alpha: 0.65),
                       ),
                     ],
                   ),
@@ -214,8 +214,8 @@ class BalanceBarChart extends StatelessWidget {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Colors.white.withValues(alpha: 0.35),
-                            Colors.white.withValues(alpha: 0),
+                            color.withValues(alpha: 0.35),
+                            color.withValues(alpha: 0),
                           ],
                         ),
                         borderRadius: BorderRadius.circular(20),

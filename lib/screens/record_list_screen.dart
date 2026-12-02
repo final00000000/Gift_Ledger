@@ -186,14 +186,16 @@ class _RecordListScreenState extends State<RecordListScreen>
 
   /// 获取主题色，null 时使用默认主题
   Color _getAccentColor() {
-    if (widget.isReceived == null) return AppTheme.primaryColor;
-    return widget.isReceived! ? AppTheme.primaryColor : AppTheme.accentColor;
+    if (widget.isReceived == null) return context.ledgerColors.red;
+    return widget.isReceived!
+        ? context.ledgerColors.red
+        : context.ledgerColors.gold;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: context.ledgerColors.paper,
       body: CustomScrollView(
         slivers: [
           _buildSliverAppBar(),
@@ -233,14 +235,14 @@ class _RecordListScreenState extends State<RecordListScreen>
             Text(
               '总计 ',
               style: TextStyle(
-                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                color: context.ledgerColors.muted,
                 fontSize: 13,
               ),
             ),
             PrivacyAwareText(
               '¥${formatMoney(_filteredTotalAmount)}',
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: context.ledgerColors.ink,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
               ),
@@ -253,30 +255,36 @@ class _RecordListScreenState extends State<RecordListScreen>
 
   Widget _buildSliverAppBar() {
     // 根据 isReceived 状态决定标题和颜色
-    final String title;
-    final Color barColor;
-    if (widget.isReceived == null) {
-      title = '全部记录';
-      barColor = AppTheme.textPrimary;
-    } else if (widget.isReceived!) {
-      title = '收礼记录';
-      barColor = AppTheme.primaryColor;
-    } else {
-      title = '送礼记录';
-      barColor = AppTheme.accentColor;
-    }
+    final received = widget.isReceived;
+    final colors = context.ledgerColors;
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    final (title, accent) = switch (received) {
+      true => ('收礼记录', colors.red),
+      false => ('送礼记录', colors.gold),
+      null => ('全部记录', colors.ink),
+    };
+    final barColor = dark
+        ? Color.alphaBlend(accent.withValues(alpha: .08), colors.surface)
+        : accent;
+    final foreground = dark ? colors.ink : Colors.white;
 
     return SliverAppBar(
       expandedHeight: 120.0,
       floating: false,
       pinned: true,
       backgroundColor: barColor,
+      foregroundColor: foreground,
+      systemOverlayStyle: AppTheme.systemBars(brightness).copyWith(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
       elevation: 0,
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: foreground,
             fontWeight: FontWeight.w900,
             fontSize: 24,
           ),
@@ -285,7 +293,7 @@ class _RecordListScreenState extends State<RecordListScreen>
         titlePadding: const EdgeInsets.only(left: 60, bottom: 16),
       ),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: const Icon(Icons.arrow_back),
         onPressed: () => Navigator.pop(context),
       ),
     );
@@ -297,7 +305,7 @@ class _RecordListScreenState extends State<RecordListScreen>
         padding: const EdgeInsets.all(AppTheme.spacingL),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.ledgerColors.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -354,7 +362,7 @@ class _RecordListScreenState extends State<RecordListScreen>
                   border: Border.all(
                     color: isSelected
                         ? activeColor
-                        : AppTheme.textSecondary.withValues(alpha: 0.2),
+                        : context.ledgerColors.muted.withValues(alpha: 0.2),
                     width: 1.5,
                   ),
                 ),
@@ -362,7 +370,9 @@ class _RecordListScreenState extends State<RecordListScreen>
                 child: Text(
                   category['label']!,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : AppTheme.textSecondary,
+                    color: isSelected
+                        ? context.ledgerColors.onRed
+                        : context.ledgerColors.muted,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontSize: 13,
                   ),
@@ -391,13 +401,13 @@ class _RecordListScreenState extends State<RecordListScreen>
               Icon(
                 Icons.search_off_rounded,
                 size: 64,
-                color: AppTheme.textSecondary.withValues(alpha: 0.3),
+                color: context.ledgerColors.muted.withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
               Text(
                 _searchQuery.isNotEmpty ? '未找到匹配记录' : '暂无记录',
                 style: TextStyle(
-                  color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                  color: context.ledgerColors.muted,
                   fontSize: 16,
                 ),
               ),
@@ -471,7 +481,7 @@ class _RecordListScreenState extends State<RecordListScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.ledgerColors.surface,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -492,8 +502,8 @@ class _RecordListScreenState extends State<RecordListScreen>
                 const SizedBox(width: 8),
                 Text(
                   monthStr,
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
+                  style: TextStyle(
+                    color: context.ledgerColors.ink,
                     fontWeight: FontWeight.w900,
                     fontSize: 15,
                     letterSpacing: -0.5,
@@ -523,7 +533,7 @@ class _RecordListScreenState extends State<RecordListScreen>
 
   Widget _buildGiftItem(Gift gift, Guest? guest) {
     final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+        gift.isReceived ? context.ledgerColors.red : context.ledgerColors.gold;
     final solarDate = DateFormat('MM-dd').format(gift.date);
     final lunarDate = LunarUtils.getLunarDateString(gift.date);
 
@@ -543,16 +553,16 @@ class _RecordListScreenState extends State<RecordListScreen>
   void _showGiftDetail(Gift gift, Guest? guest) {
     final guestName = guest?.name ?? '未知联系人';
     final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+        gift.isReceived ? context.ledgerColors.red : context.ledgerColors.gold;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: context.ledgerColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -566,7 +576,7 @@ class _RecordListScreenState extends State<RecordListScreen>
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
+                  color: context.ledgerColors.muted.withValues(alpha: .48),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -594,17 +604,17 @@ class _RecordListScreenState extends State<RecordListScreen>
                       PrivacyAwareText(
                         guestName,
                         mask: '联系人',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
+                          color: context.ledgerColors.ink,
                         ),
                       ),
                       PrivacyAwareText(
                         guest?.relationship ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppTheme.textSecondary,
+                          color: context.ledgerColors.muted,
                         ),
                       ),
                     ],
@@ -665,7 +675,8 @@ class _RecordListScreenState extends State<RecordListScreen>
                     icon: const Icon(Icons.delete_outline),
                     label: const Text('删除'),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.red,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
@@ -718,7 +729,9 @@ class _RecordListScreenState extends State<RecordListScreen>
                 const SnackBar(content: Text('已删除')),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('删除'),
           ),
         ],

@@ -116,7 +116,7 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
         updateState.status == UpdateStateStatus.installing;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: context.ledgerColors.paper,
       appBar: AppBar(
         title: const Text('关于随礼记'),
       ),
@@ -130,27 +130,27 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+                border: Border.all(color: context.ledgerColors.line),
               ),
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'iOS 版本说明',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
+                      color: context.ledgerColors.ink,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     '当前 iOS 版本不支持应用内检查更新。你可以前往 GitHub 查看最新发布，并下载未签名 IPA 后自行签名安装。',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -194,31 +194,31 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+              border: Border.all(color: context.ledgerColors.line),
             ),
             child: Column(
               children: [
                 ListTile(
-                  leading: const FaIcon(
+                  leading: FaIcon(
                     FontAwesomeIcons.github,
                     size: 18,
-                    color: Color(0xFF24292F),
+                    color: context.ledgerColors.ink,
                   ),
                   title: const Text(
                     'GitHub',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     '查看项目仓库与发布说明',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                     ),
                   ),
-                  trailing: const Icon(
+                  trailing: Icon(
                     Icons.open_in_new_rounded,
                     size: 18,
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                   ),
                   onTap: _openGithub,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -228,13 +228,13 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      color: context.ledgerColors.red.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.info_outline_rounded,
                       size: 18,
-                      color: AppTheme.primaryColor,
+                      color: context.ledgerColors.red,
                     ),
                   ),
                   title: const Text(
@@ -243,9 +243,9 @@ class _AboutAppScreenState extends State<AboutAppScreen> {
                   ),
                   subtitle: Text(
                     _versionLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppTheme.textSecondary,
+                      color: context.ledgerColors.muted,
                     ),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -272,7 +272,7 @@ class _AboutHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: context.ledgerColors.line),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -290,17 +290,17 @@ class _AboutHeader extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppTheme.primaryColor.withValues(alpha: 0.14),
-                  AppTheme.primaryColor.withValues(alpha: 0.06),
+                  context.ledgerColors.red.withValues(alpha: 0.14),
+                  context.ledgerColors.red.withValues(alpha: 0.06),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.card_giftcard_rounded,
-              color: AppTheme.primaryColor,
+              color: context.ledgerColors.red,
               size: 28,
             ),
           ),
@@ -309,20 +309,20 @@ class _AboutHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   '随礼记',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   versionLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: context.ledgerColors.muted,
                   ),
                 ),
               ],

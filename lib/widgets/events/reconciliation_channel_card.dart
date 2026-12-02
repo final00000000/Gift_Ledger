@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
-import '../ledger/ledger_design.dart';
 import '../ledger/ledger_primitives.dart';
 import '../privacy_aware_text.dart';
 import 'reconciliation_values.dart';
@@ -29,29 +28,29 @@ class ReconciliationChannelCard extends StatelessWidget {
     final matched = difference == 0;
     final unknown = channel.method == 'unknown';
     final statusColor = matched
-        ? LedgerColors.green
+        ? context.ledgerColors.green
         : difference != null
-            ? AppTheme.errorColor
-            : LedgerColors.muted;
+            ? Theme.of(context).colorScheme.error
+            : context.ledgerColors.muted;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       decoration: BoxDecoration(
-        color: LedgerColors.surface,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: !readOnly && matched
-                ? LedgerColors.green.withValues(alpha: .4)
-                : LedgerColors.line),
+                ? context.ledgerColors.green.withValues(alpha: .4)
+                : context.ledgerColors.line),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _heading(),
+        _heading(context),
         const SizedBox(height: 16),
         LayoutBuilder(builder: (context, constraints) {
           final stacked = constraints.maxWidth < 280 ||
               MediaQuery.textScalerOf(context).scale(16) > 20;
-          final amount = _amount();
-          final input = _input(actual, matched);
+          final amount = _amount(context);
+          final input = _input(context, actual, matched);
           if (readOnly || unknown) return amount;
           if (stacked) {
             return Column(
@@ -66,18 +65,18 @@ class ReconciliationChannelCard extends StatelessWidget {
         }),
         if (!readOnly && unknown) ...[
           const SizedBox(height: 12),
-          const Text('先为这组记录补齐收付款方式，再核对金额。',
+          Text('先为这组记录补齐收付款方式，再核对金额。',
               style: TextStyle(
-                  fontSize: 14, height: 1.5, color: AppTheme.accentTextColor)),
+                  fontSize: 14, height: 1.5, color: context.ledgerColors.gold)),
         ],
         const SizedBox(height: 10),
-        const Divider(height: 1, color: LedgerColors.line),
+        Divider(height: 1, color: context.ledgerColors.line),
         LayoutBuilder(builder: (context, constraints) {
           final status = _status(difference, statusColor, unknown);
           final action = TextButton(
             onPressed: onViewRecords,
             style: TextButton.styleFrom(
-              foregroundColor: LedgerColors.muted,
+              foregroundColor: context.ledgerColors.muted,
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 4),
             ),
@@ -101,27 +100,28 @@ class ReconciliationChannelCard extends StatelessWidget {
     );
   }
 
-  Widget _heading() => Row(children: [
+  Widget _heading(BuildContext context) => Row(children: [
         Container(
             width: 32,
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: LedgerColors.inset,
+                color: context.ledgerColors.inset,
                 borderRadius: BorderRadius.circular(8)),
-            child: Icon(_channelIcon, size: 18, color: LedgerColors.ink)),
+            child:
+                Icon(_channelIcon, size: 18, color: context.ledgerColors.ink)),
         const SizedBox(width: 10),
         Expanded(
             child: Text(channel.label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: LedgerColors.ink))),
+                    color: context.ledgerColors.ink))),
         const SizedBox(width: 8),
         Text('${channel.count} 笔 · ${channel.isReceived ? '收礼' : '送礼'}',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 13,
-                color: LedgerColors.muted,
+                color: context.ledgerColors.muted,
                 fontFeatures: ledgerTabularFigures)),
       ]);
 
@@ -134,39 +134,41 @@ class ReconciliationChannelCard extends StatelessWidget {
         _ => Icons.receipt_long_outlined,
       };
 
-  Widget _amount() => Column(
+  Widget _amount(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('账面金额',
-              style: TextStyle(fontSize: 13, color: LedgerColors.muted)),
+          Text('账面金额',
+              style:
+                  TextStyle(fontSize: 13, color: context.ledgerColors.muted)),
           const SizedBox(height: 6),
           PrivacyAwareText('¥ ${reconciliationAmount(channel.amountCents)}',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: LedgerColors.ink,
+                  color: context.ledgerColors.ink,
                   fontFeatures: ledgerTabularFigures)),
         ],
       );
 
-  Widget _input(int? actual, bool matched) => TextField(
+  Widget _input(BuildContext context, int? actual, bool matched) => TextField(
         key: ValueKey('actual-${channel.key}'),
         controller: controller,
         onChanged: (_) => onChanged(),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        style: const TextStyle(
+        style: TextStyle(
             fontSize: 17,
-            color: LedgerColors.ink,
+            color: context.ledgerColors.ink,
             fontWeight: FontWeight.w600,
             fontFeatures: ledgerTabularFigures),
         decoration: ledgerInputDecoration(
+          context,
           labelText: '实际核对金额',
           hintText: '填写金额',
           prefixText: '¥ ',
-          fillColor: LedgerColors.paper,
+          fillColor: context.ledgerColors.paper,
           enabledBorderColor: matched
-              ? LedgerColors.green.withValues(alpha: .45)
-              : LedgerColors.line,
+              ? context.ledgerColors.green.withValues(alpha: .45)
+              : context.ledgerColors.line,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           errorText: controller.text.isNotEmpty && actual == null

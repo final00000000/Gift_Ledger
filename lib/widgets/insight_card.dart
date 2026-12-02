@@ -57,7 +57,7 @@ class _InsightCardState extends State<InsightCard> {
     return Container(
       height: 90,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.ledgerColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -108,12 +108,12 @@ class _InsightCardState extends State<InsightCard> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: context.ledgerColors.red.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               insight.icon,
-              color: AppTheme.primaryColor,
+              color: context.ledgerColors.red,
               size: 22,
             ),
           ),
@@ -130,7 +130,7 @@ class _InsightCardState extends State<InsightCard> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                        color: context.ledgerColors.red.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Row(
@@ -138,14 +138,14 @@ class _InsightCardState extends State<InsightCard> {
                         children: [
                           Icon(
                             Icons.auto_awesome,
-                            color: AppTheme.primaryColor,
+                            color: context.ledgerColors.red,
                             size: 10,
                           ),
                           const SizedBox(width: 3),
                           Text(
                             '洞察',
                             style: TextStyle(
-                              color: AppTheme.primaryColor,
+                              color: context.ledgerColors.red,
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
                             ),
@@ -158,7 +158,7 @@ class _InsightCardState extends State<InsightCard> {
                       child: Text(
                         insight.title,
                         style: TextStyle(
-                          color: AppTheme.textSecondary,
+                          color: context.ledgerColors.muted,
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                         ),
@@ -172,7 +172,7 @@ class _InsightCardState extends State<InsightCard> {
                 PrivacyAwareText(
                   insight.value,
                   style: TextStyle(
-                    color: AppTheme.textPrimary,
+                    color: context.ledgerColors.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -196,8 +196,8 @@ class _InsightCardState extends State<InsightCard> {
       height: 6,
       decoration: BoxDecoration(
         color: isActive
-            ? AppTheme.primaryColor
-            : AppTheme.primaryColor.withValues(alpha: 0.2),
+            ? context.ledgerColors.red
+            : context.ledgerColors.red.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(3),
       ),
     );

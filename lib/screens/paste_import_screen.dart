@@ -188,9 +188,9 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
         child: PopScope(
           canPop: !_submitting && !_parsing,
           child: Scaffold(
-            backgroundColor: AppTheme.backgroundColor,
+            backgroundColor: context.ledgerColors.paper,
             appBar: AppBar(
-              backgroundColor: AppTheme.backgroundColor,
+              backgroundColor: context.ledgerColors.paper,
               title: const Text('粘贴名单'),
               actions: [
                 if (_preview != null)
@@ -267,10 +267,10 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
           ),
           const SizedBox(height: 16),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
               child: Icon(Icons.menu_book_outlined,
-                  size: 19, color: LedgerColors.muted),
+                  size: 19, color: context.ledgerColors.muted),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -278,10 +278,10 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
                   mask: '活动簿',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: LedgerColors.ink)),
+                      color: context.ledgerColors.ink)),
             ),
           ]),
           const SizedBox(height: 12),
@@ -293,21 +293,21 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final label = Text('名单明细 · ${_visibleLines.length} 行',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: LedgerColors.ink));
+                        color: context.ledgerColors.ink));
                 final filter = FilterChip(
                   label: const Text('只看需处理'),
                   selected: _onlyNeedsReview,
                   showCheckmark: true,
-                  backgroundColor: LedgerColors.surface,
-                  selectedColor: LedgerColors.redSoft,
-                  side: const BorderSide(color: LedgerColors.line),
+                  backgroundColor: context.ledgerColors.surface,
+                  selectedColor: context.ledgerColors.redSoft,
+                  side: BorderSide(color: context.ledgerColors.line),
                   labelStyle: Theme.of(context)
                       .textTheme
                       .labelLarge
-                      ?.copyWith(fontSize: 13, color: LedgerColors.ink),
+                      ?.copyWith(fontSize: 13, color: context.ledgerColors.ink),
                   onSelected: (value) => setState(() {
                     _onlyNeedsReview = value;
                     _refreshVisibleLines();

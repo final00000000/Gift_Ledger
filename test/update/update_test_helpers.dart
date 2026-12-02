@@ -4,6 +4,8 @@ import 'package:gift_ledger/models/update_target.dart';
 import 'package:gift_ledger/screens/about_app_screen.dart';
 import 'package:gift_ledger/screens/settings_screen.dart';
 import 'package:gift_ledger/services/config_service.dart';
+import 'package:gift_ledger/services/theme_preference.dart';
+import 'package:gift_ledger/theme/app_theme.dart';
 import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/services/update/app_build_info_service.dart';
 import 'package:gift_ledger/services/update/update_controller.dart';
@@ -236,9 +238,15 @@ Widget buildSettingsTestApp({
   required FakeUpdateController updateController,
   String currentVersion = '1.2.8',
 }) {
-  return ChangeNotifierProvider<UpdateController>.value(
-    value: updateController,
-    child: MaterialApp(
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => ThemePreference(ConfigService())),
+      ChangeNotifierProvider<UpdateController>.value(value: updateController),
+    ],
+    builder: (context, _) => MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: context.watch<ThemePreference>().mode,
       home: SettingsScreen(
         initialAppVersion: currentVersion,
         storageService: FakeSettingsStorageService(),

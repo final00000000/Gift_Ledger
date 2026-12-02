@@ -24,12 +24,12 @@ class ExportDialogs {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '导出数据',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
+                color: context.ledgerColors.ink,
               ),
             ),
             const SizedBox(height: AppTheme.spacingM),
@@ -90,24 +90,25 @@ class ExportDialogs {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               '导入数据',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
+                color: sheetContext.ledgerColors.ink,
               ),
             ),
             const SizedBox(height: AppTheme.spacingS),
             Container(
               padding: const EdgeInsets.all(AppTheme.spacingM),
               decoration: BoxDecoration(
-                color: AppTheme.warningColor.withValues(alpha: 0.1),
+                color: sheetContext.ledgerColors.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
+              child: Text(
                 'JSON 恢复会先检查重复与关联，确认后先保存恢复前快照。Excel 导入仅导入表格明细。',
-                style: TextStyle(color: AppTheme.warningColor, fontSize: 13),
+                style: TextStyle(
+                    color: sheetContext.ledgerColors.orange, fontSize: 13),
               ),
             ),
             const SizedBox(height: AppTheme.spacingM),
@@ -322,14 +323,16 @@ class ExportDialogs {
                 height: 100,
                 width: double.maxFinite,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: context.ledgerColors.inset,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(8),
                   child: Text(
                     result.errors.join('\n'),
-                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               ),
@@ -370,7 +373,11 @@ class ExportDialogs {
 
   static void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
+      SnackBar(
+        content: Text(message,
+            style: TextStyle(color: Theme.of(context).colorScheme.onError)),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
     );
   }
 
@@ -385,10 +392,10 @@ class ExportDialogs {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          color: context.ledgerColors.red.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: AppTheme.primaryColor),
+        child: Icon(icon, color: context.ledgerColors.red),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
