@@ -2,7 +2,7 @@
 
 本文档说明 `pubspec.yaml`、GitHub Actions `publish-updates.yml` 手动发布参数，以及 Android `versionCode` 的填写规则。
 
-当前 stable 为 `1.4.1+1040199`，对应 GitHub Release tag `v1.4.1`。
+当前 stable 为 `1.4.2+1040299`，对应 GitHub Release tag `v1.4.2`。
 
 ---
 
