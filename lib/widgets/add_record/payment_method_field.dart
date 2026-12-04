@@ -10,11 +10,15 @@ class PaymentMethodField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.cardSurface = false,
+    this.defaultValue,
+    this.label = '收付款渠道',
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final bool cardSurface;
+  final String? defaultValue;
+  final String label;
 
   static const _channelIcons = <String, IconData>{
     'unknown': Icons.help_outline_rounded,
@@ -29,7 +33,11 @@ class PaymentMethodField extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppSelectionField<String>(
       key: ValueKey('payment-method-$value'),
-      initialValue: PaymentMethods.isValid(value) ? value : 'unknown',
+      initialValue: value == 'default' && defaultValue != null
+          ? 'default'
+          : PaymentMethods.isValid(value)
+              ? value
+              : 'unknown',
       compactTile: true,
       leadingIcon: Icons.account_balance_wallet_rounded,
       tileColor: cardSurface ? Colors.white : AppTheme.backgroundColor,
@@ -44,11 +52,16 @@ class PaymentMethodField extends StatelessWidget {
           : null,
       sheetSubtitle: '选择这笔往来的收付款方式',
       itemIcons: _channelIcons,
-      decoration: const InputDecoration(labelText: '收付款渠道'),
-      items: PaymentMethods.labels.entries
-          .map((entry) =>
-              DropdownMenuItem(value: entry.key, child: Text(entry.value)))
-          .toList(growable: false),
+      decoration: InputDecoration(labelText: label),
+      items: [
+        if (defaultValue != null)
+          DropdownMenuItem(
+              value: 'default',
+              child: Text(
+                  '跟随默认 · ${PaymentMethods.labels[defaultValue] ?? '未分类'}')),
+        ...PaymentMethods.labels.entries.map((entry) =>
+            DropdownMenuItem(value: entry.key, child: Text(entry.value))),
+      ],
       onChanged: (value) {
         if (value != null) onChanged(value);
       },

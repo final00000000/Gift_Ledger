@@ -15,6 +15,7 @@ Future<bool?> showRecordSaveConfirmation(
   required bool isReceived,
   required String paymentMethod,
   String? note,
+  String? linkedRecord,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -42,6 +43,10 @@ Future<bool?> showRecordSaveConfirmation(
                   '渠道', PaymentMethods.labels[paymentMethod] ?? '未分类'),
               const SizedBox(height: 16),
               RecordConfirmationRow('日期', date),
+              if (linkedRecord != null) ...[
+                const SizedBox(height: 16),
+                RecordConfirmationRow('关联往来', linkedRecord),
+              ],
               if (note != null) ...[
                 const SizedBox(height: 16),
                 RecordConfirmationRow('备注', note),

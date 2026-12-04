@@ -6,6 +6,8 @@ import '../models/gift.dart';
 import '../models/guest.dart';
 import '../models/ledger/model_values.dart';
 import '../services/ledger/ledger_service.dart';
+import '../services/ledger/entry_review.dart';
+import '../widgets/ledger/entry_review_sheet.dart';
 import '../widgets/add_record/contact_identity_picker.dart';
 import '../widgets/add_record/payment_method_field.dart';
 import '../services/app_settings_service.dart';
@@ -33,6 +35,7 @@ class _BatchRow {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController amountController = TextEditingController();
   bool isReceived;
+  String? paymentMethod;
   Guest? selectedGuest;
   String relationship = RelationshipTypes.friend;
   DateTime? customDate; // If null, use event book date
@@ -51,6 +54,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
   bool _isWriting = false;
   bool _defaultIsReceived = true;
   String _paymentMethod = 'unknown';
+  final _duplicateDecisions = <String, bool>{};
 
   // Header display only
   late DateTime _defaultDate;
@@ -238,12 +242,29 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
           eventType: _defaultEventType,
           eventBookId: widget.eventBook.id,
           date: row.customDate ?? _defaultDate,
-          paymentMethod: _paymentMethod,
+          paymentMethod: row.paymentMethod ?? _paymentMethod,
         ));
       }
-      // 联系人和礼金在同一事务中落库，任一行失败均不留下部分记录。
+      final review = await _ledger.reviewEntries([
+        for (var i = 0; i < gifts.length; i++)
+          GiftEntry(
+              gift: gifts[i],
+              guest: guests[i],
+              lineNumber: _rows.indexOf(activeRows[i]) + 1),
+      ]);
+      if (!mounted || !SecurityService().isUnlocked.value) return;
+      final accepted = await showEntryReview(context, review,
+          decisions: _duplicateDecisions);
+      if (accepted == null || !mounted || !SecurityService().isUnlocked.value) {
+        return;
+      }
       setState(() => _isWriting = true);
-      final count = await _ledger.insertGiftEntries(gifts, guests);
+      final count = accepted.isEmpty
+          ? 0
+          : await _ledger.insertGiftEntries(
+              accepted.map((entry) => entry.gift).toList(),
+              accepted.map((entry) => entry.guest).toList(),
+              guard: review.guard);
       if (mounted) {
         CustomToast.show(context, '成功录入 $count 条记录');
         Navigator.pop(context, true);
@@ -251,11 +272,12 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
     } catch (error) {
       if (mounted) CustomToast.show(context, '保存失败: $error', isError: true);
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _isSaving = false;
           _isWriting = false;
         });
+      }
     }
   }
 
@@ -295,110 +317,115 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: PaymentMethodField(
-                value: _paymentMethod,
-                cardSurface: true,
-                onChanged: (value) => setState(() => _paymentMethod = value)),
-          ),
-          // Header Card (Read Only)
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  offset: const Offset(0, 4),
-                  blurRadius: 12,
-                ),
-              ],
+      body: AbsorbPointer(
+        absorbing: _isSaving,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: PaymentMethodField(
+                  key: const ValueKey('batch-default-payment'),
+                  value: _paymentMethod,
+                  label: '默认收付款渠道',
+                  cardSurface: true,
+                  onChanged: (value) => setState(() => _paymentMethod = value)),
             ),
-            child: Row(
-              children: [
-                // Icon
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+            // Header Card (Read Only)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    offset: const Offset(0, 4),
+                    blurRadius: 12,
                   ),
-                  child: const Icon(Icons.book_rounded,
-                      color: AppTheme.primaryColor, size: 20),
-                ),
-                const SizedBox(width: 16),
-                // Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _defaultEventType,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: AppTheme.textPrimary,
+                ],
+              ),
+              child: Row(
+                children: [
+                  // Icon
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.book_rounded,
+                        color: AppTheme.primaryColor, size: 20),
+                  ),
+                  const SizedBox(width: 16),
+                  // Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _defaultEventType,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text(
-                            DateFormat('yyyy.MM.dd').format(_defaultDate),
-                            style: const TextStyle(
-                                fontSize: 13,
-                                color: AppTheme.textSecondary,
-                                fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            LunarUtils.getLunarDateString(_defaultDate),
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textSecondary
-                                    .withValues(alpha: 0.7)),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.grey[100],
-                              borderRadius: BorderRadius.circular(4),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Text(
+                              DateFormat('yyyy.MM.dd').format(_defaultDate),
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppTheme.textSecondary,
+                                  fontWeight: FontWeight.bold),
                             ),
-                            child: const Text('默认',
-                                style: TextStyle(
-                                    fontSize: 10, color: Colors.grey)),
-                          ),
-                        ],
-                      ),
-                    ],
+                            Text(
+                              LunarUtils.getLunarDateString(_defaultDate),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textSecondary
+                                      .withValues(alpha: 0.7)),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.grey[100],
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('默认',
+                                  style: TextStyle(
+                                      fontSize: 10, color: Colors.grey)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
 
-          // Rows List
-          Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-              itemCount: _rows.length,
-              separatorBuilder: (ctx, i) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return _buildCompactRow(index);
-              },
+            // Rows List
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                itemCount: _rows.length,
+                separatorBuilder: (ctx, i) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  return _buildCompactRow(index);
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _addNewRow,
+        onPressed: _isSaving ? null : _addNewRow,
         backgroundColor: AppTheme.primaryColor,
         child: const Icon(Icons.add),
       ),
@@ -413,6 +440,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
     final isCustomDate = row.customDate != null;
 
     return Container(
+      key: ValueKey(row.key),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -521,6 +549,14 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
 
           const SizedBox(height: 12),
 
+          PaymentMethodField(
+            key: ValueKey('batch-payment-$index'),
+            value: row.paymentMethod ?? 'default',
+            defaultValue: _paymentMethod,
+            onChanged: (value) => setState(
+                () => row.paymentMethod = value == 'default' ? null : value),
+          ),
+          const SizedBox(height: 12),
           // Row 2: Relationship | Date | Type | Delete
           Row(
             children: [
@@ -584,8 +620,11 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                                 ? AppTheme.primaryColor
                                 : Colors.grey),
                         const SizedBox(width: 4),
-                        Text(
+                        Flexible(
+                            child: Text(
                           dateStr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: isCustomDate
                                   ? AppTheme.primaryColor
@@ -594,7 +633,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
                               fontWeight: isCustomDate
                                   ? FontWeight.bold
                                   : FontWeight.normal),
-                        ),
+                        )),
                       ],
                     ),
                   ),

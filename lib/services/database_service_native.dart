@@ -5,6 +5,7 @@ import '../models/gift.dart';
 import '../models/guest.dart';
 import 'ledger/native_ledger.dart';
 import 'ledger/ledger_snapshot.dart';
+import 'ledger/entry_review.dart';
 
 /// 原生平台的数据库服务
 class NativeDatabaseService {
@@ -170,9 +171,11 @@ class NativeDatabaseService {
         expectedTargetStableId: expectedTargetStableId));
   }
 
-  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) async {
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests,
+      {EntryWriteGuard? guard}) async {
     final db = await database;
-    return db.transaction((tx) => insertLedgerEntries(tx, gifts, guests));
+    return db.transaction(
+        (tx) => insertLedgerEntries(tx, gifts, guests, guard: guard));
   }
 
   Future<void> setBookClosed(int id, bool closed,
@@ -202,11 +205,13 @@ class NativeDatabaseService {
     });
   }
 
-  Future<void> updateGiftWithGuest(Gift gift, Guest? guest) async {
+  Future<void> updateGiftWithGuest(Gift gift, Guest? guest,
+      {EntryWriteGuard? guard}) async {
     validateGift(gift);
     final db = await database;
     await db.transaction((tx) async {
       var savedGift = gift;
+      await checkEntryWriteGuard(tx, guard);
       final rows =
           await tx.query('gifts', where: 'id = ?', whereArgs: [gift.id]);
       if (rows.isEmpty) throw StateError('记录不存在');

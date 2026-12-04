@@ -16,6 +16,8 @@ class PastePreviewRow extends StatelessWidget {
     required this.onEdit,
     required this.onToggleExcluded,
     required this.onConfirmDuplicate,
+    this.paymentField,
+    this.deferDuplicateReview = false,
   });
 
   final PasteLine line;
@@ -25,11 +27,14 @@ class PastePreviewRow extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onToggleExcluded;
   final VoidCallback onConfirmDuplicate;
+  final Widget? paymentField;
+  final bool deferDuplicateReview;
 
   @override
   Widget build(BuildContext context) {
     final hasError = line.error != null;
-    final needsConfirmation = isDuplicate && !isConfirmed && !isExcluded;
+    final needsConfirmation =
+        isDuplicate && !isConfirmed && !isExcluded && !deferDuplicateReview;
     final stateColor = isExcluded
         ? LedgerColors.muted
         : hasError
@@ -67,10 +72,18 @@ class PastePreviewRow extends StatelessWidget {
                 isExcluded
                     ? '已排除，不会录入'
                     : line.error ??
-                        (isConfirmed ? '已确认：保留这笔重复记录' : '同姓名、同金额，请确认是否重复'),
+                        (deferDuplicateReview
+                            ? '姓名与金额相同，确认联系人后核对是否重复'
+                            : isConfirmed
+                                ? '已确认：保留这笔重复记录'
+                                : '同姓名、同金额，请确认是否重复'),
                 style: TextStyle(color: stateColor, fontSize: 13, height: 1.5),
               )),
             ]),
+          ],
+          if (paymentField != null && !hasError && !isExcluded) ...[
+            const SizedBox(height: 8),
+            paymentField!,
           ],
           Wrap(
             spacing: 2,

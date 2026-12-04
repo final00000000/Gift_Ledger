@@ -4,6 +4,25 @@ import '../../models/guest.dart';
 import '../../models/gift.dart';
 import '../../models/ledger/model_values.dart';
 import 'ledger_snapshot.dart';
+import 'entry_review.dart';
+import '../../models/event_book.dart';
+
+Future<void> checkEntryWriteGuard(
+    DatabaseExecutor db, EntryWriteGuard? guard) async {
+  if (guard == null) return;
+  for (final id in guard.books.keys) {
+    final books =
+        await db.query('event_books', where: 'id = ?', whereArgs: [id]);
+    final gifts =
+        await db.query('gifts', where: 'eventBookId = ?', whereArgs: [id]);
+    guard.checkBook(id, books.isEmpty ? null : EventBook.fromMap(books.first),
+        gifts.map(Gift.fromMap).toList());
+  }
+  for (final id in guard.records.keys) {
+    final gifts = await db.query('gifts', where: 'id = ?', whereArgs: [id]);
+    guard.checkRecord(id, gifts.isEmpty ? null : Gift.fromMap(gifts.first));
+  }
+}
 
 Future<void> upgradeLedgerV5(DatabaseExecutor db) async {
   // 旧版删除礼金没有清除反向关联；保留修复记录后仅清断链，不改变已还标记。
@@ -207,7 +226,9 @@ Future<void> mergeLedgerContacts(
 }
 
 Future<int> insertLedgerEntries(
-    DatabaseExecutor db, List<Gift> gifts, List<Guest> guests) async {
+    DatabaseExecutor db, List<Gift> gifts, List<Guest> guests,
+    {EntryWriteGuard? guard}) async {
+  await checkEntryWriteGuard(db, guard);
   if (gifts.length != guests.length) throw ArgumentError('联系人和记录数量不一致');
   await _validateExistingGuests(db, guests);
   final insertedIds = <String, int>{};
@@ -235,6 +256,7 @@ Future<int> insertLedgerEntries(
       final source = Gift.fromMap(rows.first);
       if (source.guestId != id ||
           source.isReceived == gifts[i].isReceived ||
+          source.isReturned ||
           source.relatedRecordId != null) {
         throw StateError('关联记录身份、方向或状态已变化');
       }

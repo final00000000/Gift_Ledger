@@ -77,7 +77,7 @@ class PasteDefaultsPanel extends StatelessWidget {
                 .bodyLarge
                 ?.copyWith(fontSize: 15, color: LedgerColors.ink),
             decoration: ledgerInputDecoration(
-                labelText: '收付款方式',
+                labelText: '默认收付款方式',
                 fillColor: LedgerColors.surface,
                 enabledBorderColor: LedgerColors.line),
             items: paymentMethods.entries

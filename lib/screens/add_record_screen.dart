@@ -1,7 +1,7 @@
-import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/gift.dart';
+import '../models/event_book.dart';
 import '../models/guest.dart';
 import '../services/storage_service.dart';
 import '../services/add_record_assist_service.dart';
@@ -14,6 +14,9 @@ import '../widgets/add_record/record_save_confirmation.dart';
 import '../widgets/add_record/contact_identity_picker.dart';
 import '../models/ledger/model_values.dart';
 import '../services/ledger/ledger_service.dart';
+import '../services/ledger/entry_review.dart';
+import '../widgets/ledger/entry_review_sheet.dart';
+import '../widgets/add_record/gift_link_picker.dart';
 import '../widgets/privacy/privacy_guard.dart';
 import '../widgets/privacy_aware_text.dart';
 import '../services/security_service.dart';
@@ -57,9 +60,6 @@ class _AddRecordStorageAdapter implements AddRecordStorage {
   @override
   Future<int> updateGift(Gift gift) => _storageService.updateGift(gift);
 
-  Future<void> saveEditedRecord(Gift gift, Guest? guest) =>
-      const LedgerService().updateGiftWithGuest(gift, guest);
-
   @override
   Future<int> updateGuest(Guest guest) => _storageService.updateGuest(guest);
 
@@ -89,6 +89,7 @@ class AddRecordScreen extends StatefulWidget {
   final int? relatedGiftId; // 关联的原记录ID
   final int? initialEventBookId; // 初始活动簿ID
   final AddRecordStorage? storageService;
+  final LedgerService? ledgerService;
 
   const AddRecordScreen({
     super.key,
@@ -102,6 +103,7 @@ class AddRecordScreen extends StatefulWidget {
     this.relatedGiftId,
     this.initialEventBookId,
     this.storageService,
+    this.ledgerService,
   });
 
   @override
@@ -110,6 +112,12 @@ class AddRecordScreen extends StatefulWidget {
 
 class _AddRecordScreenState extends State<AddRecordScreen> {
   late final AddRecordStorage _db;
+  LedgerService get _ledger => widget.ledgerService ?? const LedgerService();
+  bool get _usesLedger =>
+      _db is _AddRecordStorageAdapter || widget.ledgerService != null;
+  Gift? _linkedGift;
+  bool _linkChoiceMade = false;
+  final _duplicateDecisions = <String, bool>{};
   final AddRecordAssistService _addRecordAssistService =
       const AddRecordAssistService();
   final TextEditingController _nameController = TextEditingController();
@@ -272,8 +280,10 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
   }
 
   void _onNameChanged() {
-    if (_selectedGuest?.name != _nameController.text.trim())
+    if (_selectedGuest?.name != _nameController.text.trim()) {
       _selectedGuest = null;
+      _clearLink();
+    }
     final query = _nameController.text.trim().toLowerCase();
     if (query.isEmpty) {
       _hideOverlay();
@@ -366,6 +376,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
 
   void _selectGuest(Guest guest) {
     setState(() {
+      if (_selectedGuest?.id != guest.id) _clearLink();
       _nameController.text = guest.name;
       _relationship = guest.relationship;
       _selectedGuest = guest;
@@ -436,333 +447,300 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
     }
   }
 
-  Future<void> _saveRecord() async {
-    if (!SecurityService().isUnlocked.value || _preparingSave || _isSaving)
+  void _clearLink() {
+    _linkedGift = null;
+    _linkChoiceMade = false;
+  }
+
+  Future<bool> _selectLink(Guest contact,
+      {bool onlyIfAvailable = false}) async {
+    if (contact.id == null) {
+      _clearLink();
+      _linkChoiceMade = true;
+      return true;
+    }
+    final pending = _isReceived
+        ? await _db.getPendingReceipts()
+        : await _db.getUnreturnedGifts();
+    final candidates = _addRecordAssistService.findLinkCandidates(
+        guestId: contact.id!,
+        isReceived: _isReceived,
+        eventType: _eventType,
+        pendingGifts: pending);
+    if (onlyIfAvailable && candidates.isEmpty) {
+      if (_linkedGift != null ||
+          (widget.relatedGiftId != null &&
+              contact.id == widget.prefillGuestId &&
+              _isReceived == widget.prefillIsReceived)) {
+        throw StateError('预选往来已处理或不存在，请重新选择关联');
+      }
+      _linkChoiceMade = true;
+      return true;
+    }
+    final books = <int, EventBook?>{};
+    for (final id
+        in candidates.map((g) => g.eventBookId).whereType<int>().toSet()) {
+      books[id] = await _ledger.loadBook(id);
+    }
+    if (!mounted || !SecurityService().isUnlocked.value) return false;
+    final choice = await showGiftLinkPicker(context,
+        name: contact.name,
+        candidates: candidates,
+        books: books,
+        selectedId: _linkedGift?.id ??
+            (contact.id == widget.prefillGuestId &&
+                    _isReceived == widget.prefillIsReceived
+                ? widget.relatedGiftId
+                : null));
+    if (choice == null || !mounted || !SecurityService().isUnlocked.value) {
+      return false;
+    }
+    setState(() {
+      _linkedGift = choice.gift;
+      _linkChoiceMade = true;
+    });
+    return true;
+  }
+
+  Future<void> _openLinkPicker() async {
+    if (_preparingSave || _isSaving || !SecurityService().isUnlocked.value) {
       return;
+    }
     final name = _nameController.text.trim();
-    final amountDouble = double.tryParse(_amount) ?? 0;
-    final noteError = validateRecordNoteForSave(_noteController.text);
-    final savedNote = normalizeRecordNoteForSave(_noteController.text);
-
     if (name.isEmpty) {
-      CustomToast.show(context, '请输入联系人姓名', isError: true);
+      CustomToast.show(context, '请先填写联系人', isError: true);
       return;
     }
-
-    if (!amountDouble.isFinite || amountDouble <= 0) {
-      CustomToast.show(context, '请输入有效金额', isError: true);
-      return;
-    }
-
-    if (noteError != null) {
-      CustomToast.show(context, noteError, isError: true);
-      return;
-    }
-
-    // 隐藏键盘
     FocusScope.of(context).unfocus();
-    setState(() => _showNumpad = false);
-
-    setState(() => _preparingSave = true);
+    setState(() {
+      _preparingSave = true;
+      _showNumpad = false;
+    });
     try {
       final contact = await _resolveIdentity(name);
       if (contact == null || !mounted || !SecurityService().isUnlocked.value) {
         return;
       }
-      if (widget.editingGift?.relatedRecordId != null &&
-          contact.id != widget.editingGift!.guestId) {
-        throw StateError('此记录已关联还礼，不能改记到其他联系人');
+      setState(() {
+        _selectedGuest = contact;
+        _relationship = contact.relationship;
+      });
+      await _selectLink(contact);
+    } catch (error) {
+      if (mounted) CustomToast.show(context, '无法选择往来: $error', isError: true);
+    } finally {
+      if (mounted) setState(() => _preparingSave = false);
+    }
+  }
+
+  Future<void> _saveRecord() async {
+    if (!SecurityService().isUnlocked.value || _preparingSave || _isSaving) {
+      return;
+    }
+    final name = _nameController.text.trim();
+    final amount = double.tryParse(_amount) ?? 0;
+    final noteError = validateRecordNoteForSave(_noteController.text);
+    final note = normalizeRecordNoteForSave(_noteController.text);
+    if (name.isEmpty) {
+      CustomToast.show(context, '请输入联系人姓名', isError: true);
+      return;
+    }
+    if (!amount.isFinite || amount <= 0) {
+      CustomToast.show(context, '请输入有效金额', isError: true);
+      return;
+    }
+    if (noteError != null) {
+      CustomToast.show(context, noteError, isError: true);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _showNumpad = false;
+      _preparingSave = true;
+    });
+    try {
+      final contact = await _resolveIdentity(name);
+      if (contact == null || !mounted || !SecurityService().isUnlocked.value) {
+        return;
+      }
+      final editing = widget.editingGift;
+      if (editing?.relatedRecordId != null &&
+          (contact.id != editing!.guestId ||
+              _isReceived != editing.isReceived)) {
+        throw StateError('此记录已关联还礼，联系人和收送方向需与关联保持一致');
       }
       setState(() {
         _selectedGuest = contact;
         _relationship = contact.relationship;
       });
+      if (editing == null &&
+          !_linkChoiceMade &&
+          !await _selectLink(contact, onlyIfAvailable: true)) {
+        return;
+      }
+      if (!mounted || !SecurityService().isUnlocked.value) return;
+      final gift = editing?.copyWith(
+            guestId: contact.id ?? 0,
+            paymentMethod: _paymentMethod,
+            amount: amount,
+            isReceived: _isReceived,
+            eventType: _eventType,
+            eventBookId: _eventBookId,
+            date: _selectedDate,
+            note: note,
+          ) ??
+          Gift(
+            guestId: contact.id ?? 0,
+            paymentMethod: _paymentMethod,
+            amount: amount,
+            isReceived: _isReceived,
+            eventType: _eventType,
+            eventBookId: _eventBookId,
+            date: _selectedDate,
+            note: note,
+            relatedRecordId: _linkedGift?.id,
+            isReturned: _linkedGift != null,
+          );
+      final entries = [GiftEntry(gift: gift, guest: contact, lineNumber: 1)];
+      final review = _usesLedger
+          ? await _ledger.reviewEntries(entries, expectedRecords: [
+              if (editing != null) editing,
+              if (_linkedGift != null) _linkedGift!,
+            ])
+          : EntryReview(
+              entries: entries,
+              existing: const [],
+              guard: const EntryWriteGuard());
+      if (!mounted || !SecurityService().isUnlocked.value) return;
+      if (review.duplicates({}).isNotEmpty) {
+        final accepted = await showEntryReview(context, review,
+            decisions: _duplicateDecisions);
+        if (accepted == null ||
+            accepted.isEmpty ||
+            !mounted ||
+            !SecurityService().isUnlocked.value) {
+          return;
+        }
+      }
+      final linked = _linkedGift;
       final confirmed = await showRecordSaveConfirmation(context,
           amount: _amount,
-          name: name,
-          relationship: _relationship,
+          name: contact.name,
+          relationship: contact.relationship,
           date: DateFormat('yyyy-MM-dd').format(_selectedDate),
           isReceived: _isReceived,
           paymentMethod: _paymentMethod,
-          note: savedNote);
+          note: note,
+          linkedRecord: linked == null
+              ? null
+              : '${DateFormat('yyyy-MM-dd').format(linked.date)} · ${linked.eventType} · '
+                  '${linked.isReceived ? '收礼' : '送礼'} ¥${formatMoney(linked.amount)}');
       if (confirmed == true && mounted && SecurityService().isUnlocked.value) {
-        await _executeSave(name, amountDouble, savedNote);
+        await _executeSave(gift, contact, review.guard);
       }
     } catch (error) {
-      if (mounted) CustomToast.show(context, '无法确认联系人: $error', isError: true);
+      if (mounted) CustomToast.show(context, '核对未完成: $error', isError: true);
     } finally {
       if (mounted) setState(() => _preparingSave = false);
     }
   }
 
   Future<void> _executeSave(
-      String name, double amount, String? savedNote) async {
+      Gift gift, Guest guest, EntryWriteGuard guard) async {
     if (!SecurityService().isUnlocked.value) return;
     setState(() => _isSaving = true);
-
     try {
-      // 编辑模式：更新现有记录
-      if (widget.editingGift != null) {
-        final giftToUpdate = widget.editingGift!.copyWith(
-          guestId: _selectedGuest?.id ?? widget.editingGift!.guestId,
-          paymentMethod: _paymentMethod,
-          amount: amount,
-          isReceived: _isReceived,
-          eventType: _eventType,
-          eventBookId: _eventBookId,
-          date: _selectedDate,
-          note: savedNote,
-        );
-
-        final selected = _selectedGuest ?? widget.editingGuest;
-        final guestToUpdate =
-            selected?.copyWith(name: name, relationship: _relationship);
-        if (_db is _AddRecordStorageAdapter) {
-          await _db.saveEditedRecord(giftToUpdate, guestToUpdate);
+      if (_usesLedger) {
+        if (widget.editingGift != null) {
+          await _ledger.updateGiftWithGuest(gift, guest, guard: guard);
         } else {
-          // 外部测试适配接口保持不变；生产路径使用上方原子事务。
-          if (guestToUpdate?.id == null) throw StateError('此适配器不支持新建记录归属');
-          await _db.updateGift(giftToUpdate);
-          if (widget.editingGuest?.name != name ||
-              widget.editingGuest?.relationship != _relationship) {
-            await _db.updateGuest(guestToUpdate!);
-          }
+          await _ledger.insertGiftEntries([gift], [guest], guard: guard);
         }
-
-        if (mounted) {
-          CustomToast.show(context, '更新成功');
-          Navigator.pop(context, true);
+      } else if (widget.editingGift != null) {
+        if (guest.id == null) throw StateError('此适配器不支持新建记录归属');
+        await _db.updateGift(gift);
+        if (widget.editingGuest?.name != guest.name ||
+            widget.editingGuest?.relationship != guest.relationship) {
+          await _db.updateGuest(guest);
         }
       } else {
-        // 新增模式：创建新记录
-        final guest = _selectedGuest ??
-            Guest(
-              name: name,
-              relationship: _relationship,
-              stableId: newStableId(),
-            );
-
-        var relatedId =
-            guest.id == widget.prefillGuestId ? widget.relatedGiftId : null;
-        if (relatedId == null && guest.id != null) {
-          setState(() => _isSaving = false);
-          relatedId = _isReceived
-              ? await _checkAndSuggestLinkForReceived(name, amount)
-              : await _checkAndSuggestLink(name, amount);
-          if (!mounted || !SecurityService().isUnlocked.value) return;
-          setState(() => _isSaving = true);
-        }
-        final gift = Gift(
-          guestId: guest.id ?? 0,
-          paymentMethod: _paymentMethod,
-          amount: amount,
-          isReceived: _isReceived,
-          eventType: _eventType,
-          eventBookId: _eventBookId,
-          date: _selectedDate,
-          note: savedNote,
-          relatedRecordId: relatedId,
-          isReturned: relatedId != null,
-        );
-
         await _db.saveGiftWithGuest(gift, guest);
-
-        // 如果有预设关联记录，也标记原记录为已还
-        if (relatedId != null && _db is! _AddRecordStorageAdapter) {
-          await _db.updateReturnStatus(relatedId, isReturned: true);
-        }
-
-        if (mounted) {
-          CustomToast.show(context, '保存成功');
-          Navigator.pop(context, true);
+        if (gift.relatedRecordId != null) {
+          await _db.updateReturnStatus(gift.relatedRecordId!, isReturned: true);
         }
       }
-    } catch (e) {
       if (mounted) {
-        CustomToast.show(context, '保存失败: $e', isError: true);
+        CustomToast.show(context, widget.editingGift == null ? '保存成功' : '更新成功');
+        Navigator.pop(context, true);
       }
+    } catch (error) {
+      if (mounted) CustomToast.show(context, '保存失败: $error', isError: true);
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
-  }
-
-  /// 检查是否有匹配的未还收礼记录（用于送礼记录）
-  Future<int?> _checkAndSuggestLink(String guestName, double amount) async {
-    return _checkAndSuggestLinkGeneric(
-      guestName: guestName,
-      amount: amount,
-      getPendingGifts: _db.getUnreturnedGifts,
-      recordTypeLabel: '未还',
-      actionLabel: '已还',
-      accentColor: AppTheme.primaryColor,
-      icon: Icons.card_giftcard_rounded,
-    );
-  }
-
-  /// 检查是否有匹配的待收送礼记录（用于收礼记录）
-  Future<int?> _checkAndSuggestLinkForReceived(
-      String guestName, double amount) async {
-    return _checkAndSuggestLinkGeneric(
-      guestName: guestName,
-      amount: amount,
-      getPendingGifts: _db.getPendingReceipts,
-      recordTypeLabel: '待收',
-      actionLabel: '已收',
-      accentColor: AppTheme.accentColor,
-      icon: Icons.redeem_rounded,
-    );
-  }
-
-  /// 通用的关联检测方法
-  Future<int?> _checkAndSuggestLinkGeneric({
-    required String guestName,
-    required double amount,
-    required Future<List<Gift>> Function() getPendingGifts,
-    required String recordTypeLabel,
-    required String actionLabel,
-    required Color accentColor,
-    required IconData icon,
-  }) async {
-    try {
-      if (_selectedGuest?.id == null) return null;
-      final pendingGifts = await getPendingGifts();
-      final guests = await _db.getAllGuests();
-      final matchResult = _addRecordAssistService.findMatchingGift(
-        guestId: _selectedGuest!.id,
-        guestName: guestName,
-        eventType: _eventType,
-        pendingGifts: pendingGifts,
-        guests: guests,
-      );
-
-      if (matchResult == null || !mounted) return null;
-
-      final matchedGift = matchResult.matchedGift;
-
-      // 弹出关联建议对话框
-      final shouldLink = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AppDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Icon(Icons.link_rounded, color: accentColor),
-              const SizedBox(width: 12),
-              const Expanded(child: Text('关联提示')),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PrivacyAwareText('检测到 $guestName 有一笔$recordTypeLabel记录：'),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(icon, color: accentColor, size: 32),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PrivacyAwareText(
-                            '${matchedGift.eventType} ¥${formatMoney(matchedGift.amount)}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          Text(
-                            DateFormat('yyyy-MM-dd').format(matchedGift.date),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('是否将这笔记录关联到该记录，并标记为$actionLabel？'),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('不关联'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (SecurityService().isUnlocked.value) {
-                  Navigator.pop(ctx, true);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('关联'),
-            ),
-          ],
-        ),
-      );
-
-      if (shouldLink == true &&
-          matchedGift.id != null &&
-          SecurityService().isUnlocked.value) {
-        return matchedGift.id;
-      }
-    } catch (e) {
-      // 未确认关联时仍可保存独立记录，不提前更改旧记录状态。
-    }
-    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     return PrivacyGuard(
       onLocked: _hideOverlay,
-      child: AddRecordForm(
-        amount: _amount,
-        paymentMethod: _paymentMethod,
-        selectedContactLabel: _selectedGuest == null
-            ? null
-            : (_selectedGuest!.id == null
-                ? '新联系人 · 保存后建立档案'
-                : '已选联系人 · ' + contactIdentityDescription(_selectedGuest!)),
-        onPaymentChanged: (value) => setState(() => _paymentMethod = value),
-        isReceived: _isReceived,
-        eventType: _eventType,
-        relationship: _relationship,
-        selectedDate: _selectedDate,
-        isSaving: _isSaving,
-        showNumpad: _showNumpad,
-        nameController: _nameController,
-        noteController: _noteController,
-        nameFocusNode: _nameFocusNode,
-        nameLayerLink: _nameLayerLink,
-        onAmountChanged: (value) => setState(() => _amount = value),
-        onReceivedChanged: (value) => setState(() => _isReceived = value),
-        onEventTypeChanged: (value) => setState(() => _eventType = value),
-        onRelationshipChanged: (value) => setState(() => _relationship = value),
-        onNumpadVisibilityChanged: (value) =>
-            setState(() => _showNumpad = value),
-        onSelectDate: () => _selectDate(context),
-        onSave: _saveRecord,
-        onDigitPressed: _onDigitPressed,
-        onDelete: _onDelete,
-      ),
+      child: AbsorbPointer(
+          absorbing: _preparingSave || _isSaving,
+          child: AddRecordForm(
+            amount: _amount,
+            paymentMethod: _paymentMethod,
+            selectedContactLabel: _selectedGuest == null
+                ? null
+                : (_selectedGuest!.id == null
+                    ? '新联系人 · 保存后建立档案'
+                    : '已选联系人 · ${contactIdentityDescription(_selectedGuest!)}'),
+            onPaymentChanged: (value) => setState(() => _paymentMethod = value),
+            linkField: widget.editingGift != null
+                ? null
+                : Material(
+                    color: AppTheme.backgroundColor,
+                    borderRadius: BorderRadius.circular(16),
+                    child: ListTile(
+                      key: const ValueKey('record-link-field'),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                      leading: const Icon(Icons.link_rounded,
+                          color: AppTheme.primaryColor),
+                      title: const Text('关联往来'),
+                      subtitle: Text(_linkedGift == null
+                          ? (_linkChoiceMade
+                              ? '独立记录'
+                              : '选择要对应的${_isReceived ? '送礼' : '收礼'}')
+                          : '${_linkedGift!.eventType} · ¥${formatMoney(_linkedGift!.amount)} · ${DateFormat('yyyy-MM-dd').format(_linkedGift!.date)}'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: _openLinkPicker,
+                    ),
+                  ),
+            isReceived: _isReceived,
+            eventType: _eventType,
+            relationship: _relationship,
+            selectedDate: _selectedDate,
+            isSaving: _isSaving,
+            showNumpad: _showNumpad,
+            nameController: _nameController,
+            noteController: _noteController,
+            nameFocusNode: _nameFocusNode,
+            nameLayerLink: _nameLayerLink,
+            onAmountChanged: (value) => setState(() => _amount = value),
+            onReceivedChanged: (value) => setState(() {
+              _isReceived = value;
+              _clearLink();
+            }),
+            onEventTypeChanged: (value) => setState(() => _eventType = value),
+            onRelationshipChanged: (value) =>
+                setState(() => _relationship = value),
+            onNumpadVisibilityChanged: (value) =>
+                setState(() => _showNumpad = value),
+            onSelectDate: () => _selectDate(context),
+            onSave: _saveRecord,
+            onDigitPressed: _onDigitPressed,
+            onDelete: _onDelete,
+          )),
     );
   }
 }

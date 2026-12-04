@@ -14,6 +14,29 @@ class AddRecordMatchResult {
 class AddRecordAssistService {
   const AddRecordAssistService();
 
+  List<Gift> findLinkCandidates(
+      {required int guestId,
+      required bool isReceived,
+      required String eventType,
+      required List<Gift> pendingGifts}) {
+    final candidates = pendingGifts
+        .where((gift) =>
+            gift.id != null &&
+            gift.guestId == guestId &&
+            gift.isReceived != isReceived &&
+            !gift.isReturned &&
+            gift.relatedRecordId == null)
+        .toList();
+    candidates.sort((a, b) {
+      final byEvent = (b.eventType == eventType ? 1 : 0)
+          .compareTo(a.eventType == eventType ? 1 : 0);
+      if (byEvent != 0) return byEvent;
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.id!.compareTo(a.id!);
+    });
+    return candidates;
+  }
+
   List<Guest> filterGuests(
     List<Guest> guests,
     String query, {

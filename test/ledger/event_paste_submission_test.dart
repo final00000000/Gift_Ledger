@@ -4,6 +4,7 @@ import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/models/ledger/paste_preview.dart';
 import 'package:gift_ledger/services/ledger/ledger_service.dart';
+import 'package:gift_ledger/services/ledger/entry_review.dart';
 import 'package:gift_ledger/services/ledger/paste_submission.dart';
 
 final _book =
@@ -24,7 +25,10 @@ class _PasteStorage extends LedgerService {
   @override
   Future<List<Guest>> loadContacts() async => contacts;
   @override
-  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) async {
+  Future<List<Gift>> loadBookGifts(int id) async => [];
+  @override
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests,
+      {EntryWriteGuard? guard}) async {
     writes++;
     insertedContacts = guests;
     insertedGifts = gifts;
@@ -138,5 +142,48 @@ void main() {
                 row++ == 0 ? candidates.first : null),
         throwsStateError);
     expect(service.writes, 1);
+  });
+
+  test('取消重复核对后重试保留新联系人身份与逐行渠道', () async {
+    final service = _PasteStorage();
+    final selections = <int, (String, Guest)>{};
+    String? originalIdentity;
+    const rows = [
+      PasteRecord(
+          name: '新人', amountCents: 60000, lineNumber: 1, paymentMethod: 'cash'),
+      PasteRecord(
+          name: '新人',
+          amountCents: 60000,
+          lineNumber: 3,
+          paymentMethod: 'wechat'),
+    ];
+    await expectLater(
+        submitPasteRecords(
+            service: service,
+            book: _book,
+            records: rows,
+            canSubmit: () => true,
+            contactSelections: selections,
+            resolveContact: (_, candidates) async => candidates.single,
+            reviewEntries: (review) async {
+              originalIdentity = review.entries.first.guest.stableId;
+              expect(review.duplicates({}).keys, [1]);
+              return null;
+            }),
+        throwsStateError);
+    expect(service.writes, 0);
+    await submitPasteRecords(
+        service: service,
+        book: _book,
+        records: rows,
+        canSubmit: () => true,
+        contactSelections: selections,
+        resolveContact: (_, __) async => throw StateError('已确认身份应复用'),
+        reviewEntries: (review) async {
+          expect(review.entries.first.guest.stableId, originalIdentity);
+          return [review.entries.last];
+        });
+    expect(service.insertedGifts.single.paymentMethod, 'wechat');
+    expect(service.insertedGifts.single.amount, 600);
   });
 }

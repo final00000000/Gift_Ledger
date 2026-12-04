@@ -4,6 +4,9 @@ import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/add_record_screen.dart';
 import 'package:gift_ledger/services/config_service.dart';
+import 'package:gift_ledger/models/event_book.dart';
+import 'package:gift_ledger/services/ledger/ledger_service.dart';
+import 'package:gift_ledger/services/ledger/entry_review.dart';
 import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -30,6 +33,32 @@ class PendingIdentityStorage extends IdentityStorage {
             eventType: '婚礼',
             date: DateTime(2026, 1, 1))
       ];
+}
+
+class ReviewedSingleStorage extends LedgerService {
+  final book = EventBook(id: 1, name: '婚礼礼簿', type: '婚礼', date: DateTime(2026));
+  final existing = Gift(
+      id: 30,
+      guestId: 2,
+      amount: 500,
+      isReceived: true,
+      eventType: '婚礼',
+      eventBookId: 1,
+      date: DateTime(2026),
+      paymentMethod: 'cash');
+  Gift? saved;
+  EntryWriteGuard? savedGuard;
+  @override
+  Future<EventBook?> loadBook(int id) async => book;
+  @override
+  Future<List<Gift>> loadBookGifts(int id) async => [existing];
+  @override
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests,
+      {EntryWriteGuard? guard}) async {
+    saved = gifts.single;
+    savedGuard = guard;
+    return gifts.length;
+  }
 }
 
 Finder get nameField => find.byWidgetPredicate(
@@ -157,15 +186,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存记录'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('确认写入'));
-    await tester.pumpAndSettle();
     expect(storage.lastCreatedGift, isNull);
-    expect(find.text('关联提示'), findsOneWidget);
-    await tester.tap(find.text('关联'));
+    expect(find.text('张三的往来'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('link-choice-12')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('使用此关联'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认写入'));
     await tester.pumpAndSettle();
     expect(storage.lastCreatedGift?.relatedRecordId, 12);
     expect(storage.lastCreatedGift?.guestId, 2);
     expect(storage.lastCreatedGift?.isReturned, isTrue);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('活动单笔查重可返回修改，确认保留后携带核对版本写入', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ledger = ReviewedSingleStorage();
+    await tester.pumpWidget(MaterialApp(
+        home: AddRecordScreen(
+      prefillGuestId: 2,
+      prefillGuestName: '张三',
+      prefillAmount: 500,
+      prefillIsReceived: true,
+      initialEventBookId: 1,
+      storageService: IdentityStorage([one, two]),
+      ledgerService: ledger,
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('核对本次录入'), findsOneWidget);
+    expect(ledger.saved, isNull);
+    await tester.tap(find.byTooltip('返回修改'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确实是另一笔'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认录入 1 笔'));
+    await tester.pumpAndSettle();
+    expect(ledger.saved, isNull);
+    await tester.tap(find.text('确认写入'));
+    await tester.pumpAndSettle();
+    expect(ledger.saved?.guestId, 2);
+    expect(ledger.savedGuard?.books.keys, [1]);
     await tester.pump(const Duration(seconds: 3));
   });
 }

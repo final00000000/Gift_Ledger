@@ -6,6 +6,7 @@ import '../models/gift.dart';
 import '../models/guest.dart';
 import '../models/ledger/model_values.dart';
 import 'ledger/ledger_snapshot.dart';
+import 'ledger/entry_review.dart';
 import 'ledger/web_write_lock_stub.dart'
     if (dart.library.js_interop) 'ledger/web_write_lock_browser.dart';
 part 'ledger/web_statistics.part.dart';
@@ -257,8 +258,10 @@ class NativeDatabaseService with WebLedgerStatistics {
     await insertGiftEntries([gift], [guest]);
   }
 
-  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) =>
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests,
+          {EntryWriteGuard? guard}) =>
       _write((s) {
+        _checkEntryGuard(s, guard);
         if (gifts.length != guests.length) throw ArgumentError('联系人和记录数量不一致');
         final insertedIds = <String, int>{};
         final existing = {
@@ -283,6 +286,7 @@ class NativeDatabaseService with WebLedgerStatistics {
             final source = rows.firstWhere((r) => r['id'] == related);
             if (source['guestId'] != id ||
                 source['isReceived'] == (gifts[i].isReceived ? 1 : 0) ||
+                source['isReturned'] == 1 ||
                 source['relatedRecordId'] != null) {
               throw StateError('关联记录身份、方向或状态已变化');
             }
@@ -364,7 +368,10 @@ class NativeDatabaseService with WebLedgerStatistics {
         }
         _update(s, 'gifts', {...row, 'attachmentIds': jsonEncode(ids)});
       });
-  Future<void> updateGiftWithGuest(Gift gift, Guest? guest) => _write((s) {
+  Future<void> updateGiftWithGuest(Gift gift, Guest? guest,
+          {EntryWriteGuard? guard}) =>
+      _write((s) {
+        _checkEntryGuard(s, guard);
         var savedGift = gift;
         if (guest != null && guest.id == null) {
           savedGift =
@@ -377,6 +384,23 @@ class NativeDatabaseService with WebLedgerStatistics {
         if (_update(s, 'gifts', savedGift.toMap()) != 1)
           throw StateError('记录不存在');
       });
+  void _checkEntryGuard(Map<String, dynamic> snapshot, EntryWriteGuard? guard) {
+    if (guard == null) return;
+    final books = {
+      for (final row in snapshotRows(snapshot, 'eventBooks'))
+        row['id'] as int: EventBook.fromMap(row)
+    };
+    final gifts = snapshotRows(snapshot, 'gifts').map(Gift.fromMap).toList();
+    for (final id in guard.books.keys) {
+      guard.checkBook(
+          id, books[id], gifts.where((g) => g.eventBookId == id).toList());
+    }
+    final byId = {for (final gift in gifts) gift.id: gift};
+    for (final id in guard.records.keys) {
+      guard.checkRecord(id, byId[id]);
+    }
+  }
+
   Future<Map<String, dynamic>> exportSnapshot() async {
     await _ensureInitialized();
     await _pendingWrite;

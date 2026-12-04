@@ -6,9 +6,11 @@ import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/batch_add_screen.dart';
 import 'package:gift_ledger/services/config_service.dart';
 import 'package:gift_ledger/services/ledger/ledger_service.dart';
+import 'package:gift_ledger/services/ledger/entry_review.dart';
 import 'package:gift_ledger/services/security_service.dart';
 import 'package:gift_ledger/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:gift_ledger/theme/app_theme.dart';
 
 class BatchRecordingService extends LedgerService {
   BatchRecordingService(this.contacts);
@@ -19,7 +21,13 @@ class BatchRecordingService extends LedgerService {
   @override
   Future<List<Guest>> loadContacts() async => contacts;
   @override
-  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) async {
+  Future<EventBook?> loadBook(int id) async =>
+      EventBook(id: id, name: '婚礼', type: '婚礼', date: DateTime(2026, 1, 1));
+  @override
+  Future<List<Gift>> loadBookGifts(int id) async => [];
+  @override
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests,
+      {EntryWriteGuard? guard}) async {
     calls++;
     savedGifts = gifts;
     savedGuests = guests;
@@ -68,6 +76,9 @@ void main() {
     expect(service.calls, 0);
     await tester.tap(find.text('亲戚 · 编号 2'));
     await tester.pumpAndSettle();
+    expect(service.calls, 0);
+    await tester.tap(find.text('确认录入 2 笔'));
+    await tester.pumpAndSettle();
     expect(service.calls, 1);
     expect(service.savedGuests.map((guest) => guest.id), [1, 2]);
     expect(service.savedGifts.map((gift) => gift.guestId), [1, 2]);
@@ -87,6 +98,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.calls, 0);
     expect(service.savedGuests, isEmpty);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('320宽大字逐行渠道可操作且布局不溢出', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.lightTheme,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!),
+      home: BatchAddScreen(
+          eventBook: EventBook(
+              id: 1, name: '婚礼', type: '婚礼', date: DateTime(2026, 1, 1)),
+          ledgerService: BatchRecordingService([])),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const ValueKey('batch-payment-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('batch-payment-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('微信').last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('逐行指定微信后更改默认渠道，实际写入各行独立渠道', (tester) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = BatchRecordingService([]);
+    await _pump(tester, service);
+    await tester.enterText(fields('姓名').at(0), '甲');
+    await tester.enterText(fields('金额').at(0), '100');
+    await tester.enterText(fields('姓名').at(1), '乙');
+    await tester.enterText(fields('金额').at(1), '200');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    Future<void> choose(String key, String channel) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(channel).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('batch-default-payment', '现金');
+    await choose('batch-payment-1', '微信');
+    await choose('batch-default-payment', '支付宝');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('收礼 · 支付宝 · 1 笔'), findsOneWidget);
+    expect(find.text('收礼 · 微信 · 1 笔'), findsOneWidget);
+    await tester.tap(find.text('确认录入 2 笔'));
+    await tester.pumpAndSettle();
+    expect(
+        service.savedGifts.map((g) => g.paymentMethod), ['alipay', 'wechat']);
     await tester.pump(const Duration(seconds: 3));
   });
 }

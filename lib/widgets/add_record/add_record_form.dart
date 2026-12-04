@@ -18,6 +18,7 @@ class AddRecordForm extends StatelessWidget {
     this.paymentMethod = 'unknown',
     this.selectedContactLabel,
     this.onPaymentChanged,
+    this.linkField,
     required this.isReceived,
     required this.eventType,
     required this.relationship,
@@ -43,6 +44,7 @@ class AddRecordForm extends StatelessWidget {
   final String paymentMethod;
   final String? selectedContactLabel;
   final ValueChanged<String>? onPaymentChanged;
+  final Widget? linkField;
   final bool isReceived;
   final String eventType;
   final String relationship;
@@ -123,6 +125,10 @@ class AddRecordForm extends StatelessWidget {
                           _buildPremiumTypeSelector(context, accentColor)),
                       const SizedBox(height: 24),
                       _buildNeoSection('基本信息', _buildInfoSection(context)),
+                      if (linkField != null) ...[
+                        const SizedBox(height: 20),
+                        linkField!,
+                      ],
                       const SizedBox(height: 24),
                       _buildNeoSection('高级选项', _buildAdvancedSection(context)),
                       const SizedBox(height: 24),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/event_book.dart';
 import '../models/ledger/paste_preview.dart';
+import '../models/ledger/model_values.dart';
 import '../services/ledger/paste_parser.dart';
 import '../services/security_service.dart';
 import '../theme/app_theme.dart';
@@ -15,15 +16,9 @@ import '../widgets/paste_import/paste_source_panel.dart';
 import '../widgets/paste_import/paste_summary.dart';
 import '../widgets/privacy/privacy_guard.dart';
 import '../widgets/privacy_aware_text.dart';
+import '../widgets/add_record/payment_method_field.dart';
 
-const _paymentMethods = {
-  'unknown': '未分类',
-  'cash': '现金',
-  'wechat': '微信',
-  'alipay': '支付宝',
-  'bank': '银行卡',
-  'other': '其他',
-};
+const _paymentMethods = PaymentMethods.labels;
 
 /// 只负责名单核对；调用方在一次事务内检查封账、确认联系人身份并写入。
 class PasteImportScreen extends StatefulWidget {
@@ -33,12 +28,14 @@ class PasteImportScreen extends StatefulWidget {
     required this.onSubmit,
     this.initialIsReceived = true,
     this.initialPaymentMethod = 'unknown',
+    this.onResetReview,
   });
 
   final EventBook eventBook;
   final Future<void> Function(List<PasteRecord>) onSubmit;
   final bool initialIsReceived;
   final String initialPaymentMethod;
+  final VoidCallback? onResetReview;
 
   @override
   State<PasteImportScreen> createState() => _PasteImportScreenState();
@@ -52,6 +49,7 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
   List<PasteLine> _visibleLines = const [];
   Set<int> _excluded = {};
   Set<int> _confirmedDuplicates = {};
+  final _rowPayments = <int, String>{};
   late bool _isReceived;
   late String _paymentMethod;
   bool _parsing = false;
@@ -93,7 +91,11 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
           _error = result.error;
         } else {
           _preview = result;
-          if (resetSelection) _excluded = {};
+          if (resetSelection) {
+            _excluded = {};
+            _rowPayments.clear();
+            widget.onResetReview?.call();
+          }
           _confirmedDuplicates = {};
           _refreshSelection();
         }
@@ -146,6 +148,9 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
       builder: (_) => PasteLineEditor(line: line),
     );
     if (result == null || !mounted) return;
+    if (parsePasteText(result).lines.single.record?.name != line.record?.name) {
+      _rowPayments.remove(line.lineNumber);
+    }
     final rawLines =
         _input.text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
     rawLines[line.lineNumber - 1] = result;
@@ -158,7 +163,8 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
     final selection = _selection;
     if (_submitting ||
         selection == null ||
-        !selection.canSubmit ||
+        selection.records.isEmpty ||
+        selection.invalidCount > 0 ||
         !SecurityService().isUnlocked.value) {
       return;
     }
@@ -169,13 +175,15 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
     try {
       final records = selection.records
           .map((record) => record.withDefaults(
-              isReceived: _isReceived, paymentMethod: _paymentMethod))
+              isReceived: _isReceived,
+              paymentMethod: _rowPayments[record.lineNumber] ?? _paymentMethod))
           .toList(growable: false);
       await widget.onSubmit(records);
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
-        setState(() => _error = '本次名单尚未录入。请确认联系人选择和活动状态后重试，名单已保留。');
+        final message = error is StateError ? error.message : '请检查活动状态后重试';
+        setState(() => _error = '本次名单尚未录入，填写内容已保留。$message');
         if (_scroll.hasClients) _scroll.jumpTo(0);
       }
     } finally {
@@ -356,6 +364,19 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
           isExcluded: _excluded.contains(line.lineNumber),
           isDuplicate: _selection!.duplicateLines.contains(line.lineNumber),
           isConfirmed: _confirmedDuplicates.contains(line.lineNumber),
+          deferDuplicateReview: true,
+          paymentField: PaymentMethodField(
+            key: ValueKey('paste-payment-${line.lineNumber}'),
+            value: _rowPayments[line.lineNumber] ?? 'default',
+            defaultValue: _paymentMethod,
+            onChanged: (value) => setState(() {
+              if (value == 'default') {
+                _rowPayments.remove(line.lineNumber);
+              } else {
+                _rowPayments[line.lineNumber] = value;
+              }
+            }),
+          ),
           onEdit: () => _editLine(line),
           onToggleExcluded: () => _toggleExcluded(line.lineNumber),
           onConfirmDuplicate: () => setState(() {
@@ -371,7 +392,8 @@ class _PasteImportScreenState extends State<PasteImportScreen> {
               ? null
               : _preview == null
                   ? _parse
-                  : _selection!.canSubmit
+                  : _selection!.records.isNotEmpty &&
+                          _selection!.invalidCount == 0
                       ? _submit
                       : null,
           icon: Icon(_preview == null

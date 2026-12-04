@@ -6,12 +6,14 @@ import 'package:gift_ledger/models/event_book.dart';
 import 'package:gift_ledger/models/ledger/paste_preview.dart';
 import 'package:gift_ledger/screens/paste_import_screen.dart';
 import 'package:gift_ledger/services/security_service.dart';
+import 'package:gift_ledger/widgets/app_selection.dart';
+import 'package:gift_ledger/widgets/paste_import/paste_defaults_panel.dart';
 
 void main() {
   setUp(SecurityService().unlock);
   tearDown(SecurityService().lock);
 
-  testWidgets('解析只预览，显式处理重复后只提交一次', (tester) async {
+  testWidgets('解析预览后交由身份核对流程处理重复，提交期间防止重复点击', (tester) async {
     List<PasteRecord>? saved;
     var calls = 0;
     final save = Completer<void>();
@@ -22,10 +24,7 @@ void main() {
     });
     await _parse(tester, '张三 500\n张三 500');
     expect(calls, 0);
-    expect(_confirmButton(tester).onPressed, isNull);
-    await _reveal(tester, find.text('确认保留'));
-    await tester.tap(find.text('确认保留'));
-    await tester.pump();
+    expect(_confirmButton(tester).onPressed, isNotNull);
     await tester.tap(find.text('确认录入 2 笔'));
     await tester.pump();
     expect(calls, 1);
@@ -89,6 +88,42 @@ void main() {
     expect(find.text('确认录入 1 笔'), findsOneWidget);
     expect(_confirmButton(tester).onPressed, isNotNull);
     expect(find.text('修改第 1 行'), findsNothing);
+  });
+
+  testWidgets('名单逐行渠道独立、恢复跟随默认且失败后保留选择', (tester) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    List<PasteRecord>? saved;
+    await _open(tester, onSubmit: (records) async {
+      saved = records;
+      throw StateError('保存失败');
+    });
+    Future<void> choose(Finder field, String text) async {
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    Finder defaults() => find.descendant(
+        of: find.byType(PasteDefaultsPanel),
+        matching: find.byType(AppSelectionField<String>));
+    await choose(defaults(), '现金');
+    await _parse(tester, '甲 100\n乙 200');
+    await choose(find.byKey(const ValueKey('paste-payment-2')), '微信');
+    await tester.ensureVisible(find.byKey(const ValueKey('paste-defaults')));
+    await tester.tap(find.text('收礼 · 现金'));
+    await tester.pumpAndSettle();
+    await choose(defaults(), '支付宝');
+    await tester.tap(find.text('确认录入 2 笔'));
+    await tester.pumpAndSettle();
+    expect(saved!.map((r) => r.paymentMethod), ['alipay', 'wechat']);
+    await choose(find.byKey(const ValueKey('paste-payment-2')), '跟随默认 · 支付宝');
+    await tester.tap(find.text('确认录入 2 笔'));
+    await tester.pumpAndSettle();
+    expect(saved!.map((r) => r.paymentMethod), ['alipay', 'alipay']);
   });
 }
 

@@ -13,6 +13,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/events/event_ledger_header.dart';
 import '../widgets/ledger/ledger_design.dart';
 import '../services/ledger/ledger_service.dart';
+import '../widgets/ledger/entry_review_sheet.dart';
 import '../services/ledger/paste_submission.dart';
 import '../models/ledger/model_values.dart';
 import '../widgets/events/paste_contact_picker.dart';
@@ -262,19 +263,28 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 final navigator = Navigator.of(context);
                 if (!await _canEdit() || !mounted) return;
                 navigator.pop();
+                final decisions = <String, bool>{};
+                final contactSelections = <int, (String, Guest)>{};
                 await navigator.push(MaterialPageRoute(
-                    builder: (_) => PasteImportScreen(
+                    builder: (pasteContext) => PasteImportScreen(
                         eventBook: _book,
+                        onResetReview: () {
+                          decisions.clear();
+                          contactSelections.clear();
+                        },
                         onSubmit: (records) async {
                           await submitPasteRecords(
                               service: _ledger,
                               book: _book,
                               records: records,
+                              contactSelections: contactSelections,
+                              reviewEntries: (review) => showEntryReview(
+                                  pasteContext, review, decisions: decisions),
                               canSubmit: () =>
                                   mounted && _securityService.isUnlocked.value,
                               resolveContact: (row, candidates) =>
                                   pickPasteContact(
-                                      context, row.name, candidates,
+                                      pasteContext, row.name, candidates,
                                       lineNumber: row.lineNumber,
                                       amountCents: row.amountCents));
                         })));
