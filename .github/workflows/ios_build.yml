@@ -12,12 +12,23 @@ on:
           - beta
         default: stable
       release_tag:
-        description: 可选，上传到指定 GitHub Release（如 v1.4.1）
+        description: 可选，上传到指定 GitHub Release 草稿（如 v1.4.3）
         required: false
         type: string
-  push:
-    tags:
-      - "v*"
+  workflow_call:
+    inputs:
+      channel:
+        type: string
+        default: stable
+      release_tag:
+        type: string
+        default: ''
+      release_notes:
+        type: string
+        default: ''
+      upload_to_release:
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.inputs.release_tag || github.ref }}
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: subosito/flutter-action@v2
         with:
@@ -44,8 +55,8 @@ jobs:
           python tool/resolve_release_metadata.py \
             --pubspec pubspec.yaml \
             --event-name "${{ github.event_name }}" \
-            --input-channel "${{ github.event.inputs.channel }}" \
-            --input-release-tag "${{ github.event.inputs.release_tag }}" \
+            --input-channel "${{ inputs.channel }}" \
+            --input-release-tag "${{ inputs.release_tag }}" \
             --ref-name "${{ github.ref_name }}" \
             --platform ios \
             --github-output "${GITHUB_OUTPUT}"
@@ -54,7 +65,10 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS archive (no codesign)
-        run: flutter build ios --no-codesign --release
+        run: |
+          flutter build ios --no-codesign --release \
+            --build-name "${{ steps.meta.outputs.semver }}" \
+            --build-number "${{ steps.meta.outputs.build_number }}"
 
       - name: Export unsigned IPA from archive
         run: |
@@ -78,11 +92,12 @@ jobs:
           retention-days: 7
 
       - name: Ensure Release exists
-        if: ${{ github.event_name == 'push' || github.event.inputs.release_tag != '' }}
+        if: ${{ github.event_name == 'push' || inputs.release_tag != '' || inputs.upload_to_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
           CHANNEL: ${{ steps.meta.outputs.channel }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
@@ -90,12 +105,14 @@ jobs:
             exit 0
           fi
 
-          args=(release create "$RELEASE_TAG" --title "Gift Ledger ${RELEASE_TAG}")
+          args=(release create "$RELEASE_TAG" --draft --title "Gift Ledger ${RELEASE_TAG}")
           if [ "$CHANNEL" = "beta" ]; then
             args+=(--prerelease)
           fi
 
-          if [ -s "RELEASE_NOTES.md" ]; then
+          if [ -n "$RELEASE_NOTES" ]; then
+            args+=(--notes "$RELEASE_NOTES")
+          elif [ -s "RELEASE_NOTES.md" ]; then
             args+=(--notes-file "RELEASE_NOTES.md")
           else
             args+=(--notes "Gift Ledger ${CHANNEL} ${RELEASE_TAG}")
@@ -104,7 +121,7 @@ jobs:
           gh "${args[@]}" || gh release view "$RELEASE_TAG"
 
       - name: Upload unsigned IPA to GitHub Release
-        if: ${{ github.event_name == 'push' || github.event.inputs.release_tag != '' }}
+        if: ${{ github.event_name == 'push' || inputs.release_tag != '' || inputs.upload_to_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}

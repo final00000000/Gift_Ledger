@@ -2,7 +2,13 @@
 
 本文档说明 `pubspec.yaml`、GitHub Actions `publish-updates.yml` 手动发布参数，以及 Android `versionCode` 的填写规则。
 
-当前 stable 为 `1.4.2+1040299`，对应 GitHub Release tag `v1.4.2`。
+当前 stable 为 `1.4.3+1040399`，对应 GitHub Release tag `v1.4.3`。
+
+标签发布由 `publish-updates.yml` 统一构建 Android、Windows 和 iOS。各平台先将附件上传到 Release 草稿，四个安装包全部到齐后再公开发布，随后更新应用内更新清单，以兼容 GitHub 不可变 Release。
+
+单独运行 iOS 工作流仍会生成 Actions 构建产物，填写 `release_tag` 时会上传到对应 Release 草稿。正式公开完整版本通过 `publish-updates.yml` 完成。
+
+`v1.4.2` 因旧流程提前公开不可变 Release 导致附件上传失败，已标记发布未完成，后续使用 `v1.4.3`。
 
 ---
 

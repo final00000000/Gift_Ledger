@@ -1,8 +1,8 @@
-# Release Notes - v1.4.2
+# Release Notes - v1.4.3
 
-## 🎉 随礼记 v1.4.2
+## 🎉 随礼记 v1.4.3
 
-2026-12-04 发布 · stable 通道 · Build 1040299
+2026-12-04 发布 · stable 通道 · Build 1040399
 
 本次更新完善回礼关联和批量录入，支持为每个人单独选择收付款渠道，并在保存前核对疑似重复记录。
 
@@ -18,13 +18,14 @@
 - 保存时重新检查封账和关联状态，记录发生变化后返回重新核对，批量保存失败时整批回滚。
 - 修复名单粘贴入口的页面上下文失效，保留取消核对后的联系人选择，并在重新解析时清理旧选择。
 - 修复连续录入日期区域在 320px 窄屏及大字体下溢出的问题。
+- 修复不可变 Release 的附件上传失败，所有平台安装包齐全后再公开版本并更新应用内更新清单。此前发布未完成的 `v1.4.2` 由本版本接续。
 
 ## 📦 发布产物
 
-- Android ARMv7 使用 `gift_ledger-stable-android-v1.4.2-build1040299-armeabi-v7a.apk`
-- Android ARM64 使用 `gift_ledger-stable-android-v1.4.2-build1040299-arm64-v8a.apk`
-- Windows 安装器为 `gift_ledger-stable-windows-v1.4.2-build1040299-setup.exe`
-- iOS 未签名 IPA 为 `gift_ledger-stable-ios-v1.4.2-build1040299-unsigned.ipa`
+- Android ARMv7 使用 `gift_ledger-stable-android-v1.4.3-build1040399-armeabi-v7a.apk`
+- Android ARM64 使用 `gift_ledger-stable-android-v1.4.3-build1040399-arm64-v8a.apk`
+- Windows 安装器为 `gift_ledger-stable-windows-v1.4.3-build1040399-setup.exe`
+- iOS 未签名 IPA 为 `gift_ledger-stable-ios-v1.4.3-build1040399-unsigned.ipa`
 
 ## 💾 升级与安装
 

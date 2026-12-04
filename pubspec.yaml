@@ -1,8 +1,8 @@
 name: gift_ledger
 description: "份子钱记账 - 礼金收支追踪与管理"
 publish_to: 'none'
-# build number 规则：稳定版 1.4.2 -> 1040299；预发布版 1.4.2-beta.2 -> 1040202。
-version: 1.4.2+1040299
+# build number 规则：稳定版 1.4.3 -> 1040399；预发布版 1.4.3-beta.2 -> 1040302。
+version: 1.4.3+1040399
 
 environment:
   sdk: ^3.2.0

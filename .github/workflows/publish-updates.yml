@@ -33,6 +33,8 @@ jobs:
   android:
     name: Build Android Release
     runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.meta.outputs.release_tag }}
 
     steps:
       - name: Checkout
@@ -195,7 +197,7 @@ jobs:
             exit 0
           fi
 
-          args=(release create "$RELEASE_TAG" --title "Gift Ledger ${RELEASE_TAG}")
+          args=(release create "$RELEASE_TAG" --draft --title "Gift Ledger ${RELEASE_TAG}")
           if [ "$CHANNEL" = "beta" ]; then
             args+=(--prerelease)
           fi
@@ -393,7 +395,7 @@ jobs:
             exit 0
           }
 
-          $args = @('release', 'create', $env:RELEASE_TAG, '--title', "Gift Ledger $env:RELEASE_TAG")
+          $args = @('release', 'create', $env:RELEASE_TAG, '--draft', '--title', "Gift Ledger $env:RELEASE_TAG")
           if ($env:CHANNEL -eq 'beta') {
             $args += '--prerelease'
           }
@@ -464,12 +466,42 @@ jobs:
           path: build/release-metadata/windows.json
           if-no-files-found: error
 
+  ios:
+    name: Build iOS Release
+    uses: ./.github/workflows/ios_build.yml
+    with:
+      channel: ${{ github.event.inputs.channel || 'stable' }}
+      release_tag: ${{ github.event.inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+      release_notes: ${{ github.event.inputs.release_notes || '' }}
+      upload_to_release: true
+    secrets: inherit
+
+  publish:
+    name: Publish Complete Release
+    runs-on: ubuntu-latest
+    needs:
+      - android
+      - windows
+      - ios
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.android.outputs.release_tag }}
+
+      - name: Verify assets and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.android.outputs.release_tag }}
+        run: python tool/publish_release.py "$RELEASE_TAG"
+
   manifest:
     name: Publish Update Manifest
     runs-on: ubuntu-latest
     needs:
       - android
       - windows
+      - publish
 
     steps:
       - name: Checkout default branch
