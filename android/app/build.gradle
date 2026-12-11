@@ -33,8 +33,58 @@ if (keystorePropertiesFile.exists()) {
 def isReleaseBuild = gradle.startParameter.taskNames.any {
     it.toLowerCase().contains('release')
 }
-if (!keystorePropertiesFile.exists() && isReleaseBuild) {
-    logger.warn('未找到 android/key.properties：release 构建将使用调试签名，不能用于发布或覆盖升级。')
+def configuredKeystorePath = keystoreProperties.getProperty('storeFile')
+def configuredKeystore = configuredKeystorePath ? rootProject.file(configuredKeystorePath) : null
+
+if (isReleaseBuild && (!keystorePropertiesFile.exists() || !configuredKeystore?.exists())) {
+    def signingRepoUrl = System.getenv('GIFT_LEDGER_SIGNING_REPO') ?: 'https://github.com/final00000000/Gift_Ledger-signing.git'
+    def signingRepoDir = new File(System.getProperty('user.home'), '.gift-ledger/release-signing')
+
+    def runGit = { List<String> gitArgs ->
+        def command = ['git'] + gitArgs
+        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8')
+        def exitCode = process.waitFor()
+        if (exitCode != 0) {
+            throw new GradleException("获取 release 签名失败（git ${gitArgs[0]}，退出码 ${exitCode}）。请确认已登录 GitHub 且有 ${signingRepoUrl} 的读取权限。${output ? '\n' + output : ''}")
+        }
+        output
+    }
+
+    if (new File(signingRepoDir, '.git').exists()) {
+        runGit(['-C', signingRepoDir.absolutePath, 'pull', '--ff-only'])
+    } else {
+        if (signingRepoDir.exists()) {
+            throw new GradleException("release 签名缓存目录存在但不是 Git 仓库：${signingRepoDir}")
+        }
+        signingRepoDir.parentFile.mkdirs()
+        runGit(['clone', '--depth', '1', signingRepoUrl, signingRepoDir.absolutePath])
+    }
+
+    def remotePropertiesFile = new File(signingRepoDir, 'keystore.properties')
+    def remoteKeystoreFile = new File(signingRepoDir, 'gift-ledger-release.jks')
+    if (!remotePropertiesFile.exists() || !remoteKeystoreFile.exists()) {
+        throw new GradleException("私有签名仓库缺少 keystore.properties 或 gift-ledger-release.jks：${signingRepoUrl}")
+    }
+
+    keystoreProperties.clear()
+    remotePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+    keystoreProperties.setProperty('storeFile', remoteKeystoreFile.absolutePath)
+    logger.lifecycle("已从私有签名仓库加载 release 签名：${signingRepoUrl}")
+}
+
+if (isReleaseBuild) {
+    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each { propertyName ->
+        if (!keystoreProperties.getProperty(propertyName)) {
+            throw new GradleException("release 签名配置缺少 ${propertyName}。请检查私有签名仓库中的 keystore.properties。")
+        }
+    }
+    def finalKeystore = rootProject.file(keystoreProperties.getProperty('storeFile'))
+    if (!finalKeystore.exists()) {
+        throw new GradleException("release keystore 文件不存在：${finalKeystore}")
+    }
 }
 
 android {
@@ -57,7 +107,7 @@ android {
     }
 
     signingConfigs {
-        if (keystorePropertiesFile.exists()) {
+        if (!keystoreProperties.isEmpty()) {
             release {
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
@@ -81,8 +131,7 @@ android {
     buildTypes {
         release {
             // 发布包使用固定 release keystore，确保后续版本可覆盖安装。
-            // 未配置 android/key.properties 时回退调试签名，仅用于本地验证。
-            signingConfig(keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug)
+            signingConfig signingConfigs.release
 
             // 启用代码压缩和混淆以最小化 APK 大小
             minifyEnabled true
