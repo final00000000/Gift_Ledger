@@ -1,0 +1,405 @@
+part of 'pin_code_dialog.dart';
+
+/// PIN 弹窗的主题化展示；安全校验状态由主文件持有。
+extension _PinCodeDialogView on _PinCodeDialogState {
+  Widget _buildDialog(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final needsScroll =
+        _mode == _DialogMode.setHint || _mode == _DialogMode.forgotPassword;
+
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.only(bottom: needsScroll ? bottomInset : 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.colors(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 16),
+              // 拖动条
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.colors(context).border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 32),
+              // 标题
+              Text(
+                _displayTitle,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.colors(context).textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // 根据模式显示不同内容
+              if (_mode == _DialogMode.setHint)
+                _buildHintForm()
+              else if (_mode == _DialogMode.forgotPassword)
+                _buildForgotPasswordForm()
+              else
+                _buildPinInput(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPinInput() {
+    return Column(
+      children: [
+        // 动态提示语（剩余次数或锁定倒计时）
+        if (_isLockedOutForPinEntry)
+          Text(
+            '锁定中，请在 $_timerText 后重试',
+            style: TextStyle(
+                color: AppTheme.colors(context).error,
+                fontWeight: FontWeight.bold),
+          )
+        else if (!widget.isSettingPin &&
+            _mode == _DialogMode.enterPin &&
+            _remainingAttempts < 5)
+          Text(
+            '密码错误，还剩 $_remainingAttempts 次机会',
+            style: TextStyle(
+                color: AppTheme.colors(context).warning,
+                fontWeight: FontWeight.w600,
+                fontSize: 13),
+          )
+        else
+          const SizedBox(height: 18), // 占位保持高度一致
+        const SizedBox(height: 32),
+        // 密码点
+        AnimatedBuilder(
+          animation: _shakeAnimation,
+          builder: (context, child) {
+            final offset = _shakeAnimation.value *
+                10 *
+                ((_shakeController.value * 3).toInt().isEven ? 1 : -1);
+            return Transform.translate(
+              offset: Offset(offset, 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(6, (index) {
+                  final isFilled = index < _pin.length;
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: isFilled
+                          ? AppTheme.colors(context).primary
+                          : AppTheme.colors(context).background,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isFilled
+                            ? AppTheme.colors(context).primary
+                            : AppTheme.colors(context).border,
+                        width: 2,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            );
+          },
+        ),
+        // 忘记密码按钮（仅在验证模式下显示）
+        if (!widget.isSettingPin && _mode == _DialogMode.enterPin) ...[
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: _showForgotPassword,
+            child: Text(
+              '忘记密码？',
+              style: TextStyle(
+                color: AppTheme.colors(context).primary,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ] else
+          const SizedBox(height: 40),
+        // 数字键盘
+        _buildNumpad(),
+      ],
+    );
+  }
+
+  Widget _buildHintForm() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        children: [
+          Text(
+            '设置提示问题可在忘记密码时找回',
+            style: TextStyle(
+              color: AppTheme.colors(context).textSecondary,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 24),
+          // 问题输入框
+          TextField(
+            controller: _questionController,
+            decoration: InputDecoration(
+              labelText: '提示问题 *',
+              hintText: '例如：我的宠物叫什么？',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                    color: AppTheme.colors(context).primary, width: 2),
+              ),
+            ),
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 16),
+          // 答案输入框
+          TextField(
+            controller: _answerController,
+            decoration: InputDecoration(
+              labelText: '答案 *',
+              hintText: '请输入答案（不区分大小写）',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                    color: AppTheme.colors(context).primary, width: 2),
+              ),
+            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _savePasswordWithHint(),
+          ),
+          const SizedBox(height: 32),
+          // 完成按钮
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _savePasswordWithHint,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.colors(context).primary,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                '完成',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildForgotPasswordForm() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        children: [
+          // 显示提示问题
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.colors(context).primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '提示问题',
+                  style: TextStyle(
+                    color: AppTheme.colors(context).textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _securityQuestion ?? '',
+                  style: TextStyle(
+                    color: AppTheme.colors(context).textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          // 答案输入框
+          TextField(
+            controller: _answerController,
+            decoration: InputDecoration(
+              labelText: '请输入答案',
+              hintText: '答案不区分大小写',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                    color: AppTheme.colors(context).primary, width: 2),
+              ),
+            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _verifySecurityAnswer(),
+          ),
+          const SizedBox(height: 32),
+          // 按钮
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _returnToPin,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    side: BorderSide(
+                        color: AppTheme.colors(context)
+                            .textSecondary
+                            .withValues(alpha: 0.3)),
+                  ),
+                  child: Text(
+                    '返回',
+                    style: TextStyle(
+                      color: AppTheme.colors(context).textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: _verifySecurityAnswer,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.colors(context).primary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    '验证',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNumpad() {
+    return Opacity(
+      opacity: _isLockedOutForPinEntry ? 0.3 : 1.0,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          children: [
+            _buildRow(['1', '2', '3']),
+            const SizedBox(height: 24),
+            _buildRow(['4', '5', '6']),
+            const SizedBox(height: 24),
+            _buildRow(['7', '8', '9']),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                const SizedBox(width: 80), // 占位
+                _buildDigitButton('0'),
+                _buildActionButton(
+                  icon: Icons.backspace_rounded,
+                  onPressed: _onDelete,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow(List<String> digits) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: digits.map((d) => _buildDigitButton(d)).toList(),
+    );
+  }
+
+  Widget _buildDigitButton(String digit) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(40),
+      child: InkWell(
+        onTap: () => _onDigitPressed(digit),
+        borderRadius: BorderRadius.circular(40),
+        child: Container(
+          width: 80,
+          height: 80,
+          alignment: Alignment.center,
+          child: Text(
+            digit,
+            style: TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.colors(context).textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(40),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(40),
+        child: Container(
+          width: 80,
+          height: 80,
+          alignment: Alignment.center,
+          child: Icon(icon,
+              size: 32, color: AppTheme.colors(context).textSecondary),
+        ),
+      ),
+    );
+  }
+}

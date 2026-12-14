@@ -91,7 +91,7 @@ class UpdateRepository {
     for (final manifestUrl in manifestUrls) {
       try {
         final manifestJson = await _fetchManifestJsonFromUrl(manifestUrl);
-        return _saveAndBuildManifest(manifestJson);
+        return await _saveAndBuildManifest(manifestJson);
       } catch (error, stackTrace) {
         lastError = error;
         lastStackTrace = stackTrace;
@@ -102,7 +102,7 @@ class UpdateRepository {
     }
     try {
       final releaseFallbackJson = await _fetchManifestJsonFromReleasesApi();
-      return _saveAndBuildManifest(releaseFallbackJson);
+      return await _saveAndBuildManifest(releaseFallbackJson);
     } catch (error, stackTrace) {
       lastError = error;
       lastStackTrace = stackTrace;
@@ -110,7 +110,7 @@ class UpdateRepository {
     }
     try {
       final githubHtmlFallbackJson = await _fetchManifestJsonFromGithubHtml();
-      return _saveAndBuildManifest(githubHtmlFallbackJson);
+      return await _saveAndBuildManifest(githubHtmlFallbackJson);
     } catch (error) {
       debugPrint('UpdateRepository GitHub HTML fallback failed: $error');
 
@@ -581,10 +581,21 @@ class UpdateRepository {
     return digest.substring(prefix.length).toLowerCase();
   }
 
-  UpdateManifest _saveAndBuildManifest(Map<String, dynamic> manifestJson) {
+  Future<UpdateManifest> _saveAndBuildManifest(
+    Map<String, dynamic> manifestJson,
+  ) async {
+    // 先校验再替换缓存，并等持久化完成后返回，避免读取尚未写入的缓存。
+    final manifest = UpdateManifest.fromJson(manifestJson);
     final rawJson = jsonEncode(manifestJson);
-    _configService.setString(updateManifestCacheKey, rawJson);
-    return UpdateManifest.fromJson(manifestJson);
+    try {
+      final saved =
+          await _configService.setString(updateManifestCacheKey, rawJson);
+      if (!saved) debugPrint('UpdateRepository manifest cache write failed.');
+    } catch (error) {
+      // 缓存是离线兜底，写入失败不应丢弃本次已校验的远端响应。
+      debugPrint('UpdateRepository manifest cache write failed: $error');
+    }
+    return manifest;
   }
 
   UpdateManifest? _tryLoadCachedManifest() {
@@ -618,7 +629,10 @@ class UpdateRepository {
   }
 
   Options _buildRequestOptions(String url) {
-    final headers = <String, Object>{'User-Agent': 'GiftLedgerApp/1.0'};
+    // 浏览器自行管理 User-Agent，设置此请求头会触发不安全请求头错误。
+    final headers = <String, Object>{
+      if (!kIsWeb) 'User-Agent': 'GiftLedgerApp/1.0',
+    };
     if (url == githubContentsApiUrl || url == githubReleasesApiUrl) {
       headers['Accept'] = 'application/vnd.github+json';
     }

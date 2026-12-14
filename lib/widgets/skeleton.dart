@@ -99,27 +99,29 @@ class DashboardSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 顶部 Bar 占位
-          Padding(
-            padding: const EdgeInsets.symmetric(
+          const Padding(
+            padding: EdgeInsets.symmetric(
               horizontal: AppTheme.spacingM,
               vertical: AppTheme.spacingL,
             ),
             child: Row(
               children: [
-                const SkeletonContainer.square(width: 48, height: 48, borderRadius: 12),
-                const SizedBox(width: 12),
-                SkeletonContainer.square(width: 80, height: 24, borderRadius: 4),
-                const Spacer(),
-                const SkeletonContainer.circle(size: 40),
-                const SizedBox(width: 8),
-                const SkeletonContainer.circle(size: 40),
+                SkeletonContainer.square(
+                    width: 48, height: 48, borderRadius: 12),
+                SizedBox(width: 12),
+                SkeletonContainer.square(
+                    width: 80, height: 24, borderRadius: 4),
+                Spacer(),
+                SkeletonContainer.circle(size: 40),
+                SizedBox(width: 8),
+                SkeletonContainer.circle(size: 40),
               ],
             ),
           ),
 
           // Hero Section 占位 - 全屏渐变英雄区
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
             child: SkeletonContainer.square(
               width: double.infinity,
               height: 220,
@@ -141,7 +143,7 @@ class DashboardSkeleton extends StatelessWidget {
               childAspectRatio: 1.6,
               children: List.generate(
                 4,
-                (index) => SkeletonContainer.square(
+                (index) => const SkeletonContainer.square(
                   width: double.infinity,
                   height: double.infinity,
                   borderRadius: 20,
@@ -153,13 +155,15 @@ class DashboardSkeleton extends StatelessWidget {
           const SizedBox(height: AppTheme.spacingXL),
 
           // 列表标题占位
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                SkeletonContainer.square(width: 80, height: 24, borderRadius: 4),
-                SkeletonContainer.square(width: 60, height: 20, borderRadius: 4),
+                SkeletonContainer.square(
+                    width: 80, height: 24, borderRadius: 4),
+                SkeletonContainer.square(
+                    width: 60, height: 20, borderRadius: 4),
               ],
             ),
           ),
@@ -200,7 +204,7 @@ class _TimelineItemSkeleton extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: Colors.grey.withValues(alpha: 0.1),
+                    color: AppTheme.colors(context).border,
                   ),
                 ),
               ],
@@ -217,13 +221,14 @@ class _TimelineItemSkeleton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
+                border: Border.all(color: AppTheme.colors(context).border),
               ),
-              child: Row(
+              child: const Row(
                 children: [
                   // 图标
-                  SkeletonContainer.square(width: 44, height: 44, borderRadius: 12),
-                  const SizedBox(width: 12),
+                  SkeletonContainer.square(
+                      width: 44, height: 44, borderRadius: 12),
+                  SizedBox(width: 12),
                   // 信息
                   Expanded(
                     child: Column(
@@ -231,18 +236,22 @@ class _TimelineItemSkeleton extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            SkeletonContainer.square(width: 60, height: 16, borderRadius: 4),
-                            const SizedBox(width: 8),
-                            SkeletonContainer.square(width: 40, height: 16, borderRadius: 6),
+                            SkeletonContainer.square(
+                                width: 60, height: 16, borderRadius: 4),
+                            SizedBox(width: 8),
+                            SkeletonContainer.square(
+                                width: 40, height: 16, borderRadius: 6),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        SkeletonContainer.square(width: 80, height: 12, borderRadius: 4),
+                        SizedBox(height: 8),
+                        SkeletonContainer.square(
+                            width: 80, height: 12, borderRadius: 4),
                       ],
                     ),
                   ),
                   // 金额
-                  SkeletonContainer.square(width: 70, height: 20, borderRadius: 4),
+                  SkeletonContainer.square(
+                      width: 70, height: 20, borderRadius: 4),
                 ],
               ),
             ),

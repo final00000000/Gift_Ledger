@@ -112,6 +112,10 @@ jobs:
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > "$GITHUB_WORKSPACE/android/key.properties"
 
+          # 沿用仓库现有发布证书，不能以开发机本地验证证书替换 CI 身份。
+          expected_cert_sha256="$("$JAVA_HOME/bin/keytool" -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$keystore_path" -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null | sha256sum | awk '{print $1}')"
+          echo "ANDROID_SIGNING_CERT_SHA256=$expected_cert_sha256" >> "$GITHUB_ENV"
+
       - name: Build Android split APKs
         run: |
           flutter build apk \
@@ -130,7 +134,7 @@ jobs:
           set -euo pipefail
 
           keystore_path="$GITHUB_WORKSPACE/android/app/release-keystore.jks"
-          expected_cert_sha256="$("$JAVA_HOME/bin/keytool" -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$keystore_path" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | sha256sum | awk '{print $1}')"
+          expected_cert_sha256="$("$JAVA_HOME/bin/keytool" -exportcert -alias "$ANDROID_KEY_ALIAS" -keystore "$keystore_path" -storepass:env ANDROID_KEYSTORE_PASSWORD 2>/dev/null | sha256sum | awk '{print $1}')"
           if [ -z "$expected_cert_sha256" ]; then
             echo "::error::无法从 release keystore 读取签名证书"
             exit 1

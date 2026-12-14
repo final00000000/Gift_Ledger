@@ -166,7 +166,6 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -186,10 +185,10 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
     final showFooter = !_loading && _book != null && _channels.isNotEmpty;
     return PrivacyGuard(
       child: Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: AppTheme.colors(context).background,
         appBar: AppBar(
           title: const Text('活动核账'),
-          backgroundColor: AppTheme.backgroundColor,
+          backgroundColor: AppTheme.colors(context).background,
           actions: [
             IconButton(
                 onPressed: _saving ? null : _load,
@@ -206,11 +205,12 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
                             fontSize: 13,
                             height: 1.4,
                             color: _canClose
-                                ? LedgerColors.green
-                                : LedgerColors.muted))
-                    : const Text('重新开启后可以继续修改，再次封账前需重新核对。',
-                        style:
-                            TextStyle(fontSize: 13, color: LedgerColors.muted)),
+                                ? LedgerColors.of(context).green
+                                : LedgerColors.of(context).muted))
+                    : Text('重新开启后可以继续修改，再次封账前需重新核对。',
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: LedgerColors.of(context).muted)),
                 child: FilledButton.icon(
                   onPressed: _saving || (!_book!.isClosed && !_canClose)
                       ? null
@@ -248,19 +248,23 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 24, vertical: 40),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppTheme.colors(context).surface,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: ledgerBorderColor),
+                                border: Border.all(
+                                    color: AppTheme.colors(context).border),
                               ),
-                              child: const Column(
+                              child: Column(
                                 children: [
                                   Icon(Icons.fact_check_outlined,
-                                      size: 36, color: AppTheme.textSecondary),
-                                  SizedBox(height: 12),
+                                      size: 36,
+                                      color: AppTheme.colors(context)
+                                          .textSecondary),
+                                  const SizedBox(height: 12),
                                   Text('还没有记录，录入后即可开始核账',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                          color: AppTheme.textSecondary)),
+                                          color: AppTheme.colors(context)
+                                              .textSecondary)),
                                 ],
                               ),
                             ),
@@ -294,37 +298,39 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('收支核对单',
+              Text('收支核对单',
                   style: TextStyle(
                       fontSize: 13,
                       letterSpacing: 1,
                       fontWeight: FontWeight.w600,
-                      color: LedgerColors.red)),
+                      color: LedgerColors.of(context).red)),
               Text('共 ${_gifts.length} 笔往来',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
-                      color: LedgerColors.muted,
+                      color: LedgerColors.of(context).muted,
                       fontFeatures: ledgerTabularFigures)),
             ]),
         const SizedBox(height: 10),
         PrivacyAwareText(_book!.name,
             mask: '活动簿',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 23,
                 height: 1.35,
-                color: LedgerColors.ink,
+                color: LedgerColors.of(context).ink,
                 fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(closed ? '已封账 · 记录已锁定' : '核对各渠道的实收实付，再为这份礼簿封账。',
-            style: const TextStyle(
-                fontSize: 14, height: 1.5, color: LedgerColors.muted)),
+            style: TextStyle(
+                fontSize: 14,
+                height: 1.5,
+                color: LedgerColors.of(context).muted)),
         if (_channels.isNotEmpty) ...[
           const SizedBox(height: 18),
           Row(children: [
             Expanded(
                 child: Text(closed ? '记录已归档' : '核对进度',
-                    style: const TextStyle(
-                        fontSize: 13, color: LedgerColors.muted))),
+                    style: TextStyle(
+                        fontSize: 13, color: LedgerColors.of(context).muted))),
             Text(
                 closed
                     ? '${_channels.length} 项渠道'
@@ -333,8 +339,8 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: closed || _canClose
-                        ? LedgerColors.green
-                        : LedgerColors.ink,
+                        ? LedgerColors.of(context).green
+                        : LedgerColors.of(context).ink,
                     fontFeatures: ledgerTabularFigures)),
           ]),
           const SizedBox(height: 8),
@@ -343,9 +349,10 @@ class _EventReconciliationScreenState extends State<EventReconciliationScreen> {
               child: LinearProgressIndicator(
                 value: closed ? 1 : progress,
                 minHeight: 4,
-                backgroundColor: LedgerColors.line,
-                color:
-                    closed || _canClose ? LedgerColors.green : LedgerColors.red,
+                backgroundColor: LedgerColors.of(context).line,
+                color: closed || _canClose
+                    ? LedgerColors.of(context).green
+                    : LedgerColors.of(context).red,
                 semanticsLabel: '渠道核对进度',
                 semanticsValue: closed
                     ? '已封账'
@@ -407,12 +414,13 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
             ListTile(
               title: Text(
                 '${widget.channel.label} · ${widget.channel.isReceived ? '收礼' : '送礼'}渠道记录',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.colors(context).textPrimary),
               ),
               subtitle: Text(
                   widget.readOnly ? '活动已封账，记录仅供查看' : '修改渠道后，核对结果会重新计算',
-                  style: const TextStyle(color: LedgerColors.muted)),
+                  style: TextStyle(color: LedgerColors.of(context).muted)),
             ),
             if (_error != null)
               Padding(
@@ -433,7 +441,7 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
                       return Container(
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.colors(context).surface,
                           borderRadius: BorderRadius.vertical(
                             top: isFirst
                                 ? const Radius.circular(16)
@@ -443,13 +451,17 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
                                 : Radius.zero,
                           ),
                           border: Border(
-                            left: const BorderSide(color: ledgerBorderColor),
-                            right: const BorderSide(color: ledgerBorderColor),
+                            left: BorderSide(
+                                color: AppTheme.colors(context).border),
+                            right: BorderSide(
+                                color: AppTheme.colors(context).border),
                             top: isFirst
-                                ? const BorderSide(color: ledgerBorderColor)
+                                ? BorderSide(
+                                    color: AppTheme.colors(context).border)
                                 : BorderSide.none,
                             bottom: isLast
-                                ? const BorderSide(color: ledgerBorderColor)
+                                ? BorderSide(
+                                    color: AppTheme.colors(context).border)
                                 : BorderSide.none,
                           ),
                         ),
@@ -460,18 +472,21 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
                                   horizontal: 16, vertical: 6),
                               title: PrivacyAwareText(
                                   '${widget.contacts[gift.guestId]?.name ?? '未知联系人'} · ¥ ${gift.amount.toStringAsFixed(2)}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: AppTheme.textPrimary,
+                                      color:
+                                          AppTheme.colors(context).textPrimary,
                                       fontFeatures: ledgerTabularFigures)),
                               subtitle: PrivacyAwareText(
                                   '${gift.date.year}/${gift.date.month}/${gift.date.day} · ${gift.eventType}',
-                                  style: const TextStyle(
-                                      color: AppTheme.textSecondary,
+                                  style: TextStyle(
+                                      color: AppTheme.colors(context)
+                                          .textSecondary,
                                       fontFeatures: ledgerTabularFigures)),
                               trailing: widget.readOnly
-                                  ? const Icon(Icons.lock_outline,
-                                      color: AppTheme.textSecondary)
+                                  ? Icon(Icons.lock_outline,
+                                      color: AppTheme.colors(context)
+                                          .textSecondary)
                                   : AppMenuButton<String>(
                                       enabled: !_saving,
                                       tooltip: '修改渠道',
@@ -488,38 +503,42 @@ class _ChannelRecordsState extends State<_ChannelRecords> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 10, vertical: 8),
                                         decoration: BoxDecoration(
-                                          color: AppTheme.backgroundColor,
+                                          color: AppTheme.colors(context)
+                                              .background,
                                           borderRadius:
                                               BorderRadius.circular(10),
                                           border: Border.all(
-                                              color: AppTheme.cloudGray),
+                                              color: AppTheme.colors(context)
+                                                  .border),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(methodLabel,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w500,
                                                     color:
-                                                        AppTheme.textPrimary)),
+                                                        AppTheme.colors(context)
+                                                            .textPrimary)),
                                             const SizedBox(width: 2),
-                                            const Icon(
+                                            Icon(
                                                 Icons
                                                     .keyboard_arrow_down_rounded,
                                                 size: 16,
-                                                color: AppTheme.textSecondary),
+                                                color: AppTheme.colors(context)
+                                                    .textSecondary),
                                           ],
                                         ),
                                       ),
                                     ),
                             ),
                             if (!isLast)
-                              const Divider(
+                              Divider(
                                 height: 1,
                                 indent: 16,
                                 endIndent: 16,
-                                color: AppTheme.cloudGray,
+                                color: AppTheme.colors(context).border,
                               ),
                           ],
                         ),

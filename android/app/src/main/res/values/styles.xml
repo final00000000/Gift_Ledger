@@ -1,12 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+    <!-- 共享系统栏色随资源夜间配置切换，Flutter 内容自行处理深色。 -->
+    <style name="BaseSplashTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/app_background</item>
+        <item name="android:windowLightStatusBar">@bool/app_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/app_light_system_bars</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="SplashTheme" parent="BaseSplashTheme"/>
+    <style name="BaseLaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/app_background</item>
+        <item name="android:windowLightStatusBar">@bool/app_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/app_light_system_bars</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
-    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@color/splash_paper</item>
+    <style name="LaunchTheme" parent="BaseLaunchTheme"/>
+    <style name="NormalLightTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF8F5</item>
+        <item name="android:colorAccent">#C62828</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#FAF8F5</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
     </style>
+    <style name="NormalDarkTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#171412</item>
+        <item name="android:colorAccent">#FFB4AB</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#171412</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+    <style name="NormalTheme" parent="NormalLightTheme"/>
 </resources>

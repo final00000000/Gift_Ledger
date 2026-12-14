@@ -4,55 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 import '../../services/attachments/attachment_store.dart';
-import '../../theme/app_theme.dart';
+import 'gallery_theme_delegate.dart';
 
 bool get supportsCustomGalleryPicker =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
-ThemeData _buildGalleryTheme() {
-  final base = AssetPicker.themeData(AppTheme.primaryColor, light: true);
-  return base.copyWith(
-    scaffoldBackgroundColor: AppTheme.backgroundColor,
-    canvasColor: Colors.white,
-    appBarTheme: base.appBarTheme.copyWith(
-      backgroundColor: AppTheme.backgroundColor,
-      foregroundColor: AppTheme.textPrimary,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-    ),
-    bottomAppBarTheme: base.bottomAppBarTheme.copyWith(
-      color: Colors.white,
-      elevation: 0,
-    ),
-    colorScheme: base.colorScheme.copyWith(
-      primary: AppTheme.primaryColor,
-      secondary: AppTheme.primaryColor,
-      surface: AppTheme.backgroundColor,
-    ),
-  );
-}
-
 /// 移动端使用纯 Flutter 渲染的精美相册（wechat_assets_picker），
 /// 缩略图分级加载并先校验文件大小，保证滚动丝滑与内存安全。
 Future<Uint8List?> pickReceiptImageFromGallery(BuildContext context) async {
   List<AssetEntity>? assets;
   try {
-    assets = await AssetPicker.pickAssets(
-      context,
-      pickerConfig: AssetPickerConfig(
-        maxAssets: 1,
-        requestType: RequestType.image,
-        gridCount: 3,
-        pageSize: 60,
-        gridThumbnailSize: const ThumbnailSize.square(260),
-        previewThumbnailSize: const ThumbnailSize(1280, 1280),
-        pickerTheme: _buildGalleryTheme(),
-        textDelegate: const AssetPickerTextDelegate(),
-        enableLivePhoto: false,
-      ),
-    );
+    assets = await _openReceiptGallery(context);
   } on StateError {
     throw const FormatException('无法访问相册，请在系统设置中开启照片权限，也可改用“从文件选择”');
   } on PlatformException catch (error) {
@@ -86,4 +50,32 @@ Future<Uint8List?> pickReceiptImageFromGallery(BuildContext context) async {
     throw const FormatException('图片超过 10 MB，请选择较小的图片');
   }
   return bytes;
+}
+
+Future<List<AssetEntity>?> _openReceiptGallery(BuildContext context) async {
+  const permission = PermissionRequestOption(
+    androidPermission:
+        AndroidPermission(type: RequestType.image, mediaLocation: false),
+  );
+  final granted = await AssetPicker.permissionCheck(requestOption: permission);
+  if (!context.mounted) return null;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  late final Widget picker;
+  final route = AssetPickerPageRoute<List<AssetEntity>>(builder: (_) => picker);
+  final provider = DefaultAssetPickerProvider(
+    maxAssets: 1,
+    pageSize: 60,
+    requestType: RequestType.image,
+    initializeDelayDuration: route.transitionDuration,
+  );
+  picker = buildReceiptGalleryPicker(
+    permission: permission,
+    delegate: ReceiptGalleryPickerDelegate(
+      provider: provider,
+      initialPermission: granted,
+      initialTheme: Theme.of(context),
+      locale: Localizations.maybeLocaleOf(context),
+    ),
+  );
+  return navigator.push(route);
 }

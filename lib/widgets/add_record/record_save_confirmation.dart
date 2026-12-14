@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../models/ledger/model_values.dart';
 import '../../services/security_service.dart';
-import '../../theme/app_theme.dart';
 import '../privacy/privacy_guard.dart';
 import 'record_confirmation_row.dart';
 
@@ -20,7 +19,6 @@ Future<bool?> showRecordSaveConfirmation(
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppTheme.backgroundColor,
     builder: (context) => PrivacyGuard(
       child: SafeArea(
         child: SingleChildScrollView(
@@ -54,8 +52,9 @@ Future<bool?> showRecordSaveConfirmation(
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: () {
-                  if (SecurityService().isUnlocked.value)
+                  if (SecurityService().isUnlocked.value) {
                     Navigator.pop(context, true);
+                  }
                 },
                 child: const Text('确认写入'),
               ),

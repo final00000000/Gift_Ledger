@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
+import '../models/ledger/gift_list_page.dart';
 import '../models/guest.dart';
+import '../models/ledger/statistics_overview.dart';
 import 'app_settings_service.dart';
 import 'event_book_service.dart';
 import 'gift_service.dart';
@@ -9,9 +11,9 @@ import 'guest_service.dart';
 import 'pending_service.dart';
 import 'stats_service.dart';
 
-/// 统一存储服务 - 跨平台支持
-/// Native: SQLite；Web: SharedPreferences 单键账本快照
-/// 继承 ChangeNotifier 以支持 Provider 状态管理
+/// 跨平台存储统一入口：原生端使用 SQLite，Web 端使用单键账本快照。
+/// 将读写委托给领域服务，并在成功写入后统一合并变更通知。
+/// 继承 ChangeNotifier，供界面通过 Provider 监听数据变化。
 class StorageService extends ChangeNotifier {
   static final StorageService _instance = StorageService._internal();
   factory StorageService() => _instance;
@@ -44,7 +46,7 @@ class StorageService extends ChangeNotifier {
   /// 新领域服务完成一次原子提交后统一刷新，避免批量操作逐条通知。
   void recordExternalChange() => _notifyDataChanged();
 
-  // Guest CRUD
+  // 联系人读写
   Future<int> insertGuest(Guest guest) async {
     final result = await _guestService.insertGuest(guest);
     _notifyDataChanged();
@@ -101,7 +103,7 @@ class StorageService extends ChangeNotifier {
     return result;
   }
 
-  // Gift CRUD
+  // 礼金记录读写
   Future<int> insertGift(Gift gift) async {
     final result = await _giftService.insertGift(gift);
     _notifyDataChanged();
@@ -113,8 +115,19 @@ class StorageService extends ChangeNotifier {
     _notifyDataChanged();
   }
 
+  /// 将礼金及其联系人在同一事务中保存，成功后只通知一次。
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) async {
+    final count = await _giftService.insertGiftEntries(gifts, guests);
+    _notifyDataChanged();
+    return count;
+  }
+
   Future<List<Gift>> getAllGifts() {
     return _giftService.getAllGifts();
+  }
+
+  Future<GiftListPage> getGiftPage(GiftListQuery query) {
+    return _giftService.getGiftPage(query);
   }
 
   Future<List<Gift>> getGiftsByGuest(int guestId) {
@@ -204,7 +217,7 @@ class StorageService extends ChangeNotifier {
         includeEventBooks: includeEventBooks);
   }
 
-  // Transactional or Combined operations
+  // 需要原子提交的组合操作
   Future<void> saveGiftWithGuest(Gift gift, Guest guest) async {
     await _giftService.saveGiftWithGuest(gift, guest);
     _notifyDataChanged();
@@ -266,7 +279,7 @@ class StorageService extends ChangeNotifier {
     }
   }
 
-  // ==================== SQL 聚合查询（统计页面性能优化）====================
+  // ==================== 由各平台存储实现的聚合统计 ====================
 
   /// 按月份统计收礼/送礼总额，由各平台存储实现聚合。
   Future<Map<String, double>> getMonthlyStats(int year, int month) {
@@ -287,6 +300,17 @@ class StorageService extends ChangeNotifier {
   Future<Map<String, double>> getYearlyStats(int year) {
     return _statsService.getYearlyStats(year);
   }
+
+  Future<StatisticsOverview> getStatisticsOverview({
+    required int? selectedYear,
+    required String? selectedCategory,
+    int recentLimit = 12,
+  }) =>
+      _statsService.getOverview(
+        selectedYear: selectedYear,
+        selectedCategory: selectedCategory,
+        recentLimit: recentLimit,
+      );
 
   Future<bool> getDefaultIsReceived() =>
       _settingsService.getDefaultIsReceived();

@@ -1,6 +1,8 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +27,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  RegisterAppearanceChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -39,7 +42,38 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::RegisterAppearanceChannel() {
+  appearance_channel_ = std::make_unique<flutter::MethodChannel<>>(
+      flutter_controller_->engine()->messenger(), "gift_ledger/appearance",
+      &flutter::StandardMethodCodec::GetInstance());
+  appearance_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<>& call,
+             std::unique_ptr<flutter::MethodResult<>> result) {
+        if (call.method_name() != "setThemeMode") {
+          result->NotImplemented();
+          return;
+        }
+        const auto* args = call.arguments()
+            ? std::get_if<flutter::EncodableMap>(call.arguments()) : nullptr;
+        if (!args) {
+          result->Error("BAD_ARGS", "Theme arguments must be a map.");
+          return;
+        }
+        const auto mode_it = args->find(flutter::EncodableValue("mode"));
+        const auto* mode = mode_it == args->end()
+            ? nullptr : std::get_if<std::string>(&mode_it->second);
+        if (!mode || (*mode != "system" && *mode != "light" && *mode != "dark")) {
+          result->Error("BAD_ARGS", "Unknown theme mode.");
+          return;
+        }
+        SetThemeMode(*mode == "system" ? std::nullopt
+                                       : std::optional<bool>(*mode == "dark"));
+        result->Success();
+      });
+}
+
 void FlutterWindow::OnDestroy() {
+  appearance_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

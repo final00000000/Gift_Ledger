@@ -41,10 +41,10 @@ class BackupRestoreView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: LedgerColors.paper,
+        backgroundColor: LedgerColors.of(context).paper,
         appBar: AppBar(
           title: const Text('恢复礼簿'),
-          backgroundColor: LedgerColors.paper,
+          backgroundColor: LedgerColors.of(context).paper,
           scrolledUnderElevation: 0,
         ),
         body: Align(
@@ -67,16 +67,18 @@ class BackupRestoreView extends StatelessWidget {
                         : plan != null || phase != null
                             ? '核对恢复内容'
                             : '从备份找回往来',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: LedgerColors.ink)),
+                        color: LedgerColors.of(context).ink)),
                 const SizedBox(height: 8),
                 Text(complete ? '本次恢复已结束，可以返回查看。' : '预览新增内容，确认后恢复。',
-                    style: const TextStyle(
-                        fontSize: 14, height: 1.5, color: LedgerColors.muted)),
+                    style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: LedgerColors.of(context).muted)),
                 const SizedBox(height: 24),
-                if (phase != null) _progress(),
+                if (phase != null) _progress(context),
                 if (error != null)
                   LedgerNoticeBanner(
                       message: error!, tone: LedgerNoticeTone.error),
@@ -93,7 +95,7 @@ class BackupRestoreView extends StatelessWidget {
                     ),
                   ],
                 ] else if (plan != null)
-                  ..._previewContent(plan!)
+                  ..._previewContent(context, plan!)
                 else if (phase == null) ...[
                   const BackupSelectionPanel(),
                   const SizedBox(height: 20),
@@ -115,7 +117,7 @@ class BackupRestoreView extends StatelessWidget {
         bottomNavigationBar: LedgerBottomBar(child: _primaryAction()),
       );
 
-  Widget _progress() => Padding(
+  Widget _progress(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Semantics(
           liveRegion: true,
@@ -126,13 +128,15 @@ class BackupRestoreView extends StatelessWidget {
                 child: const LinearProgressIndicator(minHeight: 3)),
             const SizedBox(height: 10),
             Text(phase!,
-                style: const TextStyle(
-                    fontSize: 14, height: 1.5, color: LedgerColors.muted)),
+                style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: LedgerColors.of(context).muted)),
           ]),
         ),
       );
 
-  List<Widget> _previewContent(BackupPlan value) => [
+  List<Widget> _previewContent(BuildContext context, BackupPlan value) => [
         _fileContext(value),
         const SizedBox(height: 20),
         BackupPreviewSummary(plan: value),
@@ -144,11 +148,14 @@ class BackupRestoreView extends StatelessWidget {
           ...value.errors.take(20).map((message) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: PrivacyAwareText(message,
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.5, color: LedgerColors.red)))),
+                  style: TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: LedgerColors.of(context).red)))),
           if (value.errors.length > 20)
-            const Text('其余问题请修正备份文件后重新检查',
-                style: TextStyle(fontSize: 14, color: LedgerColors.muted)),
+            Text('其余问题请修正备份文件后重新检查',
+                style: TextStyle(
+                    fontSize: 14, color: LedgerColors.of(context).muted)),
           const SizedBox(height: 12),
         ],
         if (value.missingAttachmentIds.isNotEmpty)
@@ -165,18 +172,21 @@ class BackupRestoreView extends StatelessWidget {
           ),
           LedgerSurface(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _sameNames(value)),
+              child: _sameNames(context, value)),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: acknowledged,
             onChanged: phase != null
                 ? null
                 : (selected) => onAcknowledged(selected ?? false),
-            title: const Text('已核对，保留为不同联系人',
-                style: TextStyle(fontSize: 14, color: LedgerColors.ink)),
-            subtitle: const Text('若确为同一人，恢复后可在联系人详情人工合并。',
+            title: Text('已核对，保留为不同联系人',
                 style: TextStyle(
-                    fontSize: 13, height: 1.4, color: LedgerColors.muted)),
+                    fontSize: 14, color: LedgerColors.of(context).ink)),
+            subtitle: Text('若确为同一人，恢复后可在联系人详情人工合并。',
+                style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: LedgerColors.of(context).muted)),
             controlAffinity: ListTileControlAffinity.leading,
           ),
           const SizedBox(height: 12),
@@ -191,7 +201,7 @@ class BackupRestoreView extends StatelessWidget {
           final replaceButton = TextButton(
             onPressed: phase == null ? onPick : null,
             style: TextButton.styleFrom(
-                foregroundColor: LedgerColors.muted,
+                foregroundColor: LedgerColors.of(context).muted,
                 minimumSize: const Size(48, 48)),
             child: const Text('更换文件'),
           );
@@ -218,7 +228,7 @@ class BackupRestoreView extends StatelessWidget {
         },
       );
 
-  Widget _sameNames(BackupPlan value) {
+  Widget _sameNames(BuildContext context, BackupPlan value) {
     final existing = (value.currentSnapshot['guests'] as List).cast<Map>();
     final existingIds = existing.map((guest) => guest['stableId']).toSet();
     final names = existing.map((guest) => guest['name']).toSet();
@@ -235,8 +245,8 @@ class BackupRestoreView extends StatelessWidget {
         itemBuilder: (context, index) {
           final guest = added[index];
           return ListTile(
-            leading: const Icon(Icons.person_outline_rounded,
-                color: LedgerColors.muted),
+            leading: Icon(Icons.person_outline_rounded,
+                color: LedgerColors.of(context).muted),
             title: PrivacyAwareText(guest['name'] as String, mask: '联系人'),
             subtitle: PrivacyAwareText(
                 '${guest['relationship']} · ${guest['note'] ?? '无区别备注'}',

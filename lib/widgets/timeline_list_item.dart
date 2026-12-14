@@ -13,6 +13,8 @@ import 'gift_note_preview.dart';
 import 'privacy_aware_text.dart';
 import 'slidable/unified_slidable_pane.dart';
 
+part 'records/timeline_date_header.dart';
+
 /// 时间轴列表项组件
 /// 左侧时间线 + 右侧卡片设计
 class TimelineListItem extends StatefulWidget {
@@ -118,8 +120,9 @@ class _TimelineListItemState extends State<TimelineListItem>
   }
 
   Widget _buildContent() {
-    final itemColor =
-        widget.gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+    final itemColor = widget.gift.isReceived
+        ? AppTheme.colors(context).primary
+        : AppTheme.colors(context).accent;
 
     // 用 Slidable 替代 Dismissible：避免可“划到最外面/整行飞走”的体验，同时可控地展示编辑/删除动作。
     final card = _buildCard(itemColor);
@@ -182,6 +185,7 @@ class _TimelineListItemState extends State<TimelineListItem>
   }
 
   Widget _buildTimeline(Color color) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: 60,
       child: Column(
@@ -202,13 +206,16 @@ class _TimelineListItemState extends State<TimelineListItem>
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.4),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              // 深色背景以实心时间点表达收送类型，不使用彩色光晕。
+              boxShadow: isDark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.4),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
             ),
           ),
           // 下方连接线
@@ -227,22 +234,29 @@ class _TimelineListItemState extends State<TimelineListItem>
 
   Widget _buildCard(Color itemColor) {
     final dateFormat = DateFormat('MM月dd日');
+    final theme = Theme.of(context);
+    final colors = AppTheme.colors(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: isDark ? colors.surface : theme.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: itemColor.withValues(alpha: 0.1),
+          color: isDark
+              ? colors.border.withValues(alpha: 0.55)
+              : itemColor.withValues(alpha: 0.1),
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: itemColor.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: itemColor.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -261,7 +275,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                       Icon(
                         Icons.calendar_today_rounded,
                         size: 14,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                        color: AppTheme.colors(context).textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -269,7 +283,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                          color: AppTheme.colors(context).textSecondary,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -277,7 +291,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                         LunarUtils.getLunarDateString(widget.gift.date),
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                          color: AppTheme.colors(context).textSecondary,
                         ),
                       ),
                     ],
@@ -320,10 +334,10 @@ class _TimelineListItemState extends State<TimelineListItem>
                                 child: PrivacyAwareText(
                                   widget.guest?.name ?? '未知',
                                   mask: '联系人',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.textPrimary,
+                                    color: AppTheme.colors(context).textPrimary,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -350,7 +364,10 @@ class _TimelineListItemState extends State<TimelineListItem>
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -358,7 +375,8 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.1),
+                                  color:
+                                      AppTheme.colors(context).surfaceVariant,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: PrivacyAwareText(
@@ -366,19 +384,18 @@ class _TimelineListItemState extends State<TimelineListItem>
                                   mask: '事由',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary
-                                        .withValues(alpha: 0.8),
+                                    color:
+                                        AppTheme.colors(context).textSecondary,
                                   ),
                                 ),
                               ),
                               if (!widget.showDateHeader) ...[
-                                const SizedBox(width: 8),
                                 Text(
                                   dateFormat.format(widget.gift.date),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.textSecondary
-                                        .withValues(alpha: 0.6),
+                                    color:
+                                        AppTheme.colors(context).textSecondary,
                                   ),
                                 ),
                               ],
@@ -470,70 +487,5 @@ class _TimelineListItemState extends State<TimelineListItem>
       default:
         return Icons.card_giftcard_rounded;
     }
-  }
-}
-
-/// 时间轴日期分组头部
-class TimelineDateHeader extends StatelessWidget {
-  final DateTime date;
-
-  const TimelineDateHeader({
-    super.key,
-    required this.date,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final dateFormat = DateFormat('yyyy年MM月dd日');
-
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: 60,
-        right: AppTheme.spacingM,
-        top: AppTheme.spacingM,
-        bottom: AppTheme.spacingS,
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 6,
-            ),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.calendar_month_rounded,
-                  size: 14,
-                  color: AppTheme.primaryColor,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  dateFormat.format(date),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            LunarUtils.getLunarDateString(date),
-            style: TextStyle(
-              fontSize: 11,
-              color: AppTheme.textSecondary.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

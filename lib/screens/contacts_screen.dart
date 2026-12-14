@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../widgets/app_refresh.dart';
 import '../models/guest.dart';
 import '../services/ledger/ledger_service.dart';
 import '../services/security_service.dart';
@@ -22,13 +24,14 @@ class ContactsScreen extends StatefulWidget {
 }
 
 class _ContactsScreenState extends State<ContactsScreen> {
-  late final _service = widget.service ?? LedgerService();
+  late final _service = widget.service ?? const LedgerService();
   final _search = TextEditingController();
   ContactSearchIndex _index = ContactSearchIndex([]);
   List<Guest> _visible = [];
   Map<String, int> _nameCounts = {};
   Timer? _debounce;
   bool _loading = true;
+  bool _hasLoadedOnce = false;
   String? _error;
   int _count = 0;
   int _loadVersion = 0;
@@ -54,7 +57,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
     });
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool throwOnError = false}) async {
+    if (!mounted) return;
     final version = ++_loadVersion;
     try {
       final contacts = await _service.loadContacts();
@@ -69,15 +73,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
         _count = contacts.length;
         _nameCounts = counts;
         _loading = false;
+        _hasLoadedOnce = true;
         _error = null;
       });
     } catch (_) {
-      if (mounted && version == _loadVersion) {
-        setState(() {
-          _loading = false;
-          _error = '联系人暂时未能载入，请重试。';
-        });
-      }
+      if (!mounted || version != _loadVersion) return;
+      setState(() {
+        _loading = false;
+        // 刷新失败保留已展示的档案，首次载入失败才显示整页错误。
+        if (!_hasLoadedOnce) _error = '联系人暂时未能载入，请重试。';
+      });
+      if (throwOnError) rethrow;
     }
   }
 
@@ -102,10 +108,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final duplicateCount =
         _nameCounts.values.where((count) => count > 1).length;
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.colors(context).background,
       appBar: AppBar(
           title: const Text('联系人'),
-          backgroundColor: AppTheme.backgroundColor,
+          backgroundColor: AppTheme.colors(context).background,
           actions: [
             TextButton.icon(
                 onPressed: _create,
@@ -115,131 +121,129 @@ class _ContactsScreenState extends State<ContactsScreen> {
       body: Center(
           child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: RefreshIndicator(
-            onRefresh: _load,
-            child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ContactSection(
-                              child: PrivacySearchField(
-                                  controller: _search,
-                                  hasQuery: _search.text.isNotEmpty)),
-                          const SizedBox(height: 10),
-                          const Text('姓名、别名或熟悉的称呼，都能找到。',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: LedgerColors.muted,
-                                  height: 1.5)),
-                          const SizedBox(height: 26),
-                          LedgerSectionHeading(
-                            title: _search.text.isEmpty ? '亲友名册' : '查找结果',
-                            trailing: Text(
-                                '${_search.text.isEmpty ? _count : _visible.length} 位',
-                                style: const TextStyle(
-                                    fontSize: 14,
-                                    color: LedgerColors.muted,
-                                    fontFeatures: ledgerTabularFigures)),
-                          ),
-                          if (duplicateCount > 0) ...[
-                            const SizedBox(height: 8),
-                            Text('$duplicateCount 组同名联系人 · 请留意身份编号',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: LedgerColors.muted,
-                                    height: 1.5)),
-                          ],
-                        ],
+        child: AppRefresh(
+            onRefresh: () => _load(throwOnError: true),
+            child: CustomScrollView(physics: AppRefresh.physics, slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ContactSection(
+                          child: PrivacySearchField(
+                              controller: _search,
+                              hasQuery: _search.text.isNotEmpty)),
+                      const SizedBox(height: 10),
+                      Text('姓名、别名或熟悉的称呼，都能找到。',
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: LedgerColors.of(context).muted,
+                              height: 1.5)),
+                      const SizedBox(height: 26),
+                      LedgerSectionHeading(
+                        title: _search.text.isEmpty ? '亲友名册' : '查找结果',
+                        trailing: Text(
+                            '${_search.text.isEmpty ? _count : _visible.length} 位',
+                            style: TextStyle(
+                                fontSize: 14,
+                                color: LedgerColors.of(context).muted,
+                                fontFeatures: ledgerTabularFigures)),
                       ),
-                    ),
+                      if (duplicateCount > 0) ...[
+                        const SizedBox(height: 8),
+                        Text('$duplicateCount 组同名联系人 · 请留意身份编号',
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: LedgerColors.of(context).muted,
+                                height: 1.5)),
+                      ],
+                    ],
                   ),
-                  if (_loading)
-                    const SliverToBoxAdapter(
-                        child: Padding(
-                            padding: EdgeInsets.all(48),
-                            child: Center(child: CircularProgressIndicator())))
-                  else if (_error != null)
-                    SliverToBoxAdapter(
-                        child: ContactEmptyState(
-                            title: '暂时未能载入',
-                            description: _error!,
-                            action: OutlinedButton(
-                                onPressed: _load,
-                                style: OutlinedButton.styleFrom(
-                                    shape: ledgerButtonShape),
-                                child: const Text('重试'))))
-                  else if (_visible.isEmpty)
-                    SliverToBoxAdapter(
-                        child: ContactEmptyState(
-                            title: _count == 0 ? '从熟悉的一个人开始' : '没有找到这位联系人',
-                            description: _count == 0
-                                ? '记下姓名和称呼，把每次往来留在同一份档案。'
-                                : '试试姓名或别名，也可以为同名的人建立独立档案。',
-                            action: OutlinedButton(
-                                onPressed: _create,
-                                style: OutlinedButton.styleFrom(
-                                    shape: ledgerButtonShape),
-                                child: const Text('新增联系人'))))
-                  else
-                    SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        sliver: SliverList.builder(
-                            itemCount: _visible.length,
-                            itemBuilder: (context, index) {
-                              final guest = _visible[index];
-                              final isFirst = index == 0;
-                              final isLast = index == _visible.length - 1;
-                              final radius = BorderRadius.vertical(
+                ),
+              ),
+              if (_loading)
+                const SliverToBoxAdapter(
+                    child: Padding(
+                        padding: EdgeInsets.all(48),
+                        child: Center(child: CircularProgressIndicator())))
+              else if (_error != null)
+                SliverToBoxAdapter(
+                    child: ContactEmptyState(
+                        title: '暂时未能载入',
+                        description: _error!,
+                        action: OutlinedButton(
+                            onPressed: _load,
+                            style: OutlinedButton.styleFrom(
+                                shape: ledgerButtonShape),
+                            child: const Text('重试'))))
+              else if (_visible.isEmpty)
+                SliverToBoxAdapter(
+                    child: ContactEmptyState(
+                        title: _count == 0 ? '从熟悉的一个人开始' : '没有找到这位联系人',
+                        description: _count == 0
+                            ? '记下姓名和称呼，把每次往来留在同一份档案。'
+                            : '试试姓名或别名，也可以为同名的人建立独立档案。',
+                        action: OutlinedButton(
+                            onPressed: _create,
+                            style: OutlinedButton.styleFrom(
+                                shape: ledgerButtonShape),
+                            child: const Text('新增联系人'))))
+              else
+                SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    sliver: SliverList.builder(
+                        itemCount: _visible.length,
+                        itemBuilder: (context, index) {
+                          final guest = _visible[index];
+                          final isFirst = index == 0;
+                          final isLast = index == _visible.length - 1;
+                          final radius = BorderRadius.vertical(
+                            top: isFirst
+                                ? const Radius.circular(16)
+                                : Radius.zero,
+                            bottom: isLast
+                                ? const Radius.circular(16)
+                                : Radius.zero,
+                          );
+                          return Container(
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: LedgerColors.of(context).surface,
+                              borderRadius: radius,
+                              border: Border(
+                                left: BorderSide(
+                                    color: AppTheme.colors(context).border),
+                                right: BorderSide(
+                                    color: AppTheme.colors(context).border),
                                 top: isFirst
-                                    ? const Radius.circular(16)
-                                    : Radius.zero,
+                                    ? BorderSide(
+                                        color: AppTheme.colors(context).border)
+                                    : BorderSide.none,
                                 bottom: isLast
-                                    ? const Radius.circular(16)
-                                    : Radius.zero,
-                              );
-                              return Container(
-                                clipBehavior: Clip.antiAlias,
-                                decoration: BoxDecoration(
-                                  color: LedgerColors.surface,
-                                  borderRadius: radius,
-                                  border: Border(
-                                    left: const BorderSide(
-                                        color: ledgerBorderColor),
-                                    right: const BorderSide(
-                                        color: ledgerBorderColor),
-                                    top: isFirst
-                                        ? const BorderSide(
-                                            color: ledgerBorderColor)
-                                        : BorderSide.none,
-                                    bottom: isLast
-                                        ? const BorderSide(
-                                            color: ledgerBorderColor)
-                                        : BorderSide.none,
-                                  ),
+                                    ? BorderSide(
+                                        color: AppTheme.colors(context).border)
+                                    : BorderSide.none,
+                              ),
+                            ),
+                            child: Column(children: [
+                              ContactIdentityTile(
+                                  contact: guest,
+                                  duplicateName:
+                                      (_nameCounts[guest.name] ?? 0) > 1,
+                                  onTap: () => _open(guest)),
+                              if (!isLast)
+                                Divider(
+                                  height: 1,
+                                  indent: 64,
+                                  endIndent: 16,
+                                  color: AppTheme.colors(context).border,
                                 ),
-                                child: Column(children: [
-                                  ContactIdentityTile(
-                                      contact: guest,
-                                      duplicateName:
-                                          (_nameCounts[guest.name] ?? 0) > 1,
-                                      onTap: () => _open(guest)),
-                                  if (!isLast)
-                                    const Divider(
-                                      height: 1,
-                                      indent: 64,
-                                      endIndent: 16,
-                                      color: AppTheme.cloudGray,
-                                    ),
-                                ]),
-                              );
-                            })),
-                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
-                ])),
+                            ]),
+                          );
+                        })),
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            ])),
       )),
     );
   }

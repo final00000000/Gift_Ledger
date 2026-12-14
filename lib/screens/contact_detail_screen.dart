@@ -1,5 +1,7 @@
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/app_refresh.dart';
 import 'package:intl/intl.dart';
 
 import '../models/gift.dart';
@@ -26,12 +28,13 @@ class ContactDetailScreen extends StatefulWidget {
 }
 
 class _ContactDetailScreenState extends State<ContactDetailScreen> {
-  late final _service = widget.service ?? LedgerService();
+  late final _service = widget.service ?? const LedgerService();
   late Guest _contact = widget.contact;
   List<Gift> _gifts = [];
   int _received = 0;
   int _sent = 0;
   bool _loading = true;
+  bool _hasLoadedOnce = false;
   String? _error;
   int _loadVersion = 0;
   final _dateFormat = DateFormat('yyyy.MM.dd');
@@ -42,7 +45,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool throwOnError = false}) async {
+    if (!mounted) return;
     final version = ++_loadVersion;
     final contactId = _contact.id!;
     try {
@@ -65,15 +69,17 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
         _received = received;
         _sent = sent;
         _loading = false;
+        _hasLoadedOnce = true;
         _error = null;
       });
     } catch (_) {
-      if (mounted && version == _loadVersion) {
-        setState(() {
-          _loading = false;
-          _error = '往来记录暂时未能载入，请重试。';
-        });
-      }
+      if (!mounted || version != _loadVersion) return;
+      setState(() {
+        _loading = false;
+        // 刷新失败保留已展示的档案，首次载入失败才显示整页错误。
+        if (!_hasLoadedOnce) _error = '往来记录暂时未能载入，请重试。';
+      });
+      if (throwOnError) rethrow;
     }
   }
 
@@ -124,10 +130,10 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: LedgerColors.paper,
+        backgroundColor: LedgerColors.of(context).paper,
         appBar: AppBar(
           title: const Text('往来档案'),
-          backgroundColor: LedgerColors.paper,
+          backgroundColor: LedgerColors.of(context).paper,
           actions: [
             AppMenuButton<String>(
               tooltip: '整理联系人',
@@ -149,10 +155,10 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: RefreshIndicator(
-              onRefresh: _load,
+            child: AppRefresh(
+              onRefresh: () => _load(throwOnError: true),
               child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: AppRefresh.physics,
                 slivers: [
                   SliverToBoxAdapter(
                     child: Padding(
@@ -193,9 +199,9 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                         child: LedgerSectionHeading(
                           title: '每一次往来',
                           trailing: Text('${_gifts.length} 笔',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
-                                  color: LedgerColors.muted,
+                                  color: LedgerColors.of(context).muted,
                                   fontFeatures: ledgerTabularFigures)),
                         ),
                       ),

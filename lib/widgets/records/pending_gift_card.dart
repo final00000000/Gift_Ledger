@@ -35,7 +35,7 @@ class PendingGiftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: AppTheme.colors(context).border),
         boxShadow: [
           BoxShadow(
             color: Theme.of(context).shadowColor.withValues(alpha: 0.04),
@@ -81,15 +81,15 @@ class PendingGiftCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundColor,
+                        color: AppTheme.colors(context).background,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: PrivacyAwareText(
                         gift.eventType,
                         mask: '事由',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          color: AppTheme.colors(context).textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -102,9 +102,9 @@ class PendingGiftCard extends StatelessWidget {
                   dateLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: AppTheme.colors(context).textSecondary,
                   ),
                 ),
                 GiftNotePreview(
@@ -125,8 +125,8 @@ class PendingGiftCard extends StatelessWidget {
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   color: gift.isReceived
-                      ? AppTheme.primaryColor
-                      : AppTheme.accentColor,
+                      ? AppTheme.colors(context).primary
+                      : AppTheme.colors(context).accent,
                 ),
               ),
               const SizedBox(height: 2),

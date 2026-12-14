@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart'; // 启动页优化
 import 'package:provider/provider.dart';
@@ -23,6 +23,8 @@ import 'services/update/update_repository.dart';
 import 'services/update/update_ui_coordinator.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand_splash_overlay.dart';
+import 'theme/theme_controller.dart';
+import 'theme/theme_system_ui.dart';
 import 'widgets/update/update_prompt_dialog.dart';
 
 void main() async {
@@ -30,20 +32,12 @@ void main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
 
   // 2. 🔑 保留原生启动页，避免过早消失导致黑屏
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  if (!kIsWeb) {
+    FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  }
 
   // 预加载配置服务（一次性加载所有 SharedPreferences 到内存）
   await ConfigService().init();
-
-  // 设置系统UI样式 - 沉浸式透明状态栏 + 纸白色底部导航栏
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFFFAF8F5),
-    systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.dark,
-  ));
 
   // 3. 🔑 优先启动 UI - 确保 Flutter 首帧尽快渲染
   // 原生启动页将由 BrandSplashOverlay 在 Logo 预解码并完成首帧绘制后无缝移除。
@@ -76,6 +70,8 @@ class GiftMoneyTrackerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(
+            create: (_) => ThemeController.fromConfig(ConfigService())),
         // 使用 ChangeNotifierProvider 延迟创建，避免启动时立即实例化
         ChangeNotifierProvider(create: (_) => StorageService()),
         ChangeNotifierProvider(create: (_) => SecurityService()),
@@ -86,25 +82,31 @@ class GiftMoneyTrackerApp extends StatelessWidget {
           ),
         ),
       ],
-      child: MaterialApp(
-        title: '随礼记',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        scrollBehavior: const MaterialScrollBehavior().copyWith(
-          overscroll: false,
-        ),
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [
-          Locale('zh', 'CN'),
-          Locale('en', 'US'),
-        ],
-        locale: const Locale('zh', 'CN'),
-        home: const BrandSplashOverlay(
-          child: MainNavigation(),
+      child: Consumer<ThemeController>(
+        builder: (context, themeController, _) => MaterialApp(
+          title: '随礼记',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeController.mode,
+          builder: (context, child) => ThemeSystemUi(
+            mode: themeController.mode,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            overscroll: false,
+          ),
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [
+            Locale('zh', 'CN'),
+            Locale('en', 'US'),
+          ],
+          locale: const Locale('zh', 'CN'),
+          home: const BrandSplashOverlay(child: MainNavigation()),
         ),
       ),
     );
@@ -279,12 +281,13 @@ class _MainNavigationState extends State<MainNavigation>
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: AppTheme.colors(context).glassBackground,
         borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: Colors.white, width: 0.5),
+        border:
+            Border.all(color: AppTheme.colors(context).glassBorder, width: 0.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: AppTheme.colors(context).shadow,
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -319,7 +322,8 @@ class _MainNavigationState extends State<MainNavigation>
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isActive ? AppTheme.textPrimary : Colors.transparent,
+          color:
+              isActive ? AppTheme.colors(context).primary : Colors.transparent,
           borderRadius: BorderRadius.circular(28),
         ),
         child: Stack(
@@ -327,7 +331,9 @@ class _MainNavigationState extends State<MainNavigation>
           children: [
             Icon(
               item.icon,
-              color: isActive ? Colors.white : AppTheme.textSecondary,
+              color: isActive
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : AppTheme.colors(context).textSecondary,
               size: 24,
             ),
             if (shouldShowBadge)
@@ -339,12 +345,12 @@ class _MainNavigationState extends State<MainNavigation>
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: Colors.redAccent,
+                    color: AppTheme.colors(context).error,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: isActive
-                          ? AppTheme.textPrimary
-                          : Colors.white.withValues(alpha: 0.96),
+                          ? AppTheme.colors(context).primary
+                          : AppTheme.colors(context).surface,
                       width: 1.8,
                     ),
                   ),
@@ -363,19 +369,10 @@ class _MainNavigationState extends State<MainNavigation>
       (controller) => controller.state.showRedDot,
     );
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: AppTheme.backgroundColor,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
-        backgroundColor: AppTheme.backgroundColor,
-        body: Stack(
+    return Scaffold(
+      // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
+      backgroundColor: AppTheme.colors(context).background,
+      body: Stack(
         children: [
           // 按需挂载已访问的标签页并保持状态，减少首帧布局与数据库压力
           IndexedStack(
@@ -383,7 +380,10 @@ class _MainNavigationState extends State<MainNavigation>
             children: List<Widget>.generate(
               _screens.length,
               (index) => _activatedTabs[index]
-                  ? _screens[index]
+                  ? TickerMode(
+                      enabled: index == _currentIndex,
+                      child: _screens[index],
+                    )
                   : const SizedBox.shrink(),
             ),
           ),
@@ -402,22 +402,8 @@ class _MainNavigationState extends State<MainNavigation>
               ),
             ),
           ),
-          // 旧的 FAB 已隐藏，使用 dashboard_screen 中的 ExpandableFab
-          // if (_currentIndex == 0)
-          //   Positioned(
-          //     right: AppTheme.spacingL,
-          //     bottom: fabBottomOffset,
-          //     child: FloatingActionButton(
-          //       onPressed: _openAddRecord,
-          //       backgroundColor: AppTheme.primaryColor,
-          //       elevation: 4,
-          //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          //       child: const Icon(Icons.add_rounded, size: 28, color: Colors.white),
-          //     ),
-          //   ),
         ],
       ),
-    ),
     );
   }
 }

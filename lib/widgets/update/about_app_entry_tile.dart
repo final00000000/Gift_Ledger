@@ -29,12 +29,12 @@ class AboutAppEntryTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withValues(alpha: 0.1),
+          color: AppTheme.colors(context).primary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.info_outline_rounded,
-          color: AppTheme.primaryColor,
+          color: AppTheme.colors(context).primary,
           size: 20,
         ),
       ),
@@ -71,33 +71,34 @@ class AboutAppEntryTile extends StatelessWidget {
           children: [
             Text(
               _versionLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textSecondary,
+                color: AppTheme.colors(context).textSecondary,
               ),
             ),
             if (showUpdateChip)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color:
+                      AppTheme.colors(context).primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   updateChipText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryColor,
+                    color: AppTheme.colors(context).primary,
                   ),
                 ),
               ),
           ],
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.chevron_right_rounded,
-        color: AppTheme.textSecondary,
+        color: AppTheme.colors(context).textSecondary,
         size: 20,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

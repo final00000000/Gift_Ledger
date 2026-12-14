@@ -1,23 +1,28 @@
 # 性能基准
 
 这些基准使用虚构数据，显式运行，不属于常规 `*_test.dart` 测试发现。
-规模为 1 千、1 万、5 万条记录，联系人为记录数的十分之一，最多 5 千人。
-计算与查询各预热 2 次、采样 7 次，输出最小值、中位数、最大值。
+常规计算和数据库案例使用 1 千、1 万、5 万条记录，联系人为记录数的
+十分之一，最多 5 千人。计算与常规查询预热 2 次、采样 7 次，输出最小值、
+中位数、最大值。SQLite 压测文件另含 100 万条记录案例，查询预热 1 次、
+采样 3 次，并输出批量生成、分页、最近记录、年度聚合和统计概览结果。
 
 ```powershell
 flutter test --no-pub --concurrency=1 --reporter expanded test/performance/ledger_stress_benchmark.dart
 flutter test --no-pub --concurrency=1 --reporter expanded test/performance/privacy_list_stress_benchmark.dart
 ```
 
-请为每条命令设置 60 秒进程超时，顺序执行，避免与构建、测试争用资源。
-测试本身为每个案例设置了 55 秒超时。可用 `--dart-define=PERF_LABEL=before`
+顺序执行基准，避免与构建、测试争用资源。常规案例和隐私案例各设 55 秒
+测试超时；SQLite 百万条案例设 10 分钟测试超时，因此完整的
+`ledger_stress_benchmark.dart` 进程也要允许最多 10 分钟。可用
+`--dart-define=PERF_LABEL=before`
 或 `after` 标记版本；所有可机读结果行以 `PERF_RESULT ` 开头，后接 JSON。
 
 ## 测量范围
 
 - `ledger_stress_benchmark.dart`：调用实际记录筛选与统计快照服务；用临时 SQLite
   文件、实际生产建表和索引测批量写入、全量读取、最近 20 条、年度聚合、单联系人查询。
-  测试通过 FFI 在宿主进程访问数据库，不覆盖 Android 平台通道成本。
+  百万条案例使用 SQLite 生成虚构数据并检查分页、统计概览及查询计划。测试通过
+  FFI 在宿主进程访问数据库，不覆盖 Android 平台通道成本。
 - `privacy_list_stress_benchmark.dart`：真实记录页加载大数据，检查卡片惰性创建；
   连续切换隐私状态 30 次，记录测试框架 pump 耗时、页面/卡片重建数和数据读取次数。
   断言隐藏后姓名不可见，切换不会重新查询数据或重建整个记录页。

@@ -21,32 +21,32 @@ class EmptyStateData {
 /// 预定义的空状态
 class EmptyStates {
   static EmptyStateData noRecords({VoidCallback? onAction}) => EmptyStateData(
-    icon: Icons.card_giftcard_rounded,
-    title: '暂无记录',
-    subtitle: '点击下方按钮开始记录您的第一笔礼金',
-    actionText: '记一笔',
-    onAction: onAction,
-  );
+        icon: Icons.card_giftcard_rounded,
+        title: '暂无记录',
+        subtitle: '点击下方按钮开始记录您的第一笔礼金',
+        actionText: '记一笔',
+        onAction: onAction,
+      );
 
   static EmptyStateData noGuests({VoidCallback? onAction}) => EmptyStateData(
-    icon: Icons.people_outline_rounded,
-    title: '暂无联系人',
-    subtitle: '添加礼金记录后，联系人将自动出现在这里',
-    actionText: '添加记录',
-    onAction: onAction,
-  );
+        icon: Icons.people_outline_rounded,
+        title: '暂无联系人',
+        subtitle: '添加礼金记录后，联系人将自动出现在这里',
+        actionText: '添加记录',
+        onAction: onAction,
+      );
 
   static EmptyStateData noStatistics() => const EmptyStateData(
-    icon: Icons.bar_chart_rounded,
-    title: '暂无统计数据',
-    subtitle: '开始记账后，这里将显示您的收支统计',
-  );
+        icon: Icons.bar_chart_rounded,
+        title: '暂无统计数据',
+        subtitle: '开始记账后，这里将显示您的收支统计',
+      );
 
   static EmptyStateData searchNoResult(String query) => EmptyStateData(
-    icon: Icons.search_off_rounded,
-    title: '未找到匹配结果',
-    subtitle: '没有找到与"$query"相关的联系人',
-  );
+        icon: Icons.search_off_rounded,
+        title: '未找到匹配结果',
+        subtitle: '没有找到与"$query"相关的联系人',
+      );
 }
 
 /// 空状态组件
@@ -71,9 +71,8 @@ class EmptyStateWidget extends StatelessWidget {
             children: [
               // 图标容器
               TweenAnimationBuilder<double>(
-                duration: animate 
-                    ? const Duration(milliseconds: 600) 
-                    : Duration.zero,
+                duration:
+                    animate ? const Duration(milliseconds: 600) : Duration.zero,
                 tween: Tween(begin: 0.0, end: 1.0),
                 curve: Curves.elasticOut,
                 builder: (context, value, child) {
@@ -90,14 +89,16 @@ class EmptyStateWidget extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        AppTheme.primaryColor.withValues(alpha: 0.1),
+                        AppTheme.colors(context).primary.withValues(alpha: 0.1),
                         AppTheme.accentColor.withValues(alpha: 0.1),
                       ],
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        color: AppTheme.colors(context)
+                            .primary
+                            .withValues(alpha: 0.1),
                         blurRadius: 30,
                         spreadRadius: 5,
                       ),
@@ -113,7 +114,9 @@ class EmptyStateWidget extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                            color: AppTheme.colors(context)
+                                .primary
+                                .withValues(alpha: 0.2),
                             width: 2,
                           ),
                         ),
@@ -122,7 +125,7 @@ class EmptyStateWidget extends StatelessWidget {
                       Icon(
                         data.icon,
                         size: 56,
-                        color: AppTheme.primaryColor,
+                        color: AppTheme.colors(context).primary,
                       ),
                     ],
                   ),
@@ -131,9 +134,8 @@ class EmptyStateWidget extends StatelessWidget {
               const SizedBox(height: AppTheme.spacingXL),
               // 标题
               TweenAnimationBuilder<double>(
-                duration: animate 
-                    ? const Duration(milliseconds: 400) 
-                    : Duration.zero,
+                duration:
+                    animate ? const Duration(milliseconds: 400) : Duration.zero,
                 tween: Tween(begin: 0.0, end: 1.0),
                 curve: Curves.easeOut,
                 builder: (context, value, child) {
@@ -148,18 +150,17 @@ class EmptyStateWidget extends StatelessWidget {
                 child: Text(
                   data.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                        color: AppTheme.colors(context).textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                   textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: AppTheme.spacingS),
               // 副标题
               TweenAnimationBuilder<double>(
-                duration: animate 
-                    ? const Duration(milliseconds: 400) 
-                    : Duration.zero,
+                duration:
+                    animate ? const Duration(milliseconds: 400) : Duration.zero,
                 tween: Tween(begin: 0.0, end: 1.0),
                 curve: Curves.easeOut,
                 builder: (context, value, child) {
@@ -174,8 +175,8 @@ class EmptyStateWidget extends StatelessWidget {
                 child: Text(
                   data.subtitle,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                    ),
+                        color: AppTheme.colors(context).textSecondary,
+                      ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -183,8 +184,8 @@ class EmptyStateWidget extends StatelessWidget {
               if (data.actionText != null && data.onAction != null) ...[
                 const SizedBox(height: AppTheme.spacingL),
                 TweenAnimationBuilder<double>(
-                  duration: animate 
-                      ? const Duration(milliseconds: 500) 
+                  duration: animate
+                      ? const Duration(milliseconds: 500)
                       : Duration.zero,
                   tween: Tween(begin: 0.0, end: 1.0),
                   curve: Curves.easeOut,
@@ -202,8 +203,8 @@ class EmptyStateWidget extends StatelessWidget {
                     icon: const Icon(Icons.add_rounded),
                     label: Text(data.actionText!),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.colors(context).primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppTheme.spacingL,
                         vertical: AppTheme.spacingM,
@@ -267,6 +268,7 @@ class _LoadingWidgetState extends State<LoadingWidget>
                   child: CustomPaint(
                     painter: _GradientRingPainter(
                       progress: _controller.value,
+                      primary: AppTheme.colors(context).primary,
                     ),
                   ),
                 );
@@ -288,9 +290,9 @@ class _LoadingWidgetState extends State<LoadingWidget>
               child: Text(
                 widget.message!,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
+                      color: AppTheme.colors(context).textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
               ),
             ),
           ],
@@ -303,8 +305,9 @@ class _LoadingWidgetState extends State<LoadingWidget>
 /// 渐变圆环绘制器
 class _GradientRingPainter extends CustomPainter {
   final double progress;
+  final Color primary;
 
-  _GradientRingPainter({required this.progress});
+  _GradientRingPainter({required this.progress, required this.primary});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,7 +316,7 @@ class _GradientRingPainter extends CustomPainter {
 
     // 绘制底层圆环（淡色）
     final bgPaint = Paint()
-      ..color = AppTheme.primaryColor.withValues(alpha: 0.1)
+      ..color = primary.withValues(alpha: 0.1)
       ..strokeWidth = 6
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -322,12 +325,12 @@ class _GradientRingPainter extends CustomPainter {
 
     // 绘制渐变圆弧
     final rect = Rect.fromCircle(center: center, radius: radius);
-    
+
     final gradient = SweepGradient(
-      colors: const [
-        AppTheme.primaryColor,
+      colors: [
+        primary,
         AppTheme.accentColor,
-        AppTheme.primaryColor,
+        primary,
       ],
       stops: const [0.0, 0.5, 1.0],
       transform: GradientRotation(progress * 6.28),
@@ -343,14 +346,14 @@ class _GradientRingPainter extends CustomPainter {
     canvas.drawArc(
       rect,
       -1.57, // 从顶部开始（-90度）
-      4.71,  // 绘制 270 度
+      4.71, // 绘制 270 度
       false,
       gradientPaint,
     );
 
     // 添加光晕效果
     final glowPaint = Paint()
-      ..color = AppTheme.primaryColor.withValues(alpha: 0.3)
+      ..color = primary.withValues(alpha: 0.3)
       ..strokeWidth = 12
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -367,6 +370,6 @@ class _GradientRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GradientRingPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress || oldDelegate.primary != primary;
   }
 }

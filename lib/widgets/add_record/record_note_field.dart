@@ -38,16 +38,16 @@ class RecordNoteField extends StatelessWidget {
     return null;
   }
 
-  Color _buildCounterColor(int count) {
+  Color _buildCounterColor(BuildContext context, int count) {
     if (count > kRecordNoteMaxLength) {
-      return Colors.redAccent;
+      return AppTheme.colors(context).error;
     }
 
     if (_isNearLimit(count)) {
-      return Colors.orangeAccent;
+      return AppTheme.colors(context).warning;
     }
 
-    return AppTheme.textSecondary;
+    return AppTheme.colors(context).textSecondary;
   }
 
   @override
@@ -81,14 +81,14 @@ class RecordNoteField extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: '添加备注...',
                 hintStyle: TextStyle(
-                  color: AppTheme.textSecondary.withValues(alpha: 0.5),
+                  color: AppTheme.colors(context).textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(bottom: 28),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
                   child: Icon(
                     Icons.edit_note_rounded,
-                    color: AppTheme.primaryColor,
+                    color: AppTheme.colors(context).primary,
                   ),
                 ),
                 alignLabelWithHint: true,
@@ -103,7 +103,7 @@ class RecordNoteField extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: _buildCounterColor(count),
+                  color: _buildCounterColor(context, count),
                 ),
               ),
             ),
@@ -113,8 +113,8 @@ class RecordNoteField extends StatelessWidget {
                 limitHint,
                 style: TextStyle(
                   color: count > kRecordNoteMaxLength
-                      ? Colors.redAccent
-                      : Colors.orangeAccent,
+                      ? AppTheme.colors(context).error
+                      : AppTheme.colors(context).warning,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),

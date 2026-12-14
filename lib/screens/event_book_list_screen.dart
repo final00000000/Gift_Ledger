@@ -1,5 +1,7 @@
 import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/app_refresh.dart';
 import 'package:intl/intl.dart';
 import '../models/event_book.dart';
 import '../services/storage_service.dart';
@@ -16,20 +18,23 @@ import '../widgets/privacy/privacy_guard.dart';
 import 'event_book_detail_screen.dart';
 
 class EventBookListScreen extends StatefulWidget {
-  const EventBookListScreen({super.key});
+  const EventBookListScreen({super.key, this.storageService});
+
+  final StorageService? storageService;
 
   @override
   State<EventBookListScreen> createState() => _EventBookListScreenState();
 }
 
 class _EventBookListScreenState extends State<EventBookListScreen> {
-  final StorageService _db = StorageService();
+  late final StorageService _db = widget.storageService ?? StorageService();
   final EventBookListComputationService _computationService =
       const EventBookListComputationService();
   List<EventBook> _eventBooks = [];
   Map<int, int> _giftCounts = {};
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
+  int _loadVersion = 0;
 
   @override
   void initState() {
@@ -52,8 +57,10 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    if (!_hasLoadedOnce && !_isLoading) {
+  Future<void> _loadData({bool throwOnError = false}) async {
+    if (!mounted) return;
+    final version = ++_loadVersion;
+    if (!throwOnError && !_hasLoadedOnce && !_isLoading) {
       setState(() => _isLoading = true);
     }
     try {
@@ -63,6 +70,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
           .map((book) => book.id!)
           .toList(growable: false);
       final counts = await _db.getEventBookGiftCounts(bookIds);
+      if (!mounted || version != _loadVersion) return;
       final snapshot = _computationService.buildSnapshot(
         eventBooks: books,
         giftCounts: counts,
@@ -77,15 +85,12 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _hasLoadedOnce = true;
-          _isLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('加载失败: $e')),
-        );
-      }
+      if (!mounted || version != _loadVersion) return;
+      setState(() => _isLoading = false);
+      if (throwOnError) rethrow;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('活动簿暂时未能载入，请下拉重试')),
+      );
     }
   }
 
@@ -174,7 +179,9 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
                 );
               }
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.colors(context).error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('删除'),
           ),
         ],
@@ -189,47 +196,58 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
         title: const Text('活动簿',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
         centerTitle: true,
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: AppTheme.colors(context).surface,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _eventBooks.isEmpty
-              ? EmptyStateWidget(
-                  data: EmptyStateData(
-                    icon: Icons.book_outlined,
-                    title: '暂无活动簿',
-                    subtitle: '点击下方按钮新建活动簿',
-                    actionText: '新建活动簿',
-                    onAction: () => _showCreateOrEditDialog(),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadData,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _eventBooks.length,
-                    itemBuilder: (context, index) {
-                      final book = _eventBooks[index];
-                      return EventBookCard(
-                        eventBook: book,
-                        giftCount: _giftCounts[book.id] ?? 0,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  EventBookDetailScreen(eventBook: book),
-                            ),
-                          ).then((_) => _loadData());
+          : AppRefresh(
+              onRefresh: () => _loadData(throwOnError: true),
+              child: CustomScrollView(
+                physics: AppRefresh.physics,
+                slivers: [
+                  if (_eventBooks.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyStateWidget(
+                        data: EmptyStateData(
+                          icon: Icons.book_outlined,
+                          title: '暂无活动簿',
+                          subtitle: '点击下方按钮新建活动簿',
+                          actionText: '新建活动簿',
+                          onAction: () => _showCreateOrEditDialog(),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.all(16),
+                      sliver: SliverList.builder(
+                        itemCount: _eventBooks.length,
+                        itemBuilder: (context, index) {
+                          final book = _eventBooks[index];
+                          return EventBookCard(
+                            eventBook: book,
+                            giftCount: _giftCounts[book.id] ?? 0,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      EventBookDetailScreen(eventBook: book),
+                                ),
+                              ).then((_) => _loadData());
+                            },
+                            onEdit: () => _showCreateOrEditDialog(book),
+                            onDelete: () => _confirmDelete(book),
+                          );
                         },
-                        onEdit: () => _showCreateOrEditDialog(book),
-                        onDelete: () => _confirmDelete(book),
-                      );
-                    },
-                  ),
-                ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showCreateOrEditDialog(),
         child: const Icon(Icons.add),
@@ -298,32 +316,36 @@ class _EventBookFormState extends State<_EventBookForm> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon:
-          icon != null ? Icon(icon, color: AppTheme.primaryColor) : null,
-      labelStyle: const TextStyle(
-        color: AppTheme.textPrimary,
+      prefixIcon: icon != null
+          ? Icon(icon, color: AppTheme.colors(context).primary)
+          : null,
+      labelStyle: TextStyle(
+        color: AppTheme.colors(context).textPrimary,
         fontWeight: FontWeight.w600,
       ),
-      floatingLabelStyle: const TextStyle(
-        color: AppTheme.primaryColor,
+      floatingLabelStyle: TextStyle(
+        color: AppTheme.colors(context).primary,
         fontWeight: FontWeight.w600,
       ),
-      hintStyle: const TextStyle(color: AppTheme.textSecondary),
+      hintStyle: TextStyle(color: AppTheme.colors(context).textSecondary),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.colors(context).surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide:
-            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide: BorderSide(
+            color:
+                AppTheme.colors(context).textSecondary.withValues(alpha: 0.35)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide:
-            BorderSide(color: AppTheme.textSecondary.withValues(alpha: 0.35)),
+        borderSide: BorderSide(
+            color:
+                AppTheme.colors(context).textSecondary.withValues(alpha: 0.35)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+        borderSide:
+            BorderSide(color: AppTheme.colors(context).primary, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
@@ -334,9 +356,9 @@ class _EventBookFormState extends State<_EventBookForm> {
     final lunarStr = LunarUtils.getLunarDateString(_selectedDate);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: AppTheme.colors(context).surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
@@ -362,17 +384,17 @@ class _EventBookFormState extends State<_EventBookForm> {
                     height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: Colors.grey[300],
+                      color: AppTheme.colors(context).border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 Text(
                   widget.eventBook == null ? '新建活动簿' : '编辑活动簿',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.colors(context).textPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -380,7 +402,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Name field
                 TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: AppTheme.colors(context).textPrimary),
                   decoration: _buildInputDecoration(
                     '活动名称',
                     hint: '例如：我的婚礼、孩子满月',
@@ -398,7 +420,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Type field
                 TextFormField(
                   controller: _typeController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: AppTheme.colors(context).textPrimary),
                   decoration: _buildInputDecoration(
                     '类型',
                     hint: '酒席、宴会...',
@@ -420,42 +442,43 @@ class _EventBookFormState extends State<_EventBookForm> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.colors(context).surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                          color:
-                              AppTheme.textSecondary.withValues(alpha: 0.35)),
+                          color: AppTheme.colors(context)
+                              .textSecondary
+                              .withValues(alpha: 0.35)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today,
-                            color: AppTheme.primaryColor),
+                        Icon(Icons.calendar_today,
+                            color: AppTheme.colors(context).primary),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 '活动日期',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: AppTheme.colors(context).textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '${DateFormat('yyyy年MM月dd日').format(_selectedDate)} ($lunarStr)',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w500,
-                                  color: AppTheme.textPrimary,
+                                  color: AppTheme.colors(context).textPrimary,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right,
-                            color: AppTheme.textSecondary),
+                        Icon(Icons.chevron_right,
+                            color: AppTheme.colors(context).textSecondary),
                       ],
                     ),
                   ),
@@ -464,7 +487,7 @@ class _EventBookFormState extends State<_EventBookForm> {
                 // Note field
                 TextFormField(
                   controller: _noteController,
-                  style: const TextStyle(color: AppTheme.textPrimary),
+                  style: TextStyle(color: AppTheme.colors(context).textPrimary),
                   decoration: _buildInputDecoration(
                     '备注 (可选)',
                     icon: Icons.notes,

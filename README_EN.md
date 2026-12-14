@@ -20,6 +20,7 @@ English | [简体中文](./README.md)
 
 - [Download](#-download)
 - [Features](#-features)
+- [Roadmap](#-roadmap)
 - [Screenshots](#-screenshots)
 - [Tech Stack](#-tech-stack)
 - [Changelog](#-changelog)
@@ -54,8 +55,22 @@ Read the [release notes](./RELEASE_NOTES.md) before installation; the iOS IPA re
 - **Backups**: Excel/JSON export; JSON restore previews, deduplication, and recovery snapshots
 - **Privacy**: Mask names, amounts, notes, searches, editing forms, and receipts together
 - **App Updates**: Android and Windows support in-app checks, ignore-this-version, and red-dot reminders
+- **Theme**: Light, dark, and system-following modes across Android, iOS, Windows, and Web shells
+- **Flow Refresh**: A unified dual-track refresh interaction with failure retention and retry across the main data pages
+- **Efficient Statistics**: Aggregated statistics queries, hidden-tab refresh suspension, and improved large-ledger Web IndexedDB paths
 
 Details: [docs/FEATURES_EN.md](./docs/FEATURES_EN.md)
+
+---
+
+## 🗺️ Roadmap
+
+- **Cloud sync**: Multi-device synchronization with clear conflict handling and recovery.
+- **Large-ledger experience**: Continue improving Web storage, statistics, and backup/restore responsiveness.
+- **Cross-platform validation**: Expand real-device upgrade coverage and end-to-end automation for Android, iOS, and Windows.
+- **Data migration**: Improve backup compatibility, migration guidance, and optional export formats.
+
+This roadmap is directional and may change as validation results become available.
 
 ---
 
@@ -91,6 +106,13 @@ Details: [docs/FEATURES_EN.md](./docs/FEATURES_EN.md)
 ---
 
 ## 📋 Changelog
+
+**v1.5.0 (2026-12-14)**
+- 🎨 Add light, dark, and system theme modes across pages, overlays, gallery previews, and platform startup shells while preserving active form and business state
+- ✨ Unify the red-and-gold dual-track refresh interaction across home, statistics, contacts, event books, pending records, and ledger lists with retry and stale-content protection
+- ⚡ Use aggregated statistics queries and split Web IndexedDB access paths to reduce duplicate hidden-tab refreshes and improve large-ledger access
+- 🔐 Prefer the external release-signing repository locally and verify the certificate fingerprint before creating an upgrade package
+- 🧪 Add regression coverage for themes, refresh motion, statistics, import/export, and security unlock flows
 
 **v1.4.0 (2026-11-29)**
 - ✨ Add contact profiles and merging, event reconciliation and closing, pasted lists, image receipts, and reliable backup recovery

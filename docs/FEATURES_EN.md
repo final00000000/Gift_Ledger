@@ -88,9 +88,13 @@ For workflows and limits, see the [Modern Ledger Guide](./LEDGER_UPGRADE_GUIDE.m
 - **Modern Ledger Style**: Warm white surfaces, vermilion actions, fine dividers and closed-book markers
 - **Clear Feedback**: Separate previews from writes, retain input after failures and hide sensitive content immediately
 - **Responsive Layouts**: New workflows account for narrow screens, larger text and desktop widths; lists and images load on demand
+- **Theme Modes**: Light, dark and system-following modes keep pages, overlays, gallery previews and platform shells aligned
+- **Dual-track Refresh**: Main data pages share the pull threshold, flow feedback, success finish, failure retention and retry behavior
+- **Statistics Reads**: Filters prefer aggregated queries and hidden tabs suspend redundant refreshes for large ledgers
 
 ## 🧩 Cross-platform
 
 - The project includes Android, Windows, Web and iOS targets; consult delivery reports for actual platform validation
 - Web JSON backup/restore uses bytes; the existing file-path-based Excel import is not supported on Web
 - Web writes require a secure context and Web Locks support; unsupported environments reject writes. Browser storage is not cloud synchronization
+- Android, iOS, Windows and Web theme shells follow the selected app mode; real-device upgrade coverage remains part of release validation

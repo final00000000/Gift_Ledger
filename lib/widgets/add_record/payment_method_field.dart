@@ -40,7 +40,9 @@ class PaymentMethodField extends StatelessWidget {
               : 'unknown',
       compactTile: true,
       leadingIcon: Icons.account_balance_wallet_rounded,
-      tileColor: cardSurface ? Colors.white : AppTheme.backgroundColor,
+      tileColor: cardSurface
+          ? AppTheme.colors(context).surface
+          : AppTheme.colors(context).background,
       tileShadow: cardSurface
           ? [
               BoxShadow(

@@ -50,13 +50,14 @@ class _PasteLineEditorState extends State<PasteLineEditor> {
             children: [
               const LedgerSheetHandle(margin: EdgeInsets.only(bottom: 20)),
               Text('修改第 ${widget.line.lineNumber} 行',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: LedgerColors.ink)),
+                      color: LedgerColors.of(context).ink)),
               const SizedBox(height: 6),
-              const Text('修改后会重新检查金额和重复项。',
-                  style: TextStyle(fontSize: 14, color: LedgerColors.muted)),
+              Text('修改后会重新检查金额和重复项。',
+                  style: TextStyle(
+                      fontSize: 14, color: LedgerColors.of(context).muted)),
               const SizedBox(height: 20),
               TextField(
                 key: const ValueKey('paste-line-editor'),
@@ -64,14 +65,15 @@ class _PasteLineEditorState extends State<PasteLineEditor> {
                 maxLength: 200,
                 autofocus: true,
                 onSubmitted: (_) => _save(),
-                style: const TextStyle(fontSize: 16, color: LedgerColors.ink),
+                style: TextStyle(
+                    fontSize: 16, color: LedgerColors.of(context).ink),
                 decoration: ledgerInputDecoration(
                   labelText: '姓名 金额',
                   hintText: '张三 500',
                   errorText: _error,
                   errorMaxLines: 3,
-                  fillColor: LedgerColors.surface,
-                  enabledBorderColor: LedgerColors.line,
+                  fillColor: LedgerColors.of(context).surface,
+                  enabledBorderColor: LedgerColors.of(context).line,
                 ),
               ),
               const SizedBox(height: 16),

@@ -1,3 +1,4 @@
+import 'ledger/ledger_design.dart';
 import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:file_picker/file_picker.dart';
@@ -6,7 +7,6 @@ import '../services/export_service.dart';
 import '../screens/backup_restore_screen.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
-import '../theme/app_theme.dart';
 
 class ExportDialogs {
   static final ExportService _exportService = ExportService();
@@ -47,8 +47,8 @@ class ExportDialogs {
         await _performExport(
             parentContext, 'Excel', () => _exportService.exportToExcel());
       case 'snapshot':
-        await _performExport(parentContext, '快照',
-            () => _exportService.exportRecoverySnapshot());
+        await _performExport(
+            parentContext, '快照', () => _exportService.exportRecoverySnapshot());
     }
   }
 
@@ -192,6 +192,7 @@ class ExportDialogs {
       return;
     }
 
+    if (!dialogContext.mounted) return;
     String path = result.files.single.path!;
 
     _showLoading(dialogContext, '正在导入数据...');
@@ -230,7 +231,7 @@ class ExportDialogs {
         }
 
         showDialog(
-          context: navigator.context,
+          context: dialogContext,
           builder: (context) => AppDialog(
             title: const Text('导入失败'),
             content: Text(errorMsg),
@@ -266,14 +267,16 @@ class ExportDialogs {
                 height: 100,
                 width: double.maxFinite,
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: LedgerColors.of(context).inset,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(8),
                   child: Text(
                     result.errors.join('\n'),
-                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               ),
@@ -314,7 +317,11 @@ class ExportDialogs {
 
   static void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: AppTheme.errorColor),
+      SnackBar(
+        content: Text(message,
+            style: TextStyle(color: Theme.of(context).colorScheme.onError)),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
     );
   }
 }

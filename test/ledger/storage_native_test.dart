@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/event_book.dart';
 import 'package:gift_ledger/models/gift.dart';
+import 'package:gift_ledger/models/ledger/gift_list_page.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/services/database_service_native.dart';
 import 'package:gift_ledger/services/ledger/ledger_snapshot.dart';
@@ -56,6 +57,45 @@ void main() {
     await store.insertGiftEntries([gift(0), gift(0)], [newGuest, newGuest]);
     expect((await store.getAllGuests()).length, 3);
     expect((await store.getAllGifts()).length, 5);
+  });
+  test('记录页分页和数据库汇总遵循收支、分类与搜索筛选', () async {
+    final first = await store.insertGuest(guest(name: 'Alice'));
+    final second = await store.insertGuest(guest(name: 'Bob'));
+    for (var index = 0; index < 5; index++) {
+      await store.insertGift(Gift(
+        guestId: index.isEven ? first : second,
+        amount: (index + 1) * 10,
+        isReceived: index.isEven,
+        eventType: index < 4 ? '婚礼' : '生日',
+        date: DateTime(2026, 1, index + 1),
+        note: index == 2 ? 'Birthday note' : null,
+      ));
+    }
+
+    final firstPage = await store.getGiftPage(const GiftListQuery(
+      isReceived: true,
+      category: '婚礼',
+      limit: 2,
+    ));
+    final secondPage = await store.getGiftPage(const GiftListQuery(
+      isReceived: true,
+      category: '婚礼',
+      offset: 2,
+      limit: 2,
+      includeSummary: false,
+    ));
+    expect(firstPage.gifts.map((gift) => gift.id), [3, 1]);
+    expect(firstPage.totalCount, 2);
+    expect(firstPage.totalAmount, 40);
+    expect(secondPage.gifts.map((gift) => gift.id), isEmpty);
+
+    final search = await store.getGiftPage(const GiftListQuery(
+      searchQuery: 'alice',
+      limit: 10,
+    ));
+    expect(search.gifts.map((gift) => gift.id), [5, 3, 1]);
+    expect(search.totalAmount, 90);
+    expect(search.guests.keys, contains(first));
   });
   test('批量中途失败全部回滚', () async {
     final before = snapshotDigest(await store.exportSnapshot());

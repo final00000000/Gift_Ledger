@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_paper">#FAF8F5</color>
+    <color name="app_background">#FAF8F5</color>
+    <color name="splash_paper">@color/app_background</color>
+    <color name="app_primary">#C62828</color>
+    <color name="app_text_secondary">#6B6B6B</color>
+    <bool name="app_light_system_bars">true</bool>
 </resources>

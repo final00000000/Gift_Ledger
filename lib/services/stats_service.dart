@@ -1,4 +1,8 @@
-import 'database_service_native.dart' if (dart.library.js_interop) 'database_service_web_indexed.dart';
+import 'database_service_native.dart'
+    if (dart.library.js_interop) 'database_service_web_indexed.dart';
+import '../models/ledger/statistics_overview.dart';
+import 'statistics_overview_native.dart'
+    if (dart.library.js_interop) 'statistics_overview_web.dart' as overview;
 
 class StatsService {
   const StatsService();
@@ -14,7 +18,8 @@ class StatsService {
   Future<Map<int, double>> getGuestReceivedTotals({
     bool includeEventBooks = true,
   }) {
-    return nativeDb.getGuestReceivedTotals(includeEventBooks: includeEventBooks);
+    return nativeDb.getGuestReceivedTotals(
+        includeEventBooks: includeEventBooks);
   }
 
   Future<Map<int, double>> getGuestSentTotals({
@@ -38,4 +43,15 @@ class StatsService {
   Future<Map<String, double>> getYearlyStats(int year) {
     return nativeDb.getYearlyStats(year);
   }
+
+  Future<StatisticsOverview> getOverview({
+    required int? selectedYear,
+    required String? selectedCategory,
+    int recentLimit = 12,
+  }) =>
+      overview.loadStatisticsOverview(
+        selectedYear: selectedYear,
+        selectedCategory: selectedCategory,
+        recentLimit: recentLimit,
+      );
 }

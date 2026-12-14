@@ -1,4 +1,5 @@
 import '../models/gift.dart';
+import '../models/ledger/gift_list_page.dart';
 import '../models/guest.dart';
 import 'database_service_native.dart'
     if (dart.library.js_interop) 'database_service_web_indexed.dart';
@@ -14,8 +15,17 @@ class GiftService {
     return nativeDb.insertGiftsBatch(gifts);
   }
 
+  /// 在同一个存储事务中新增联系人和礼金记录。
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) {
+    return nativeDb.insertGiftEntries(gifts, guests);
+  }
+
   Future<List<Gift>> getAllGifts() {
     return nativeDb.getAllGifts();
+  }
+
+  Future<GiftListPage> getGiftPage(GiftListQuery query) {
+    return nativeDb.getGiftPage(query);
   }
 
   Future<List<Gift>> getGiftsByGuest(int guestId) {

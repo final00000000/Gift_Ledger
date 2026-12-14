@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../models/guest.dart';
 import '../../services/ledger/ledger_service.dart';
 import '../../services/security_service.dart';
-import '../../theme/app_theme.dart';
 import '../ledger/ledger_primitives.dart';
 import '../ledger/ledger_design.dart';
 import '../privacy/privacy_guard.dart';
@@ -20,7 +19,6 @@ Future<Guest?> showContactEditor(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppTheme.backgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -116,16 +114,16 @@ class _ContactEditorState extends State<ContactEditor> {
                   child: Row(children: [
                     Expanded(
                         child: Text(widget.contact == null ? '添一位联系人' : '整理联系人',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
-                                color: LedgerColors.ink))),
+                                color: LedgerColors.of(context).ink))),
                     IconButton(
                         tooltip: '关闭',
                         onPressed:
                             _saving ? null : () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.close_rounded,
-                            color: LedgerColors.muted)),
+                        icon: Icon(Icons.close_rounded,
+                            color: LedgerColors.of(context).muted)),
                   ]),
                 ),
                 Expanded(
@@ -136,11 +134,11 @@ class _ContactEditorState extends State<ContactEditor> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text('基本资料',
+                          Text('基本资料',
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: LedgerColors.muted)),
+                                  color: LedgerColors.of(context).muted)),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _name,
@@ -176,20 +174,21 @@ class _ContactEditorState extends State<ContactEditor> {
                                     setState(() => _relationship = value!),
                           ),
                           const SizedBox(height: 12),
-                          const Text('同名的人会保留独立身份，备注可帮助区分。',
+                          Text('同名的人会保留独立身份，备注可帮助区分。',
                               style: TextStyle(
                                   fontSize: 13,
                                   height: 1.5,
-                                  color: LedgerColors.muted)),
-                          const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 22),
-                              child:
-                                  Divider(height: 1, color: LedgerColors.line)),
-                          const Text('补充资料 · 选填',
+                                  color: LedgerColors.of(context).muted)),
+                          Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 22),
+                              child: Divider(
+                                  height: 1,
+                                  color: LedgerColors.of(context).line)),
+                          Text('补充资料 · 选填',
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: LedgerColors.muted)),
+                                  color: LedgerColors.of(context).muted)),
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _phone,

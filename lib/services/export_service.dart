@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../models/event_book.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
+import '../models/ledger/model_values.dart';
 import 'storage_service.dart';
 import 'backup/backup_service.dart';
 import 'export_download_stub.dart'
@@ -25,6 +27,33 @@ class ImportResult {
   });
 }
 
+/// 导出服务读取的账本数据，以及导入时的原子写入边界。
+abstract interface class ExportStorage {
+  Future<List<Guest>> getAllGuests();
+  Future<List<Gift>> getAllGifts();
+  Future<List<EventBook>> getAllEventBooks();
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests);
+}
+
+class _StorageServiceExportAdapter implements ExportStorage {
+  const _StorageServiceExportAdapter(this._storage);
+
+  final StorageService _storage;
+
+  @override
+  Future<List<Guest>> getAllGuests() => _storage.getAllGuests();
+
+  @override
+  Future<List<Gift>> getAllGifts() => _storage.getAllGifts();
+
+  @override
+  Future<List<EventBook>> getAllEventBooks() => _storage.getAllEventBooks();
+
+  @override
+  Future<int> insertGiftEntries(List<Gift> gifts, List<Guest> guests) =>
+      _storage.insertGiftEntries(gifts, guests);
+}
+
 class _ExportPayload {
   final List<Map<String, dynamic>> guests;
   final List<Map<String, dynamic>> gifts;
@@ -38,12 +67,16 @@ class _ExportPayload {
 }
 
 class ExportService {
+  ExportService({ExportStorage? storage})
+      : _storage = storage ?? _StorageServiceExportAdapter(StorageService());
+
   /// 移动端通过系统分享保存；桌面另存为，浏览器下载。
-  bool get pendingListUsesShareSheet => !kIsWeb &&
+  bool get pendingListUsesShareSheet =>
+      !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  final StorageService _storage = StorageService();
+  final ExportStorage _storage;
   final DateFormat _dateFormat = DateFormat('yyyy-MM-dd');
 
   static const MethodChannel _androidFileSaverChannel =
@@ -120,7 +153,7 @@ class ExportService {
     return excel.encode();
   }
 
-  /// 导出待处理清单到Excel
+  /// 导出待处理礼金清单到 Excel 文件。
   Future<String?> exportPendingListToExcel({
     required List<Gift> gifts,
     required Map<int, Guest> guestMap,
@@ -170,7 +203,8 @@ class ExportService {
     }
   }
 
-  Future<ShareResult> shareFile(String path, {required Rect sharePositionOrigin}) async {
+  Future<ShareResult> shareFile(String path,
+      {required Rect sharePositionOrigin}) async {
     final file = File(path);
     if (!await file.exists()) {
       throw Exception('分享失败：文件不存在');
@@ -216,7 +250,7 @@ class ExportService {
         if (saved == true) {
           return '已保存：$fileName';
         }
-        return null; // User cancelled
+        return null; // 用户取消保存时按取消处理。
       } on PlatformException catch (e) {
         debugPrint('Export save error: $e');
         throw Exception('保存文件失败: ${e.message ?? e.code}');
@@ -224,12 +258,12 @@ class ExportService {
         try {
           await tempFile.delete();
         } catch (_) {
-          // ignore
+          // 临时文件清理失败不应覆盖已经完成的导出结果。
         }
       }
     }
 
-    // Desktop & iOS: FilePicker works reliably for "Save As"
+    // 桌面端和 iOS 通过系统文件选择器让用户选择保存位置。
     try {
       // iOS 端 saveFile 需要传入 bytes，由插件完成写入与导出（不应再自行写文件）。
       if (Platform.isIOS) {
@@ -241,7 +275,7 @@ class ExportService {
           bytes: Uint8List.fromList(bytes),
         );
 
-        if (savedPath == null) return null; // User cancelled
+        if (savedPath == null) return null; // 用户取消保存时按取消处理。
         return '已保存：$fileName';
       }
 
@@ -252,7 +286,7 @@ class ExportService {
         allowedExtensions: [fileName.split('.').last],
       );
 
-      if (outputFile == null) return null; // User cancelled
+      if (outputFile == null) return null; // 用户取消保存时按取消处理。
 
       final file = File(outputFile);
       await file.writeAsBytes(bytes, flush: true);
@@ -263,7 +297,7 @@ class ExportService {
     }
   }
 
-  // --- Import Methods ---
+  // ==================== 导入 ====================
 
   /// 仅供明确确认后的程序调用；交互入口使用恢复页预检。
   Future<ImportResult> importFromJson(String filePath) async {
@@ -274,15 +308,23 @@ class ExportService {
         insertedGuests: plan.newGuests, insertedGifts: plan.newGifts);
   }
 
+  /// 收集并校验所有有效行，再将联系人和礼金一次性提交；行级错误会返回给调用方。
   Future<ImportResult> importFromExcel(String filePath) async {
-    int newGuests = 0;
-    int newGifts = 0;
-    List<String> errors = [];
+    final errors = <String>[];
+    final giftsToInsert = <Gift>[];
+    final guestsForGifts = <Guest>[];
 
     try {
       final contacts = await _storage.getAllGuests();
-      var bytes = await File(filePath).readAsBytes();
-      var excel = Excel.decodeBytes(bytes);
+      final existingGifts = await _storage.getAllGifts();
+      final contactsByName = <String, List<Guest>>{};
+      for (final contact in contacts) {
+        contactsByName.putIfAbsent(contact.name, () => []).add(contact);
+      }
+      final stagedContacts = <String, Guest>{};
+      final seenGiftKeys = existingGifts.map(_giftDuplicateKey).toSet();
+      final bytes = await File(filePath).readAsBytes();
+      final excel = Excel.decodeBytes(bytes);
 
       for (var table in excel.tables.keys) {
         var sheet = excel.tables[table];
@@ -322,19 +364,6 @@ class ExportService {
         final dateIdx = columnIndex['日期'];
         final noteIdx = columnIndex['备注'];
 
-        // 获取现有所有礼金记录用于重复检测
-        final existingGifts = await _storage.getAllGifts();
-        final seenGiftKeys = existingGifts
-            .map((gift) => [
-                  gift.guestId,
-                  gift.amount,
-                  gift.isReceived,
-                  gift.date.year,
-                  gift.date.month,
-                  gift.date.day,
-                ].join('|'))
-            .toSet();
-
         // 处理数据行（跳过表头）
         for (int rowIndex = 1; rowIndex < sheet.rows.length; rowIndex++) {
           var row = sheet.rows[rowIndex];
@@ -349,8 +378,10 @@ class ExportService {
             }
 
             final amountVal = _getDoubleValue(row.elementAtOrNull(amountIdx));
-            if (amountVal <= 0) {
-              errors.add('第${rowIndex + 1}行: 金额必须大于0');
+            if (!amountVal.isFinite ||
+                amountVal <= 0 ||
+                amountVal > 999999999.99) {
+              errors.add('第${rowIndex + 1}行: 金额必须大于0且不超过999999999.99');
               continue;
             }
 
@@ -386,32 +417,33 @@ class ExportService {
                 ? _getCellValue(row.elementAtOrNull(noteIdx))
                 : '';
 
-            // 处理 Guest
-            int guestId;
-            final matches =
-                contacts.where((guest) => guest.name == nameVal).toList();
+            // 优先复用已存在联系人；本次导入中新建的同名联系人也共用稳定身份。
+            final matches = contactsByName[nameVal] ?? const <Guest>[];
             if (matches.length > 1) {
               errors.add('第${rowIndex + 1}行: 同名联系人不唯一，请先在联系人页核对');
               continue;
             }
-            final existingGuest = matches.isEmpty ? null : matches.single;
-            if (existingGuest != null) {
-              guestId = existingGuest.id!;
-            } else {
-              final newGuest = Guest(name: nameVal, relationship: relationVal);
-              guestId = await _storage.insertGuest(newGuest);
-              contacts.add(newGuest.copyWith(id: guestId));
-              newGuests++;
-            }
+            final guest = matches.isNotEmpty
+                ? matches.single
+                : stagedContacts.putIfAbsent(
+                    nameVal,
+                    () => Guest(
+                      stableId: newStableId(),
+                      name: nameVal,
+                      relationship: relationVal,
+                    ),
+                  );
 
-            final giftKey = [
-              guestId,
-              amountVal,
-              isReceived,
-              dateVal.year,
-              dateVal.month,
-              dateVal.day,
-            ].join('|');
+            final giftKey = _giftDuplicateKey(
+              Gift(
+                guestId: guest.id ?? 0,
+                amount: amountVal,
+                isReceived: isReceived,
+                eventType: eventVal,
+                date: dateVal,
+              ),
+              guestStableId: guest.id == null ? guest.stableId : null,
+            );
             final isDuplicate = seenGiftKeys.contains(giftKey);
 
             if (isDuplicate) {
@@ -420,9 +452,9 @@ class ExportService {
               continue;
             }
 
-            // 插入 Gift
+            // 先暂存有效行，解析结束后一次提交联系人和记录。
             final gift = Gift(
-              guestId: guestId,
+              guestId: guest.id ?? 0,
               amount: amountVal,
               isReceived: isReceived,
               eventType: eventVal,
@@ -430,9 +462,9 @@ class ExportService {
               note: noteVal.isNotEmpty ? noteVal : null,
             );
 
-            await _storage.insertGift(gift);
+            giftsToInsert.add(gift);
+            guestsForGifts.add(guest);
             seenGiftKeys.add(giftKey);
-            newGifts++;
           } catch (e) {
             errors.add('第${rowIndex + 1}行解析失败: $e');
             continue;
@@ -443,28 +475,51 @@ class ExportService {
       throw Exception('Excel读取失败: $e');
     }
 
+    // 跨平台实现均以事务或完整快照提交；失败时不留下联系人或记录半成品。
+    final newGifts = giftsToInsert.isEmpty
+        ? 0
+        : await _storage.insertGiftEntries(giftsToInsert, guestsForGifts);
+    final newGuests = guestsForGifts
+        .where((guest) => guest.id == null)
+        .map((guest) => guest.stableId)
+        .toSet()
+        .length;
+
     return ImportResult(
         insertedGuests: newGuests, insertedGifts: newGifts, errors: errors);
   }
 
-  // --- Helpers ---
+  String _giftDuplicateKey(Gift gift, {String? guestStableId}) => [
+        guestStableId == null ? 'id:${gift.guestId}' : 'stable:$guestStableId',
+        gift.amount,
+        gift.isReceived,
+        gift.date.year,
+        gift.date.month,
+        gift.date.day,
+      ].join('|');
 
+  // ==================== 表格字段解析辅助方法 ====================
+
+  /// 将单元格转换为文本；空单元格返回调用方提供的默认值。
   String _getCellValue(Data? data, {String defaultVal = ''}) {
     if (data == null || data.value == null) return defaultVal;
     final cell = data.value;
     return cell.toString();
   }
 
+  /// 读取数值或数字文本；无法解析时返回 0，由行校验报告金额错误。
   double _getDoubleValue(Data? data) {
     if (data == null || data.value == null) return 0.0;
     final cell = data.value;
     if (cell is DoubleCellValue) return cell.value;
     if (cell is IntCellValue) return cell.value.toDouble();
-    if (cell is TextCellValue)
+    if (cell is TextCellValue) {
       return double.tryParse(cell.value.toString()) ?? 0.0;
+    }
     return 0.0;
   }
 
+  /// 空日期按今天处理；非空但格式错误时抛出行级错误，避免错误造日期。
   DateTime _getDateValue(Data? data) {
     if (data == null || data.value == null) return DateTime.now();
     final cell = data.value;
@@ -473,13 +528,12 @@ class ExportService {
       return DateTime(cell.year, cell.month, cell.day, 0, 0);
     }
     if (cell is TextCellValue) {
-      try {
-        return DateTime.parse(cell.value.toString());
-      } catch (_) {
-        return DateTime.now();
-      }
+      final value = cell.value.toString().trim();
+      if (value.isEmpty) return DateTime.now();
+      return DateTime.tryParse(value) ??
+          (throw FormatException('日期格式无效: $value'));
     }
-    return DateTime.now();
+    throw const FormatException('日期单元格格式无效');
   }
 }
 

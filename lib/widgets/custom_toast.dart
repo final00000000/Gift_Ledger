@@ -12,7 +12,8 @@ class CustomToast extends StatelessWidget {
     required this.color,
   });
 
-  static void show(BuildContext context, String message, {bool isError = false}) {
+  static void show(BuildContext context, String message,
+      {bool isError = false}) {
     final overlay = Overlay.of(context);
     final overlayEntry = OverlayEntry(
       builder: (context) => Positioned(
@@ -24,8 +25,10 @@ class CustomToast extends StatelessWidget {
           child: _ToastAnimation(
             child: CustomToast._(
               message: message,
-              icon: isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded,
-              color: isError ? Colors.red : AppTheme.primaryColor,
+              icon: isError
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_outline_rounded,
+              color: isError ? Colors.red : AppTheme.colors(context).primary,
             ),
           ),
         ),
@@ -47,11 +50,11 @@ class CustomToast extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: AppTheme.colors(context).shadow.withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -72,10 +75,10 @@ class CustomToast extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
-                color: AppTheme.textPrimary,
+                color: AppTheme.colors(context).textPrimary,
                 decoration: TextDecoration.none,
               ),
               maxLines: 2,
@@ -110,7 +113,7 @@ class _ToastAnimationState extends State<_ToastAnimation>
     super.initState();
     _controller = AnimationController(
         duration: const Duration(milliseconds: 600), vsync: this);
-    
+
     _scaleAnimation = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.0, 0.8, curve: Curves.elasticOut),

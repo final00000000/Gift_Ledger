@@ -22,68 +22,86 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
-def keystoreProperties = new Properties()
-def keystorePropertiesFile = rootProject.file('key.properties')
-if (keystorePropertiesFile.exists()) {
-    keystorePropertiesFile.withReader('UTF-8') { reader ->
-        keystoreProperties.load(reader)
-    }
+// 本地优先读取独立签名仓库，避免把私钥和密码复制进应用工作区。
+// CI 与手动环境变量仍可显式覆盖签名来源。
+def signingRepoOverride = System.getenv('GIFT_LEDGER_SIGNING_REPO')?.trim()
+def signingRepoRoot = signingRepoOverride
+    ? new File(signingRepoOverride)
+    : new File(rootProject.projectDir.parentFile.parentFile, 'Gift_Ledger-signing')
+def externalSigningPropertiesFile = new File(signingRepoRoot, 'keystore.properties')
+def localSigningPropertiesFile = rootProject.file('key.properties')
+def useExternalSigningProperties = externalSigningPropertiesFile.isFile()
+def signingPropertiesFile = useExternalSigningProperties
+    ? externalSigningPropertiesFile
+    : localSigningPropertiesFile
+def signingProperties = new Properties()
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withReader('UTF-8') { signingProperties.load(it) }
 }
-
-def isReleaseBuild = gradle.startParameter.taskNames.any {
-    it.toLowerCase().contains('release')
-}
-def configuredKeystorePath = keystoreProperties.getProperty('storeFile')
-def configuredKeystore = configuredKeystorePath ? rootProject.file(configuredKeystorePath) : null
-
-if (isReleaseBuild && (!keystorePropertiesFile.exists() || !configuredKeystore?.exists())) {
-    def signingRepoUrl = System.getenv('GIFT_LEDGER_SIGNING_REPO') ?: 'https://github.com/final00000000/Gift_Ledger-signing.git'
-    def signingRepoDir = new File(System.getProperty('user.home'), '.gift-ledger/release-signing')
-
-    def runGit = { List<String> gitArgs ->
-        def command = ['git'] + gitArgs
-        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
-        def output = process.inputStream.getText('UTF-8')
-        def exitCode = process.waitFor()
-        if (exitCode != 0) {
-            throw new GradleException("获取 release 签名失败（git ${gitArgs[0]}，退出码 ${exitCode}）。请确认已登录 GitHub 且有 ${signingRepoUrl} 的读取权限。${output ? '\n' + output : ''}")
-        }
-        output
-    }
-
-    if (new File(signingRepoDir, '.git').exists()) {
-        runGit(['-C', signingRepoDir.absolutePath, 'pull', '--ff-only'])
+def configuredKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH') ?:
+    signingProperties.getProperty('storeFile')
+def releaseKeystoreFile = null
+if (configuredKeystorePath?.trim()) {
+    def keystorePath = configuredKeystorePath.trim()
+    def keystoreCandidate = new File(keystorePath)
+    if (System.getenv('ANDROID_KEYSTORE_PATH')?.trim()) {
+        releaseKeystoreFile = keystoreCandidate.isAbsolute()
+            ? keystoreCandidate
+            : rootProject.file(keystorePath)
+    } else if (keystoreCandidate.isAbsolute()) {
+        releaseKeystoreFile = keystoreCandidate.isFile() || !useExternalSigningProperties
+            ? keystoreCandidate
+            : new File(signingRepoRoot, keystoreCandidate.name)
     } else {
-        if (signingRepoDir.exists()) {
-            throw new GradleException("release 签名缓存目录存在但不是 Git 仓库：${signingRepoDir}")
-        }
-        signingRepoDir.parentFile.mkdirs()
-        runGit(['clone', '--depth', '1', signingRepoUrl, signingRepoDir.absolutePath])
+        def projectRelativeKeystore = rootProject.file(keystorePath)
+        def propertiesRelativeKeystore = new File(signingPropertiesFile.parentFile, keystorePath)
+        releaseKeystoreFile = projectRelativeKeystore.isFile()
+            ? projectRelativeKeystore
+            : propertiesRelativeKeystore
     }
-
-    def remotePropertiesFile = new File(signingRepoDir, 'keystore.properties')
-    def remoteKeystoreFile = new File(signingRepoDir, 'gift-ledger-release.jks')
-    if (!remotePropertiesFile.exists() || !remoteKeystoreFile.exists()) {
-        throw new GradleException("私有签名仓库缺少 keystore.properties 或 gift-ledger-release.jks：${signingRepoUrl}")
-    }
-
-    keystoreProperties.clear()
-    remotePropertiesFile.withReader('UTF-8') { reader ->
-        keystoreProperties.load(reader)
-    }
-    keystoreProperties.setProperty('storeFile', remoteKeystoreFile.absolutePath)
-    logger.lifecycle("已从私有签名仓库加载 release 签名：${signingRepoUrl}")
 }
-
-if (isReleaseBuild) {
-    ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].each { propertyName ->
-        if (!keystoreProperties.getProperty(propertyName)) {
-            throw new GradleException("release 签名配置缺少 ${propertyName}。请检查私有签名仓库中的 keystore.properties。")
+def releaseSigning = [
+    storeFile: releaseKeystoreFile,
+    storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: signingProperties.getProperty('storePassword'),
+    keyAlias: System.getenv('ANDROID_KEY_ALIAS') ?: signingProperties.getProperty('keyAlias'),
+    keyPassword: System.getenv('ANDROID_KEY_PASSWORD') ?: signingProperties.getProperty('keyPassword'),
+]
+def missingSigningFields = releaseSigning.findAll { key, value ->
+    key != 'storeFile' && !value?.trim()
+}.keySet()
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }) {
+        if (!missingSigningFields.isEmpty()) {
+            throw new GradleException("Release signing is required. Configure the sibling Gift_Ledger-signing repository, android/key.properties, or ANDROID_KEYSTORE_* / ANDROID_KEY_* environment variables. Missing fields: ${missingSigningFields.join(', ')}")
         }
-    }
-    def finalKeystore = rootProject.file(keystoreProperties.getProperty('storeFile'))
-    if (!finalKeystore.exists()) {
-        throw new GradleException("release keystore 文件不存在：${finalKeystore}")
+        if (!releaseSigning.storeFile?.isFile()) {
+            throw new GradleException('Release keystore does not exist. Check Gift_Ledger-signing or ANDROID_KEYSTORE_PATH.')
+        }
+        def certificate
+        try {
+            def keystore = java.security.KeyStore.getInstance(
+                releaseSigning.storeFile,
+                releaseSigning.storePassword.toCharArray(),
+            )
+            if (!keystore.isKeyEntry(releaseSigning.keyAlias) ||
+                keystore.getKey(releaseSigning.keyAlias, releaseSigning.keyPassword.toCharArray()) == null) {
+                throw new IllegalArgumentException('Signing alias must contain a private key.')
+            }
+            certificate = keystore.getCertificate(releaseSigning.keyAlias)
+        } catch (Exception ignored) {
+            throw new GradleException('Cannot open the release signing key. Check keystore, alias and passwords in your local configuration.')
+        }
+        def fingerprint = java.security.MessageDigest.getInstance('SHA-256')
+            .digest(certificate.encoded).encodeHex().toString()
+        // CI 从现有发布密钥读取公开指纹；本地默认沿用已保存的验证证书。
+        def expectedFingerprint = (System.getenv('ANDROID_SIGNING_CERT_SHA256') ?:
+            rootProject.file('signing-certificate.sha256').text).trim().replace(':', '').toLowerCase()
+        if (!(expectedFingerprint ==~ /[0-9a-f]{64}/)) {
+            throw new GradleException('Expected release signing certificate must be a SHA-256 fingerprint.')
+        }
+        if (fingerprint != expectedFingerprint) {
+            throw new GradleException('Release signing certificate differs from the configured fingerprint. Refusing to create an incompatible update.')
+        }
     }
 }
 
@@ -106,17 +124,6 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
-    signingConfigs {
-        if (!keystoreProperties.isEmpty()) {
-            release {
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
-            }
-        }
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId "com.giftmoney.gift_ledger"
@@ -128,9 +135,19 @@ android {
         versionName flutterVersionName
     }
 
+    signingConfigs {
+        release {
+            if (missingSigningFields.isEmpty()) {
+                storeFile releaseSigning.storeFile
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // 发布包使用固定 release keystore，确保后续版本可覆盖安装。
             signingConfig signingConfigs.release
 
             // 启用代码压缩和混淆以最小化 APK 大小

@@ -1,3 +1,5 @@
+import 'package:gift_ledger/theme/app_theme.dart';
+import 'package:gift_ledger/theme/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:gift_ledger/models/update_manifest.dart';
 import 'package:gift_ledger/models/update_target.dart';
@@ -236,9 +238,15 @@ Widget buildSettingsTestApp({
   required FakeUpdateController updateController,
   String currentVersion = '1.2.8',
 }) {
-  return ChangeNotifierProvider<UpdateController>.value(
-    value: updateController,
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<UpdateController>.value(value: updateController),
+      ChangeNotifierProvider(
+          create: (_) => ThemeController(persist: (_) async => true)),
+    ],
     child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       home: SettingsScreen(
         initialAppVersion: currentVersion,
         storageService: FakeSettingsStorageService(),

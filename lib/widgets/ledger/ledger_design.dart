@@ -14,6 +14,51 @@ class LedgerColors {
   static const red = AppTheme.primaryColor;
   static const redSoft = Color(0xFFF8EAE7);
   static const green = Color(0xFF35624A);
+
+  /// 从当前路由主题读取配色，弹层与嵌套主题也会随切换即时更新。
+  static LedgerPalette of(BuildContext context) {
+    final colors = AppTheme.colors(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return LedgerPalette(
+      paper: colors.background,
+      surface: dark ? colors.surface : surface,
+      inset: dark ? colors.surfaceVariant : inset,
+      ink: dark ? colors.textPrimary : ink,
+      muted: dark ? colors.textSecondary : muted,
+      line: dark ? colors.border : line,
+      red: colors.primary,
+      redSoft: dark ? colors.primary.withValues(alpha: 0.13) : redSoft,
+      green: dark ? colors.success : green,
+      onRed: Theme.of(context).colorScheme.onPrimary,
+    );
+  }
+}
+
+@immutable
+class LedgerPalette {
+  const LedgerPalette({
+    required this.paper,
+    required this.surface,
+    required this.inset,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.red,
+    required this.redSoft,
+    required this.green,
+    required this.onRed,
+  });
+
+  final Color paper;
+  final Color surface;
+  final Color inset;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color red;
+  final Color redSoft;
+  final Color green;
+  final Color onRed;
 }
 
 class LedgerSectionHeading extends StatelessWidget {
@@ -30,17 +75,19 @@ class LedgerSectionHeading extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: Text(title,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: LedgerColors.ink))),
+                        color: LedgerColors.of(context).ink))),
             if (trailing != null) ...[const SizedBox(width: 12), trailing!],
           ]),
           if (subtitle != null) ...[
             const SizedBox(height: 6),
             Text(subtitle!,
-                style: const TextStyle(
-                    fontSize: 14, height: 1.5, color: LedgerColors.muted)),
+                style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: LedgerColors.of(context).muted)),
           ],
         ],
       );
@@ -51,19 +98,19 @@ class LedgerSurface extends StatelessWidget {
       {super.key,
       required this.child,
       this.padding = const EdgeInsets.all(20),
-      this.color = LedgerColors.surface});
+      this.color});
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: padding,
         decoration: BoxDecoration(
-            color: color,
+            color: color ?? LedgerColors.of(context).surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: LedgerColors.line)),
+            border: Border.all(color: LedgerColors.of(context).line)),
         child: child,
       );
 }
@@ -75,9 +122,10 @@ class LedgerBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-            color: LedgerColors.surface,
-            border: Border(top: BorderSide(color: LedgerColors.line))),
+        decoration: BoxDecoration(
+            color: LedgerColors.of(context).surface,
+            border:
+                Border(top: BorderSide(color: LedgerColors.of(context).line))),
         child: SafeArea(
             top: false,
             child: Padding(
@@ -121,7 +169,9 @@ class LedgerStepRail extends StatelessWidget {
       children: List.generate(labels.length, (index) {
         final active = index == current;
         final done = index < current;
-        final color = active ? LedgerColors.red : LedgerColors.muted;
+        final color = active
+            ? LedgerColors.of(context).red
+            : LedgerColors.of(context).muted;
         return Semantics(
             selected: active,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -130,18 +180,21 @@ class LedgerStepRail extends StatelessWidget {
                   height: 22,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                      color: active ? LedgerColors.red : LedgerColors.inset,
+                      color: active
+                          ? LedgerColors.of(context).red
+                          : LedgerColors.of(context).inset,
                       shape: BoxShape.circle),
                   child: done
-                      ? const Icon(Icons.check_rounded,
-                          size: 14, color: LedgerColors.green)
+                      ? Icon(Icons.check_rounded,
+                          size: 14, color: LedgerColors.of(context).green)
                       : Text('${index + 1}',
                           style: TextStyle(
                               fontSize: 12,
                               height: 1,
                               fontWeight: FontWeight.w700,
-                              color:
-                                  active ? Colors.white : LedgerColors.muted))),
+                              color: active
+                                  ? LedgerColors.of(context).onRed
+                                  : LedgerColors.of(context).muted))),
               const SizedBox(width: 6),
               Text(labels[index],
                   style: TextStyle(

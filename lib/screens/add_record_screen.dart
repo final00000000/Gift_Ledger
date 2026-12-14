@@ -331,13 +331,15 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
           child: Material(
             elevation: 20,
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white,
+            color: AppTheme.colors(context).surface,
             child: Container(
               constraints: const BoxConstraints(maxHeight: 250),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1)),
+                      color: AppTheme.colors(context)
+                          .primary
+                          .withValues(alpha: 0.1)),
                   boxShadow: [
                     BoxShadow(
                         color: Colors.black.withValues(alpha: 0.1),
@@ -353,8 +355,8 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
                   itemBuilder: (context, index) {
                     final g = _filteredGuests[index];
                     return ListTile(
-                      leading: const Icon(Icons.person_search_rounded,
-                          color: AppTheme.primaryColor),
+                      leading: Icon(Icons.person_search_rounded,
+                          color: AppTheme.colors(context).primary),
                       title: PrivacyAwareText(g.name,
                           mask: '联系人',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -698,14 +700,14 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
             linkField: widget.editingGift != null
                 ? null
                 : Material(
-                    color: AppTheme.backgroundColor,
+                    color: AppTheme.colors(context).background,
                     borderRadius: BorderRadius.circular(16),
                     child: ListTile(
                       key: const ValueKey('record-link-field'),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
-                      leading: const Icon(Icons.link_rounded,
-                          color: AppTheme.primaryColor),
+                      leading: Icon(Icons.link_rounded,
+                          color: AppTheme.colors(context).primary),
                       title: const Text('关联往来'),
                       subtitle: Text(_linkedGift == null
                           ? (_linkChoiceMade

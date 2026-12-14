@@ -3,9 +3,9 @@
     "short_name": "Gift_Ledger",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#C62828",
-    "theme_color": "#C62828",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF8F5",
+    "theme_color": "#FAF8F5",
+    "description": "随礼记 · 礼金收支与人情往来管理",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

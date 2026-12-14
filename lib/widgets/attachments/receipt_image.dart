@@ -69,25 +69,28 @@ class _ReceiptImageState extends State<ReceiptImage> {
   @override
   Widget build(BuildContext context) {
     if (!_security.isUnlocked.value) {
-      return const Center(
+      return Center(
           child: Icon(Icons.visibility_off_outlined,
-              semanticLabel: '凭证已隐藏', color: AppTheme.textSecondary));
+              semanticLabel: '凭证已隐藏',
+              color: AppTheme.colors(context).textSecondary));
     }
     return FutureBuilder<Uint8List?>(
       future: _bytes,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.done &&
             !snapshot.hasData) {
-          return const Center(
+          return Center(
               child: Padding(
-            padding: EdgeInsets.all(12),
+            padding: const EdgeInsets.all(12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.broken_image_outlined, color: AppTheme.textSecondary),
-              SizedBox(height: 8),
+              Icon(Icons.broken_image_outlined,
+                  color: AppTheme.colors(context).textSecondary),
+              const SizedBox(height: 8),
               Text('凭证无法读取\n请从备份恢复',
                   textAlign: TextAlign.center,
-                  style:
-                      TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.colors(context).textSecondary)),
             ]),
           ));
         }

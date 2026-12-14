@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -93,25 +91,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     try {
       final result =
           await _service.apply(_plan!, acknowledgeSameNames: _acknowledged);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _complete = true;
           _repairedAttachments = result.repairedAttachments;
         });
+      }
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _scrollController.hasClients)
+          if (mounted && _scrollController.hasClients) {
             _scrollController.jumpTo(0);
+          }
         });
       }
     } catch (error) {
       if (mounted) setState(() => _error = _message(error));
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _phase = null;
           _committing = false;
         });
+      }
     }
   }
 

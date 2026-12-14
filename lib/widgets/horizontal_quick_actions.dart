@@ -21,6 +21,10 @@ class HorizontalActionItem {
 /// 胶囊标签风格横向快捷操作组件
 /// 与HeroSection的标签风格统一
 class HorizontalQuickActions extends StatelessWidget {
+  // 内容区达到该宽度时，四个胶囊可保持单行；更窄时固定排成两列。
+  static const double _singleRowMinWidth = 520;
+  static const double _actionSpacing = 10;
+
   final List<HorizontalActionItem> items;
   final Duration animationDelay;
 
@@ -34,11 +38,28 @@ class HorizontalQuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: AppTheme.spacingM),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        alignment: WrapAlignment.center,
-        children: items.map((item) => _CapsuleActionButton(item: item)).toList(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useCompactLayout = constraints.maxWidth < _singleRowMinWidth;
+          final compactActionWidth =
+              (constraints.maxWidth - _actionSpacing) / 2;
+
+          return Wrap(
+            spacing: _actionSpacing,
+            runSpacing: _actionSpacing,
+            alignment: WrapAlignment.center,
+            children: items.map((item) {
+              final button = _CapsuleActionButton(
+                item: item,
+                expanded: useCompactLayout,
+              );
+
+              return useCompactLayout
+                  ? SizedBox(width: compactActionWidth, child: button)
+                  : button;
+            }).toList(),
+          );
+        },
       ),
     );
   }
@@ -47,17 +68,63 @@ class HorizontalQuickActions extends StatelessWidget {
 /// 胶囊样式快捷操作按钮
 class _CapsuleActionButton extends StatelessWidget {
   final HorizontalActionItem item;
+  final bool expanded;
 
-  const _CapsuleActionButton({required this.item});
+  const _CapsuleActionButton({
+    required this.item,
+    this.expanded = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final title = Text(
+      item.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
+      style: TextStyle(
+        color: item.color,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(item.icon, color: item.color, size: 16),
+        const SizedBox(width: 6),
+        if (expanded) Flexible(child: title) else title,
+        if (item.badge != null && item.badge! > 0) ...[
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: item.color,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '${item.badge}',
+              style: TextStyle(
+                color: ThemeData.estimateBrightnessForColor(item.color) ==
+                        Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: item.onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: item.color.withValues(alpha: 0.08),
@@ -67,46 +134,7 @@ class _CapsuleActionButton extends StatelessWidget {
               width: 1,
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 图标
-              Icon(
-                item.icon,
-                color: item.color,
-                size: 16,
-              ),
-              const SizedBox(width: 6),
-              // 标题
-              Text(
-                item.title,
-                style: TextStyle(
-                  color: item.color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              // 徽章
-              if (item.badge != null && item.badge! > 0) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: item.color,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    '${item.badge}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          child: expanded ? Center(child: content) : content,
         ),
       ),
     );

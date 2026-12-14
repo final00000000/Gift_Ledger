@@ -25,7 +25,7 @@ class LedgerSheetHandle extends StatelessWidget {
           height: 4,
           margin: margin ?? const EdgeInsets.only(top: 12, bottom: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFD5C7B6),
+            color: AppTheme.colors(context).border,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -48,25 +48,26 @@ class LedgerNoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (Color accent, Color textColor, IconData defaultIcon) = switch (tone) {
+    final (Color accent, Color textColor, IconData defaultIcon) =
+        switch (tone) {
       LedgerNoticeTone.error => (
-          AppTheme.errorColor,
-          AppTheme.errorColor,
+          AppTheme.colors(context).error,
+          AppTheme.colors(context).error,
           Icons.error_outline_rounded,
         ),
       LedgerNoticeTone.warning => (
-          AppTheme.accentColor,
-          AppTheme.accentTextColor,
+          AppTheme.colors(context).accent,
+          AppTheme.colors(context).accent,
           Icons.warning_amber_rounded,
         ),
       LedgerNoticeTone.success => (
-          ledgerVerifiedColor,
-          ledgerVerifiedColor,
+          AppTheme.colors(context).success,
+          AppTheme.colors(context).success,
           Icons.check_circle_outline_rounded,
         ),
       LedgerNoticeTone.info => (
-          AppTheme.primaryColor,
-          AppTheme.textPrimary,
+          AppTheme.colors(context).primary,
+          AppTheme.colors(context).textPrimary,
           Icons.info_outline_rounded,
         ),
     };
@@ -167,8 +168,8 @@ InputDecoration ledgerInputDecoration({
   Widget? prefixIcon,
   String? errorText,
   int? errorMaxLines,
-  Color fillColor = Colors.white,
-  Color enabledBorderColor = AppTheme.cloudGray,
+  Color? fillColor,
+  Color? enabledBorderColor,
   double radius = 12,
   EdgeInsetsGeometry contentPadding =
       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -184,20 +185,10 @@ InputDecoration ledgerInputDecoration({
       fillColor: fillColor,
       contentPadding: contentPadding,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: BorderSide(color: enabledBorderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.errorColor),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radius),
-        borderSide: const BorderSide(color: AppTheme.errorColor, width: 1.5),
-      ),
+      enabledBorder: enabledBorderColor == null
+          ? null
+          : OutlineInputBorder(
+              borderRadius: BorderRadius.circular(radius),
+              borderSide: BorderSide(color: enabledBorderColor),
+            ),
     );

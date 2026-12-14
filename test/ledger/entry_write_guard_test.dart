@@ -8,6 +8,7 @@ import 'package:gift_ledger/services/database_service_native.dart' as native;
 import 'package:gift_ledger/services/database_service_web_indexed.dart' as web;
 import 'package:gift_ledger/services/ledger/entry_review.dart';
 import 'package:gift_ledger/services/ledger/ledger_snapshot.dart';
+import 'fake_indexed_ledger_storage.dart';
 import 'storage_test_support.dart';
 
 void main() {
@@ -36,7 +37,9 @@ void main() {
           store = native.NativeDatabaseService.forTesting(db!);
         } else {
           SharedPreferences.setMockInitialValues({});
-          store = web.NativeDatabaseService.forTesting();
+          store = web.NativeDatabaseService.forTesting(
+            indexedStorage: FakeIndexedLedgerStorage(),
+          );
         }
         final personId = await store
             .insertGuest(Guest(name: '张三', relationship: '朋友')) as int;

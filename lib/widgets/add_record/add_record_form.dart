@@ -10,6 +10,8 @@ import 'record_note_field.dart';
 import 'payment_method_field.dart';
 import '../privacy_aware_text.dart';
 
+part 'add_record_form_fields.dart';
+
 /// 记录表单的展示层；输入值和草稿始终由页面状态持有。
 class AddRecordForm extends StatelessWidget {
   const AddRecordForm({
@@ -67,14 +69,15 @@ class AddRecordForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accentColor =
-        isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+    final accentColor = isReceived
+        ? AppTheme.colors(context).primary
+        : AppTheme.colors(context).accent;
     final isKeyboardVisible = MediaQuery.of(context).viewInsets.bottom > 0;
     final topContentInset =
         MediaQuery.paddingOf(context).top + kToolbarHeight + AppTheme.spacingS;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.colors(context).background,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('新增礼金',
@@ -82,7 +85,7 @@ class AddRecordForm extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        foregroundColor: AppTheme.textPrimary,
+        foregroundColor: AppTheme.colors(context).textPrimary,
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -91,7 +94,7 @@ class AddRecordForm extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: [
               accentColor.withValues(alpha: 0.08),
-              AppTheme.backgroundColor,
+              AppTheme.colors(context).background,
             ],
           ),
         ),
@@ -118,19 +121,21 @@ class AddRecordForm extends StatelessWidget {
                           onAmountChanged('0');
                           onNumpadVisibilityChanged(true);
                         },
-                        child: _buildAmountCard(accentColor),
+                        child: _buildAmountCard(context, accentColor),
                       ),
                       const SizedBox(height: 24),
-                      _buildNeoSection('记录类型',
+                      _buildNeoSection(context, '记录类型',
                           _buildPremiumTypeSelector(context, accentColor)),
                       const SizedBox(height: 24),
-                      _buildNeoSection('基本信息', _buildInfoSection(context)),
+                      _buildNeoSection(
+                          context, '基本信息', _buildInfoSection(context)),
                       if (linkField != null) ...[
                         const SizedBox(height: 20),
                         linkField!,
                       ],
                       const SizedBox(height: 24),
-                      _buildNeoSection('高级选项', _buildAdvancedSection(context)),
+                      _buildNeoSection(
+                          context, '高级选项', _buildAdvancedSection(context)),
                       const SizedBox(height: 24),
                       // 给底部按钮留出空间，键盘显示时不需?
                       if (!isKeyboardVisible) const SizedBox(height: 80),
@@ -139,7 +144,7 @@ class AddRecordForm extends StatelessWidget {
                 ),
               ),
               // 键盘显示时隐藏保存按?
-              if (!isKeyboardVisible) _buildStickySaveBar(accentColor),
+              if (!isKeyboardVisible) _buildStickySaveBar(context, accentColor),
 
               // 当请求显示且系统键盘未弹出时，显示自定义数字键盘
               AnimatedSize(
@@ -147,7 +152,7 @@ class AddRecordForm extends StatelessWidget {
                 curve: Curves.easeInOutCubic,
                 alignment: Alignment.topCenter,
                 child: (showNumpad && !isKeyboardVisible)
-                    ? _buildCustomNumPad()
+                    ? _buildCustomNumPad(context)
                     : const SizedBox(width: double.infinity, height: 0),
               ),
             ],
@@ -157,24 +162,24 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildStickySaveBar(Color accentColor) {
+  Widget _buildStickySaveBar(BuildContext context, Color accentColor) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppTheme.colors(context).shadow.withValues(alpha: 0.05),
             blurRadius: 20,
             offset: const Offset(0, -4),
           ),
         ],
       ),
-      child: _buildPremiumSaveButton(accentColor),
+      child: _buildPremiumSaveButton(context, accentColor),
     );
   }
 
-  Widget _buildNeoSection(String title, Widget child) {
+  Widget _buildNeoSection(BuildContext context, String title, Widget child) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -185,7 +190,7 @@ class AddRecordForm extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w900,
-              color: AppTheme.textSecondary.withValues(alpha: 0.4),
+              color: AppTheme.colors(context).textSecondary,
               letterSpacing: 1.5,
             ),
           ),
@@ -195,13 +200,13 @@ class AddRecordForm extends StatelessWidget {
     );
   }
 
-  Widget _buildAmountCard(Color accentColor) {
+  Widget _buildAmountCard(BuildContext context, Color accentColor) {
     final quickAmounts = [100, 200, 500, 1000, 2000, 5000, 10000];
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
@@ -214,12 +219,12 @@ class AddRecordForm extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 24),
-          const Text(
+          Text(
             '礼金金额',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
+              color: AppTheme.colors(context).textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -240,10 +245,10 @@ class AddRecordForm extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   amount,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 56,
                     fontWeight: FontWeight.w900,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.colors(context).textPrimary,
                     letterSpacing: -1,
                   ),
                 ),
@@ -252,7 +257,7 @@ class AddRecordForm extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           // 分割线
-          Divider(color: Colors.grey.withValues(alpha: 0.1), height: 1),
+          Divider(color: AppTheme.colors(context).border, height: 1),
           const SizedBox(height: 16),
           // 内部快捷选择器
           SingleChildScrollView(
@@ -294,7 +299,11 @@ class AddRecordForm extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: isSelected
-                            ? Colors.white
+                            ? (ThemeData.estimateBrightnessForColor(
+                                        accentColor) ==
+                                    Brightness.dark
+                                ? Colors.white
+                                : Colors.black87)
                             : accentColor.withValues(alpha: 0.8),
                       ),
                     ),
@@ -314,11 +323,11 @@ class AddRecordForm extends StatelessWidget {
       height: 60,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppTheme.colors(context).shadow.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -327,7 +336,8 @@ class AddRecordForm extends StatelessWidget {
       child: Row(
         children: [
           _buildTypeButton(context, '收礼', true, accentColor),
-          _buildTypeButton(context, '送礼', false, AppTheme.accentColor),
+          _buildTypeButton(
+              context, '送礼', false, AppTheme.colors(context).accent),
         ],
       ),
     );
@@ -360,327 +370,16 @@ class AddRecordForm extends StatelessWidget {
               label,
               style: TextStyle(
                 color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : AppTheme.textSecondary,
+                    ? (value
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : Theme.of(context).colorScheme.onSecondary)
+                    : AppTheme.colors(context).textSecondary,
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoSection(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildNeoInput(
-            context,
-            controller: nameController,
-            focusNode: nameFocusNode,
-            hint: '联系人姓名',
-            icon: Icons.person_rounded,
-            layerLink: nameLayerLink,
-          ),
-          if (selectedContactLabel != null) ...[
-            const SizedBox(height: 8),
-            Align(
-                alignment: Alignment.centerLeft,
-                child: PrivacyAwareText(selectedContactLabel!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppTheme.accentTextColor))),
-          ],
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Divider(height: 1),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: _buildChoiceChip(
-                  label: '事由',
-                  value: eventType,
-                  icon: Icons.celebration_rounded,
-                  onTap: () => _showPicker(
-                    context,
-                    title: '选择事由',
-                    items: EventTypes.all,
-                    current: eventType,
-                    onSelect: onEventTypeChanged,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildChoiceChip(
-                  label: '关系',
-                  value: relationship,
-                  icon: Icons.people_alt_rounded,
-                  onTap: () => _showPicker(
-                    context,
-                    title: '选择关系',
-                    items: RelationshipTypes.all,
-                    current: relationship,
-                    onSelect: onRelationshipChanged,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPremiumSaveButton(Color accentColor) {
-    return SizedBox(
-      width: double.infinity,
-      height: 64,
-      child: ElevatedButton(
-        onPressed: isSaving ? null : onSave,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accentColor,
-          foregroundColor: Colors.white,
-          elevation: 8,
-          shadowColor: accentColor.withValues(alpha: 0.5),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        ),
-        child: isSaving
-            ? const CircularProgressIndicator(color: Colors.white)
-            : const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_rounded),
-                  SizedBox(width: 12),
-                  Text('保存记录',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.2)),
-                ],
-              ),
-      ),
-    );
-  }
-
-  Widget _buildAdvancedSection(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _buildChoiceChip(
-            label: '日期',
-            value: DateFormat('yyyy年MM月dd日', 'zh_CN').format(selectedDate),
-            icon: Icons.calendar_month_rounded,
-            onTap: onSelectDate,
-            fullWidth: true,
-          ),
-          const SizedBox(height: 16),
-          if (onPaymentChanged != null) ...[
-            PaymentMethodField(
-                value: paymentMethod, onChanged: onPaymentChanged!),
-            const SizedBox(height: 16),
-          ],
-          RecordNoteField(
-            controller: noteController,
-            onTap: () {
-              FocusScope.of(context).unfocus();
-              onNumpadVisibilityChanged(false);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNeoInput(
-    BuildContext context, {
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    LayerLink? layerLink,
-    FocusNode? focusNode,
-  }) {
-    // 基础输入?
-    Widget textField = TextField(
-      controller: controller,
-      focusNode: focusNode,
-      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-      onTap: () {
-        FocusScope.of(context).unfocus(); // 收起键盘
-        // 点击输入框时隐藏自定义数字键?
-        onNumpadVisibilityChanged(false);
-      },
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(
-            color: AppTheme.textSecondary.withValues(alpha: 0.5),
-            fontWeight: FontWeight.w500),
-        prefixIcon: Icon(icon, color: AppTheme.primaryColor),
-        border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-      ),
-    );
-
-    // 如果提供?layerLink，则包裹 CompositedTransformTarget
-    if (layerLink != null) {
-      return CompositedTransformTarget(
-        link: layerLink,
-        child: textField,
-      );
-    }
-
-    return textField;
-  }
-
-  Widget _buildChoiceChip({
-    required String label,
-    required String value,
-    required IconData icon,
-    required VoidCallback onTap,
-    bool fullWidth = false,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        // 使用 FocusManager 直接清除主焦点，比 FocusScope 更可靠
-        FocusManager.instance.primaryFocus?.unfocus();
-        onTap();
-      },
-      child: Container(
-        width: fullWidth ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundColor,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: AppTheme.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.6),
-                          fontWeight: FontWeight.w800)),
-                  Text(value,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary)),
-                ],
-              ),
-            ),
-            Icon(Icons.keyboard_arrow_down_rounded,
-                size: 20, color: AppTheme.textSecondary.withValues(alpha: 0.4)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  IconData _pickerItemIcon(String title, String item) {
-    if (title.contains('关系')) {
-      return switch (item) {
-        '亲戚' => Icons.family_restroom_rounded,
-        '朋友' => Icons.people_outline_rounded,
-        '同事' => Icons.work_outline_rounded,
-        '同学' => Icons.school_outlined,
-        '邻居' => Icons.home_outlined,
-        _ => Icons.person_outline_rounded,
-      };
-    }
-    return switch (item) {
-      '婚礼' => Icons.favorite_outline_rounded,
-      '满月' => Icons.child_care_rounded,
-      '乔迁' => Icons.home_outlined,
-      '生日' => Icons.cake_outlined,
-      '升学' => Icons.school_outlined,
-      '过年' => Icons.celebration_outlined,
-      '白事' => Icons.local_florist_outlined,
-      _ => Icons.card_giftcard_rounded,
-    };
-  }
-
-  void _showPicker(
-    BuildContext context, {
-    required String title,
-    required List<String> items,
-    required String current,
-    required Function(String) onSelect,
-  }) async {
-    // 显示前清除焦点 - 使用 FocusManager 直接操作
-    FocusManager.instance.primaryFocus?.unfocus();
-
-    final selected = await showAppChoiceSheet<String>(
-      context: context,
-      title: title,
-      subtitle: title.contains('关系') ? '选择与对方的关系' : '选择最贴近这笔人情的分类',
-      selected: current,
-      choices: [
-        for (final item in items)
-          AppChoice(
-            value: item,
-            label: Text(item),
-            icon: _pickerItemIcon(title, item),
-          ),
-      ],
-    );
-    if (selected != null && context.mounted) onSelect(selected);
-
-    // 弹窗关闭后，再次确保取消焦点，防止键盘弹出
-    FocusManager.instance.primaryFocus?.unfocus();
-  }
-
-  Widget _buildCustomNumPad() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, -10),
-          ),
-        ],
-      ),
-      child: CustomNumpad(
-        onDigitPressed: onDigitPressed,
-        onDelete: onDelete,
-        onDone: onSave,
       ),
     );
   }

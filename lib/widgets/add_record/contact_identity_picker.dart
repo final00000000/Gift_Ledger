@@ -18,7 +18,6 @@ Future<Guest?> chooseContactIdentity(
   return showModalBottomSheet<Guest>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppTheme.backgroundColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -36,15 +35,16 @@ Future<Guest?> chooseContactIdentity(
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
                 child: Text(title,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary)),
+                        color: AppTheme.colors(context).textPrimary)),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: Text('姓名相同不一定是同一个人，请核对关系与备注。',
-                    style: TextStyle(color: AppTheme.textSecondary)),
+                    style: TextStyle(
+                        color: AppTheme.colors(context).textSecondary)),
               ),
               Flexible(
                 child: ListView.builder(
@@ -58,23 +58,25 @@ Future<Guest?> chooseContactIdentity(
                     return Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.colors(context).surface,
                         borderRadius: BorderRadius.vertical(
-                          top: isFirst
-                              ? const Radius.circular(16)
-                              : Radius.zero,
-                          bottom: isLast
-                              ? const Radius.circular(16)
-                              : Radius.zero,
+                          top:
+                              isFirst ? const Radius.circular(16) : Radius.zero,
+                          bottom:
+                              isLast ? const Radius.circular(16) : Radius.zero,
                         ),
                         border: Border(
-                          left: const BorderSide(color: ledgerBorderColor),
-                          right: const BorderSide(color: ledgerBorderColor),
+                          left: BorderSide(
+                              color: AppTheme.colors(context).border),
+                          right: BorderSide(
+                              color: AppTheme.colors(context).border),
                           top: isFirst
-                              ? const BorderSide(color: ledgerBorderColor)
+                              ? BorderSide(
+                                  color: AppTheme.colors(context).border)
                               : BorderSide.none,
                           bottom: isLast
-                              ? const BorderSide(color: ledgerBorderColor)
+                              ? BorderSide(
+                                  color: AppTheme.colors(context).border)
                               : BorderSide.none,
                         ),
                       ),
@@ -87,33 +89,37 @@ Future<Guest?> chooseContactIdentity(
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: AppTheme.primaryColor
+                                color: AppTheme.colors(context)
+                                    .primary
                                     .withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(Icons.person_outline_rounded,
-                                  color: AppTheme.primaryColor, size: 20),
+                              child: Icon(Icons.person_outline_rounded,
+                                  color: AppTheme.colors(context).primary,
+                                  size: 20),
                             ),
                             title: PrivacyAwareText(contact.name,
                                 mask: '联系人',
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.textPrimary)),
+                                    color:
+                                        AppTheme.colors(context).textPrimary)),
                             subtitle: PrivacyAwareText(
                                 contactIdentityDescription(contact),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13,
-                                    color: AppTheme.textSecondary)),
-                            trailing: const Icon(Icons.chevron_right_rounded,
-                                color: AppTheme.textSecondary),
+                                    color: AppTheme.colors(context)
+                                        .textSecondary)),
+                            trailing: Icon(Icons.chevron_right_rounded,
+                                color: AppTheme.colors(context).textSecondary),
                             onTap: () => Navigator.pop(context, contact),
                           ),
                           if (!isLast)
-                            const Divider(
+                            Divider(
                               height: 1,
                               indent: 72,
                               endIndent: 16,
-                              color: AppTheme.cloudGray,
+                              color: AppTheme.colors(context).border,
                             ),
                         ],
                       ),

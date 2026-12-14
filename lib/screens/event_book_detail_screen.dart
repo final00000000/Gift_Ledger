@@ -1,6 +1,8 @@
 import 'package:gift_ledger/widgets/app_dialog.dart';
 import '../utils/money_format.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/app_refresh.dart';
 import 'package:intl/intl.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
@@ -80,9 +82,10 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool throwOnError = false}) async {
+    if (!mounted) return;
     final version = ++_loadVersion;
-    if (!_hasLoadedOnce && !_isLoading) {
+    if (!throwOnError && !_hasLoadedOnce && !_isLoading) {
       setState(() => _isLoading = true);
     }
     try {
@@ -130,12 +133,12 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
         });
       }
     } catch (e) {
-      if (mounted && version == _loadVersion) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('加载失败: $e')),
-        );
-      }
+      if (!mounted || version != _loadVersion) return;
+      setState(() => _isLoading = false);
+      if (throwOnError) rethrow;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('活动簿明细暂时未能载入，请下拉重试')),
+      );
     }
   }
 
@@ -169,9 +172,9 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: AppTheme.colors(context).surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
         child: Column(
@@ -183,7 +186,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5C7B6),
+                  color: AppTheme.colors(context).border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -192,10 +195,11 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color:
+                      AppTheme.colors(context).primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.add, color: AppTheme.primaryColor),
+                child: Icon(Icons.add, color: AppTheme.colors(context).primary),
               ),
               title: const Text('单条录入'),
               subtitle: const Text('常规方式，详细记录'),
@@ -213,19 +217,21 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 if (result == true) _loadData();
               },
             ),
-            const Divider(
+            Divider(
                 height: 1,
                 indent: 72,
                 endIndent: 16,
-                color: AppTheme.cloudGray),
+                color: AppTheme.colors(context).border),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color:
+                      AppTheme.colors(context).warning.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.playlist_add, color: Colors.orange),
+                child: Icon(Icons.playlist_add,
+                    color: AppTheme.colors(context).warning),
               ),
               title: const Text('连续录入'),
               subtitle: const Text('快速添加多条记录'),
@@ -242,20 +248,21 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 if (result == true) _loadData();
               },
             ),
-            const Divider(
+            Divider(
                 height: 1,
                 indent: 72,
                 endIndent: 16,
-                color: AppTheme.cloudGray),
+                color: AppTheme.colors(context).border),
             ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color:
+                      AppTheme.colors(context).primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.content_paste,
-                    color: AppTheme.primaryColor),
+                child: Icon(Icons.content_paste,
+                    color: AppTheme.colors(context).primary),
               ),
               title: const Text('粘贴名单'),
               subtitle: const Text('先核对姓名与金额，再一次性录入'),
@@ -309,19 +316,19 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               icon: const Icon(Icons.fact_check_outlined))
         ],
         centerTitle: true,
-        backgroundColor: LedgerColors.paper,
+        backgroundColor: LedgerColors.of(context).paper,
         elevation: 0,
       ),
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.colors(context).background,
       body: Center(
           child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : RefreshIndicator(
-                onRefresh: _loadData,
+            : AppRefresh(
+                onRefresh: () => _loadData(throwOnError: true),
                 child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: AppRefresh.physics,
                   slivers: [
                     SliverToBoxAdapter(
                         child: EventLedgerHeader(
@@ -330,15 +337,15 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                             received: _totalReceived,
                             sent: _totalSent,
                             onReview: _openReview)),
-                    const SliverToBoxAdapter(
+                    SliverToBoxAdapter(
                         child: Padding(
-                            padding: EdgeInsets.symmetric(
+                            padding: const EdgeInsets.symmetric(
                                 horizontal: 20, vertical: 12),
                             child: Text('礼金明细',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 18,
-                                    color: LedgerColors.ink)))),
+                                    color: LedgerColors.of(context).ink)))),
                     if (_gifts.isEmpty)
                       SliverToBoxAdapter(
                           child: EmptyStateWidget(
@@ -361,7 +368,9 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                                   guest: _guestMap[gift.guestId],
                                   onTap: () async {
                                     if (!await _verifySecurityLock() ||
-                                        !mounted) return;
+                                        !mounted) {
+                                      return;
+                                    }
                                     _showGiftDetail(
                                         gift, _guestMap[gift.guestId]);
                                   });
@@ -385,140 +394,147 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
 
   void _showGiftDetail(Gift gift, Guest? guest) {
     final guestName = guest?.name ?? '未知联系人';
-    final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
-            child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
+      builder: (context) {
+        final itemColor = gift.isReceived
+            ? AppTheme.colors(context).primary
+            : AppTheme.colors(context).accent;
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.colors(context).surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: SingleChildScrollView(
+              child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 20),
+                  decoration: BoxDecoration(
+                    color: AppTheme.colors(context).border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: itemColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    gift.isReceived ? Icons.arrow_downward : Icons.arrow_upward,
-                    color: itemColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PrivacyAwareText(
-                        guestName,
-                        mask: '联系人',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                      PrivacyAwareText(
-                        guest?.relationship ?? '',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Divider(height: 1, color: AppTheme.cloudGray),
-            const SizedBox(height: 16),
-            _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
-            _buildDetailRow('事由', gift.eventType),
-            _buildDetailRow('金额', '¥${gift.amount.toStringAsFixed(2)}'),
-            _buildDetailRow(
-                '渠道', PaymentMethods.labels[gift.paymentMethod] ?? '未分类'),
-            _buildDetailRow('日期', DateFormat('yyyy年MM月dd日').format(gift.date)),
-            _buildDetailRow('农历', LunarUtils.getFullLunarString(gift.date)),
-            if (gift.note != null && gift.note!.isNotEmpty)
-              _buildDetailRow('备注', gift.note!),
-            const SizedBox(height: 12),
-            RecordAttachmentEntry(gift: gift),
-            const SizedBox(height: 12),
-            if (!_book.isClosed)
               Row(
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        final navigator = Navigator.of(context);
-                        if (!await _canEdit()) return;
-                        if (!mounted) return;
-
-                        navigator.pop();
-                        final result = await navigator.push(
-                          MaterialPageRoute(
-                            builder: (context) => AddRecordScreen(
-                                editingGift: gift, editingGuest: guest),
-                          ),
-                        );
-                        if (result == true) _loadData();
-                      },
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('编辑'),
-                      style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12)),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: itemColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      gift.isReceived
+                          ? Icons.arrow_downward
+                          : Icons.arrow_upward,
+                      color: itemColor,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () async {
-                        final navigator = Navigator.of(context);
-                        if (!await _canEdit()) return;
-                        if (!mounted) return;
-
-                        navigator.pop();
-                        _confirmDelete(gift, guestName);
-                      },
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('删除'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PrivacyAwareText(
+                          guestName,
+                          mask: '联系人',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.colors(context).textPrimary,
+                          ),
+                        ),
+                        PrivacyAwareText(
+                          guest?.relationship ?? '',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppTheme.colors(context).textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom),
-          ],
-        )),
-      ),
+              const SizedBox(height: 20),
+              Divider(height: 1, color: AppTheme.colors(context).border),
+              const SizedBox(height: 16),
+              _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
+              _buildDetailRow('事由', gift.eventType),
+              _buildDetailRow('金额', '¥${gift.amount.toStringAsFixed(2)}'),
+              _buildDetailRow(
+                  '渠道', PaymentMethods.labels[gift.paymentMethod] ?? '未分类'),
+              _buildDetailRow(
+                  '日期', DateFormat('yyyy年MM月dd日').format(gift.date)),
+              _buildDetailRow('农历', LunarUtils.getFullLunarString(gift.date)),
+              if (gift.note != null && gift.note!.isNotEmpty)
+                _buildDetailRow('备注', gift.note!),
+              const SizedBox(height: 12),
+              RecordAttachmentEntry(gift: gift),
+              const SizedBox(height: 12),
+              if (!_book.isClosed)
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final navigator = Navigator.of(context);
+                          if (!await _canEdit()) return;
+                          if (!mounted) return;
+
+                          navigator.pop();
+                          final result = await navigator.push(
+                            MaterialPageRoute(
+                              builder: (context) => AddRecordScreen(
+                                  editingGift: gift, editingGuest: guest),
+                            ),
+                          );
+                          if (result == true) _loadData();
+                        },
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('编辑'),
+                        style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          final navigator = Navigator.of(context);
+                          if (!await _canEdit()) return;
+                          if (!mounted) return;
+
+                          navigator.pop();
+                          _confirmDelete(gift, guestName);
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('删除'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.colors(context).error,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onError,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
+            ],
+          )),
+        );
+      },
     );
   }
 
@@ -566,7 +582,9 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                 const SnackBar(content: Text('已删除')),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.colors(context).error,
+                foregroundColor: Theme.of(context).colorScheme.onError),
             child: const Text('删除'),
           ),
         ],

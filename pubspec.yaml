@@ -1,8 +1,8 @@
 name: gift_ledger
 description: "份子钱记账 - 礼金收支追踪与管理"
 publish_to: 'none'
-# build number 规则：稳定版 1.4.3 -> 1040399；预发布版 1.4.3-beta.2 -> 1040302。
-version: 1.4.3+1040399
+# build number 规则：稳定版 1.5.0 -> 1050099；预发布版 1.5.0-beta.2 -> 1050002。
+version: 1.5.0+1050099
 
 environment:
   sdk: ^3.2.0
@@ -73,14 +73,17 @@ flutter:
 # ============================================
 flutter_native_splash:
   # 通用配置（Android 11 及以下、iOS）
-  color: "#FFFFFF"  # 纯白色背景，与图标一致
+  color: "#FAF8F5"  # 与应用浅色背景一致
+  color_dark: "#171412"
   image: assets/splash/logo.png  # PNG 图标
 
   # Android 12+ 特殊配置（必须单独设置）
   android_12:
     image: assets/splash/logo.png
-    icon_background_color: "#FFFFFF"  # 纯白色背景
-    color: "#FFFFFF"  # 背景色
+    icon_background_color: "#FAF8F5"
+    icon_background_color_dark: "#171412"
+    color: "#FAF8F5"
+    color_dark: "#171412"
 
   # 平台开关
   android: true
@@ -88,7 +91,7 @@ flutter_native_splash:
   web: false
 
   # 全屏模式
-  fullscreen: true
+  fullscreen: false
 
   # 图标居中
   android_gravity: center

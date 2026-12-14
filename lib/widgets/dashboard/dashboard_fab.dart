@@ -21,8 +21,8 @@ class DashboardFab extends StatelessWidget {
       bottom: fabBottom,
       child: FloatingActionButton(
         onPressed: onPressed,
-        backgroundColor: AppTheme.primaryColor,
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: AppTheme.colors(context).primary,
+        child: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
       ),
     );
   }

@@ -2,10 +2,13 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/event_book.dart';
 import '../models/gift.dart';
+import '../models/ledger/gift_list_page.dart';
 import '../models/guest.dart';
+import '../models/ledger/statistics_overview.dart';
 import 'ledger/native_ledger.dart';
 import 'ledger/ledger_snapshot.dart';
 import 'ledger/entry_review.dart';
+import 'ledger/native_statistics_queries.dart';
 
 /// 原生平台的数据库服务
 class NativeDatabaseService {
@@ -33,7 +36,7 @@ class NativeDatabaseService {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 9,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -84,9 +87,11 @@ class NativeDatabaseService {
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_gifts_eventBookId ON gifts(eventBookId)');
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_gifts_guestId ON gifts(guestId)');
+        'CREATE INDEX IF NOT EXISTS idx_gifts_date_stats ON gifts(date DESC, id DESC, isReceived, amount, eventType)');
     await db.execute(
-        'CREATE INDEX IF NOT EXISTS idx_gifts_date ON gifts(date DESC)');
+        'CREATE INDEX IF NOT EXISTS idx_gifts_amount_stats ON gifts(amount, date DESC, id DESC)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_gifts_guest_stats ON gifts(guestId, date DESC, id DESC)');
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_gifts_isReceived ON gifts(isReceived)');
     await db.execute(
@@ -140,6 +145,28 @@ class NativeDatabaseService {
           'CREATE INDEX IF NOT EXISTS idx_guests_name ON guests(name)');
     }
     if (oldVersion < 5) await upgradeLedgerV5(db);
+    if (oldVersion < 7) {
+      // 同时覆盖日期顺序分页与年度汇总，避免排序和逐行回表。
+      await db.execute('DROP INDEX IF EXISTS idx_gifts_date_stats');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_date_stats ON gifts(date DESC, id DESC, isReceived, amount)');
+    }
+    if (oldVersion < 8) {
+      // 覆盖洞察分组字段，减少百万条记录下的临时排序和回表。
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_amount_stats ON gifts(amount, date DESC, id DESC)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gifts_guest_stats ON gifts(guestId, date DESC, id DESC)');
+    }
+    if (oldVersion < 9) {
+      // 日期、收支、金额和分类同时覆盖统计页的年度扫描。
+      await db.execute('DROP INDEX IF EXISTS idx_gifts_date_stats');
+      await db.execute(
+          'CREATE INDEX idx_gifts_date_stats ON gifts(date DESC, id DESC, isReceived, amount, eventType)');
+      // 新复合索引均以日期或联系人开头，替代这两个重复前缀索引。
+      await db.execute('DROP INDEX IF EXISTS idx_gifts_date');
+      await db.execute('DROP INDEX IF EXISTS idx_gifts_guestId');
+    }
   }
 
   // 原子快照提交与领域操作，由共享服务使用。
@@ -362,6 +389,76 @@ class NativeDatabaseService {
       batch.insert('gifts', stableMap(gift.toMap()));
     }
     await batch.commit(noResult: true);
+  }
+
+  Future<GiftListPage> getGiftPage(GiftListQuery query) async {
+    final db = await database;
+    final clauses = <String>[];
+    final arguments = <Object?>[];
+    if (query.isReceived != null) {
+      clauses.add('gift.isReceived = ?');
+      arguments.add(query.isReceived! ? 1 : 0);
+    }
+    if (query.category != null && query.category != 'all') {
+      clauses.add('gift.eventType = ?');
+      arguments.add(query.category);
+    }
+    final search = query.searchQuery.trim();
+    if (search.isNotEmpty) {
+      clauses.add('''
+        (INSTR(LOWER(COALESCE(guest.name, '')), LOWER(?)) > 0 OR
+         INSTR(LOWER(COALESCE(gift.note, '')), LOWER(?)) > 0)
+      ''');
+      arguments
+        ..add(search)
+        ..add(search);
+    }
+    final where = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    final from = search.isEmpty
+        ? 'gifts AS gift'
+        : 'gifts AS gift LEFT JOIN guests AS guest ON guest.id = gift.guestId';
+
+    var totalCount = 0;
+    var totalAmount = 0.0;
+    if (query.includeSummary) {
+      final summary = await db.rawQuery('''
+        SELECT COUNT(*) AS total_count, COALESCE(SUM(gift.amount), 0) AS total_amount
+        FROM $from
+        $where
+      ''', arguments);
+      totalCount = (summary.first['total_count'] as num).toInt();
+      totalAmount = (summary.first['total_amount'] as num).toDouble();
+    }
+
+    final limit = query.limit.clamp(1, 200);
+    final offset = query.offset < 0 ? 0 : query.offset;
+    final rows = await db.rawQuery('''
+      SELECT gift.*
+      FROM $from
+      $where
+      ORDER BY gift.date DESC, gift.id DESC
+      LIMIT ? OFFSET ?
+    ''', [...arguments, limit, offset]);
+    final gifts = rows.map(Gift.fromMap).toList(growable: false);
+    final guestIds = gifts.map((gift) => gift.guestId).toSet().toList();
+    final guests = guestIds.isEmpty
+        ? const <int, Guest>{}
+        : {
+            for (final row in await db.query(
+              'guests',
+              where: 'id IN (${List.filled(guestIds.length, '?').join(',')})',
+              whereArgs: guestIds,
+            ))
+              (row['id'] as int): Guest.fromMap(row),
+          };
+
+    return GiftListPage(
+      query: query,
+      gifts: gifts,
+      guests: guests,
+      totalCount: totalCount,
+      totalAmount: totalAmount,
+    );
   }
 
   Future<List<Gift>> getAllGifts() async {
@@ -678,6 +775,18 @@ class NativeDatabaseService {
       'count': (result.first['total_count'] as num?)?.toDouble() ?? 0.0,
     };
   }
+
+  /// 从 SQLite 读取聚合结果和有限详情，避免在 UI isolate 构造全量记录。
+  Future<StatisticsOverview> getStatisticsOverview({
+    required int? selectedYear,
+    required String? selectedCategory,
+    int recentLimit = 12,
+  }) async =>
+      NativeStatisticsQueries(await database).loadOverview(
+        selectedYear: selectedYear,
+        selectedCategory: selectedCategory,
+        recentLimit: recentLimit,
+      );
 }
 
 final nativeDb = NativeDatabaseService();

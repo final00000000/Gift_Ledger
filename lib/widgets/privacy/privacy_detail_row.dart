@@ -18,8 +18,8 @@ class PrivacyDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const valueStyle = TextStyle(
-      color: AppTheme.textPrimary,
+    final valueStyle = TextStyle(
+      color: AppTheme.colors(context).textPrimary,
       fontSize: 14,
       fontWeight: FontWeight.w500,
     );
@@ -33,8 +33,8 @@ class PrivacyDetailRow extends StatelessWidget {
             width: 60,
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppTheme.textSecondary,
+              style: TextStyle(
+                color: AppTheme.colors(context).textSecondary,
                 fontSize: 14,
               ),
             ),

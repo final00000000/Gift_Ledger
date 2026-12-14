@@ -37,15 +37,17 @@ class PasteDefaultsPanel extends StatelessWidget {
         minTileHeight: 48,
         title: Text(
             '${isReceived ? '收礼' : '送礼'} · ${paymentMethods[paymentMethod]}',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14,
-                color: LedgerColors.ink,
+                color: LedgerColors.of(context).ink,
                 fontWeight: FontWeight.w500)),
-        trailing: const Row(mainAxisSize: MainAxisSize.min, children: [
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           Text('统一设置',
-              style: TextStyle(fontSize: 13, color: LedgerColors.muted)),
-          SizedBox(width: 4),
-          Icon(Icons.expand_more_rounded, size: 20, color: LedgerColors.muted),
+              style: TextStyle(
+                  fontSize: 13, color: LedgerColors.of(context).muted)),
+          const SizedBox(width: 4),
+          Icon(Icons.expand_more_rounded,
+              size: 20, color: LedgerColors.of(context).muted),
         ]),
         children: [_fields(context)],
       ),
@@ -59,11 +61,11 @@ class PasteDefaultsPanel extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge
-                ?.copyWith(fontSize: 15, color: LedgerColors.ink),
+                ?.copyWith(fontSize: 15, color: LedgerColors.of(context).ink),
             decoration: ledgerInputDecoration(
                 labelText: '本次类型',
-                fillColor: LedgerColors.surface,
-                enabledBorderColor: LedgerColors.line),
+                fillColor: LedgerColors.of(context).surface,
+                enabledBorderColor: LedgerColors.of(context).line),
             items: const [
               DropdownMenuItem(value: true, child: Text('收礼')),
               DropdownMenuItem(value: false, child: Text('送礼')),
@@ -75,11 +77,11 @@ class PasteDefaultsPanel extends StatelessWidget {
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge
-                ?.copyWith(fontSize: 15, color: LedgerColors.ink),
+                ?.copyWith(fontSize: 15, color: LedgerColors.of(context).ink),
             decoration: ledgerInputDecoration(
                 labelText: '默认收付款方式',
-                fillColor: LedgerColors.surface,
-                enabledBorderColor: LedgerColors.line),
+                fillColor: LedgerColors.of(context).surface,
+                enabledBorderColor: LedgerColors.of(context).line),
             items: paymentMethods.entries
                 .map((entry) => DropdownMenuItem(
                       value: entry.key,

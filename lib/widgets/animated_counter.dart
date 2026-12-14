@@ -43,11 +43,15 @@ class AnimatedCounter extends StatelessWidget {
   TextStyle _resolveTabularStyle(BuildContext context) {
     final baseStyle = style ?? DefaultTextStyle.of(context).style;
     final existingFeatures = baseStyle.fontFeatures ?? const <FontFeature>[];
-    final hasTabular = existingFeatures.contains(const FontFeature.tabularFigures());
+    final hasTabular =
+        existingFeatures.contains(const FontFeature.tabularFigures());
     return baseStyle.copyWith(
       fontFeatures: hasTabular
           ? existingFeatures
-          : <FontFeature>[...existingFeatures, const FontFeature.tabularFigures()],
+          : <FontFeature>[
+              ...existingFeatures,
+              const FontFeature.tabularFigures()
+            ],
     );
   }
 

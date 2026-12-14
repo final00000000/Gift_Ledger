@@ -187,10 +187,8 @@ class _GroupedTimelineState extends State<GroupedTimeline> {
                 showDateHeader = true;
               } else {
                 final prevGift = groups[groupIndex].gifts[index - 1];
-                final currentDate =
-                    DateFormat('yyyy-MM-dd').format(gift.date);
-                final prevDate =
-                    DateFormat('yyyy-MM-dd').format(prevGift.date);
+                final currentDate = DateFormat('yyyy-MM-dd').format(gift.date);
+                final prevDate = DateFormat('yyyy-MM-dd').format(prevGift.date);
                 showDateHeader = currentDate != prevDate;
               }
 
@@ -204,9 +202,15 @@ class _GroupedTimelineState extends State<GroupedTimeline> {
                 index: globalIndex,
                 animationDelay: widget.animationDelay,
                 enableAnimations: widget.enableAnimations,
-                onTap: widget.onTap != null ? () => widget.onTap!(gift, guest) : null,
-                onEdit: widget.onEdit != null ? () => widget.onEdit!(gift, guest) : null,
-                onDelete: widget.onDelete != null ? () => widget.onDelete!(gift) : null,
+                onTap: widget.onTap != null
+                    ? () => widget.onTap!(gift, guest)
+                    : null,
+                onEdit: widget.onEdit != null
+                    ? () => widget.onEdit!(gift, guest)
+                    : null,
+                onDelete: widget.onDelete != null
+                    ? () => widget.onDelete!(gift)
+                    : null,
               );
             },
           ),
@@ -294,13 +298,13 @@ class _GroupHeaderState extends State<_GroupHeader>
   Color _getGroupColor() {
     switch (widget.group.group) {
       case DateGroup.today:
-        return AppTheme.primaryColor;
+        return AppTheme.colors(context).primary;
       case DateGroup.yesterday:
-        return AppTheme.accentColor;
+        return AppTheme.colors(context).accent;
       case DateGroup.thisWeek:
         return AppTheme.statisticsColor;
       case DateGroup.earlier:
-        return AppTheme.textSecondary;
+        return AppTheme.colors(context).textSecondary;
     }
   }
 

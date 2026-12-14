@@ -100,19 +100,20 @@ class _ReminderComposerState extends State<ReminderComposer> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              const Text('把心意说得自然一点',
-                  style: TextStyle(color: LedgerColors.muted, fontSize: 13)),
+              Text('把心意说得自然一点',
+                  style: TextStyle(
+                      color: LedgerColors.of(context).muted, fontSize: 13)),
               const SizedBox(height: 18),
               Material(
-                  color: LedgerColors.redSoft,
+                  color: LedgerColors.of(context).redSoft,
                   borderRadius: BorderRadius.circular(16),
                   child: ListTile(
                     key: const ValueKey('reminder-template-selector'),
                     enabled: !_busy,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16)),
-                    leading: const Icon(Icons.auto_awesome_outlined,
-                        color: LedgerColors.red),
+                    leading: Icon(Icons.auto_awesome_outlined,
+                        color: LedgerColors.of(context).red),
                     title: Text(
                         TemplateService.styleFor(_template, index: _selected),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -121,11 +122,12 @@ class _ReminderComposerState extends State<ReminderComposer> {
                     onTap: _choose,
                   )),
               if (widget.templates.isEmpty)
-                const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text('尚未保存模板，本次使用内置风格。',
                         style: TextStyle(
-                            fontSize: 12, color: LedgerColors.muted))),
+                            fontSize: 12,
+                            color: LedgerColors.of(context).muted))),
               if (_template.contains('{我的事件}')) ...[
                 const SizedBox(height: 16),
                 TextField(
@@ -138,38 +140,42 @@ class _ReminderComposerState extends State<ReminderComposer> {
                       hintText: '例如：婚礼、乔迁、生日',
                       counterText: '',
                       filled: true,
-                      fillColor: LedgerColors.paper,
+                      fillColor: LedgerColors.of(context).paper,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: LedgerColors.line),
+                        borderSide:
+                            BorderSide(color: LedgerColors.of(context).line),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: LedgerColors.line),
+                        borderSide:
+                            BorderSide(color: LedgerColors.of(context).line),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: LedgerColors.red,
+                        borderSide: BorderSide(
+                          color: LedgerColors.of(context).red,
                           width: 1.5,
                         ),
                       ),
                     )),
               ],
               const SizedBox(height: 20),
-              const Text('话术预览',
+              Text('话术预览',
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: LedgerColors.muted)),
+                      color: LedgerColors.of(context).muted)),
               const SizedBox(height: 8),
               LedgerSurface(
                   padding: const EdgeInsets.all(16),
-                  color: LedgerColors.paper,
+                  color: LedgerColors.of(context).paper,
                   child: PrivacyAwareText(_preview,
                       mask: '金额和姓名已隐藏',
-                      style: const TextStyle(
-                          fontSize: 16, height: 1.8, color: LedgerColors.ink))),
+                      style: TextStyle(
+                          fontSize: 16,
+                          height: 1.8,
+                          color: LedgerColors.of(context).ink))),
               if (_template.contains('{金额}')) ...[
                 const SizedBox(height: 12),
                 SwitchListTile.adaptive(
@@ -186,7 +192,8 @@ class _ReminderComposerState extends State<ReminderComposer> {
                 Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(_error!,
-                        style: const TextStyle(color: LedgerColors.red))),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error))),
             ])),
         actions: [
           OutlinedButton.icon(

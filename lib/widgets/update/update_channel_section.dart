@@ -21,18 +21,18 @@ class UpdateChannelSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: AppTheme.colors(context).border),
       ),
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: Colors.orange.withValues(alpha: 0.12),
+            color: AppTheme.colors(context).warning.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.science_rounded,
-            color: Colors.orange,
+            color: AppTheme.colors(context).warning,
             size: 18,
           ),
         ),
@@ -43,17 +43,17 @@ class UpdateChannelSection extends StatelessWidget {
             fontSize: 14,
           ),
         ),
-        subtitle: const Text(
+        subtitle: Text(
           '开启后可提前体验测试中的新功能',
           style: TextStyle(
             fontSize: 11,
-            color: AppTheme.textSecondary,
+            color: AppTheme.colors(context).textSecondary,
           ),
         ),
         trailing: Switch.adaptive(
           value: selectedChannel == UpdateChannel.beta,
           onChanged: enabled ? onBetaChanged : null,
-          activeTrackColor: AppTheme.primaryColor,
+          activeTrackColor: AppTheme.colors(context).primary,
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         visualDensity: VisualDensity.compact,

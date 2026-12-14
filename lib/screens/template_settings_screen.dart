@@ -44,7 +44,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
         }
       } else {
         if (mounted) {
-          CustomToast.show(context, '最多可保存 ${TemplateService.maxTemplates} 个模板');
+          CustomToast.show(
+              context, '最多可保存 ${TemplateService.maxTemplates} 个模板');
         }
       }
     }
@@ -75,7 +76,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(
+                foregroundColor: AppTheme.colors(context).error),
             child: const Text('删除'),
           ),
         ],
@@ -105,7 +107,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(
+                foregroundColor: AppTheme.colors(context).error),
             child: const Text('恢复'),
           ),
         ],
@@ -123,7 +126,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
 
   Future<String?> _showEditDialog({String? initialValue}) async {
     final controller = TextEditingController(text: initialValue);
-    
+
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AppDialog(
@@ -148,7 +151,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.05),
+                color: AppTheme.colors(context).primary.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -159,14 +162,14 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
+                      color: AppTheme.colors(context).textSecondary,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  _buildPlaceholderRow('{对方}', '对方姓名'),
-                  _buildPlaceholderRow('{事件}', '事件类型'),
-                  _buildPlaceholderRow('{金额}', '礼金金额'),
-                  _buildPlaceholderRow('{我的事件}', '您的事件'),
+                  _buildPlaceholderRow(context, '{对方}', '对方姓名'),
+                  _buildPlaceholderRow(context, '{事件}', '事件类型'),
+                  _buildPlaceholderRow(context, '{金额}', '礼金金额'),
+                  _buildPlaceholderRow(context, '{我的事件}', '您的事件'),
                 ],
               ),
             ),
@@ -189,7 +192,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
     return result;
   }
 
-  Widget _buildPlaceholderRow(String placeholder, String description) {
+  Widget _buildPlaceholderRow(
+      BuildContext context, String placeholder, String description) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -197,15 +201,15 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.1),
+              color: AppTheme.colors(context).primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
               placeholder,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.primaryColor,
+                color: AppTheme.colors(context).primary,
                 fontFamily: 'monospace',
               ),
             ),
@@ -215,7 +219,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
             description,
             style: TextStyle(
               fontSize: 12,
-              color: AppTheme.textSecondary,
+              color: AppTheme.colors(context).textSecondary,
             ),
           ),
         ],
@@ -230,23 +234,25 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text(
+        title: Text(
           '话术模板',
           style: TextStyle(
-            color: AppTheme.textPrimary,
+            color: AppTheme.colors(context).textPrimary,
             fontWeight: FontWeight.w900,
             fontSize: 20,
           ),
         ),
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary),
+          icon: Icon(Icons.arrow_back_ios_new_rounded,
+              color: AppTheme.colors(context).textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
           if (_templates.isNotEmpty)
             IconButton(
-              icon: const Icon(Icons.restore_rounded, color: AppTheme.textSecondary),
+              icon: Icon(Icons.restore_rounded,
+                  color: AppTheme.colors(context).textSecondary),
               onPressed: _resetToDefault,
               tooltip: '恢复默认',
             ),
@@ -262,7 +268,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
                       : ListView.builder(
                           padding: const EdgeInsets.all(AppTheme.spacingL),
                           itemCount: _templates.length,
-                          itemBuilder: (context, index) => _buildTemplateCard(index),
+                          itemBuilder: (context, index) =>
+                              _buildTemplateCard(index),
                         ),
                 ),
                 _buildAddButton(),
@@ -279,14 +286,15 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           Icon(
             Icons.chat_bubble_outline_rounded,
             size: 64,
-            color: AppTheme.textSecondary.withValues(alpha: 0.3),
+            color:
+                AppTheme.colors(context).textSecondary.withValues(alpha: 0.3),
           ),
           const SizedBox(height: 16),
           Text(
             '暂无模板',
             style: TextStyle(
               fontSize: 16,
-              color: AppTheme.textSecondary,
+              color: AppTheme.colors(context).textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -295,7 +303,8 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
             '点击下方按钮添加话术模板',
             style: TextStyle(
               fontSize: 14,
-              color: AppTheme.textSecondary.withValues(alpha: 0.6),
+              color:
+                  AppTheme.colors(context).textSecondary.withValues(alpha: 0.6),
             ),
           ),
         ],
@@ -305,14 +314,14 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
 
   Widget _buildTemplateCard(int index) {
     final template = _templates[index];
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: AppTheme.colors(context).border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -327,24 +336,26 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color:
+                      AppTheme.colors(context).primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   TemplateService.styleFor(template, index: index),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor,
+                    color: AppTheme.colors(context).primary,
                   ),
                 ),
               ),
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.edit_rounded, size: 20),
-                color: AppTheme.textSecondary,
+                color: AppTheme.colors(context).textSecondary,
                 onPressed: () => _editTemplate(index),
                 tooltip: '编辑',
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -352,7 +363,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                color: Colors.red.shade300,
+                color: AppTheme.colors(context).error,
                 onPressed: () => _deleteTemplate(index),
                 tooltip: '删除',
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -363,9 +374,9 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
           const SizedBox(height: 12),
           Text(
             template,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: AppTheme.textPrimary,
+              color: AppTheme.colors(context).textPrimary,
               height: 1.5,
             ),
           ),
@@ -376,7 +387,7 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
 
   Widget _buildAddButton() {
     final canAdd = _templates.length < TemplateService.maxTemplates;
-    
+
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingL),
       decoration: BoxDecoration(
@@ -399,7 +410,9 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
                   '最多可保存 ${TemplateService.maxTemplates} 个模板',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                    color: AppTheme.colors(context)
+                        .textSecondary
+                        .withValues(alpha: 0.6),
                   ),
                 ),
               ),
@@ -410,10 +423,13 @@ class _TemplateSettingsScreenState extends State<TemplateSettingsScreen> {
                 icon: const Icon(Icons.add_rounded),
                 label: const Text('添加模板'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppTheme.textSecondary.withValues(alpha: 0.2),
-                  disabledForegroundColor: AppTheme.textSecondary,
+                  backgroundColor: AppTheme.colors(context).primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  disabledBackgroundColor: AppTheme.colors(context)
+                      .textSecondary
+                      .withValues(alpha: 0.2),
+                  disabledForegroundColor:
+                      AppTheme.colors(context).textSecondary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

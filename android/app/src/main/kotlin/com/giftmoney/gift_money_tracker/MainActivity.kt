@@ -3,13 +3,12 @@ package com.giftmoney.gift_ledger
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.core.content.FileProvider
-import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,18 +19,16 @@ import java.io.IOException
 class MainActivity: FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 启用沉浸式边到边布局，让各页面的 AppBar / SliverAppBar 背景自然延伸至状态栏下方。
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.parseColor("#FAF8F5")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-        WindowCompat.getInsetsController(window, window.decorView)?.apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
+        // 单入口启动时在 Flutter 首帧前恢复应用选择，同时保留沉浸式布局。
+        AppearancePreferences.applyWindow(
+            this, AppearancePreferences.isDark(this), initializeStatusBar = true,
+        )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 只同步窗口与导航栏；状态栏保持 Flutter 当前路由的 AnnotatedRegion 样式。
+        AppearancePreferences.applyWindow(this, AppearancePreferences.isDark(this))
     }
 
     private val fileSaverChannelName = "com.giftmoney.gift_ledger/file_saver"
@@ -47,6 +44,11 @@ class MainActivity: FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gift_ledger/appearance")
+            .setMethodCallHandler { call, result ->
+                AppearancePreferences.handle(this, call, result)
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, fileSaverChannelName)
             .setMethodCallHandler { call, result ->

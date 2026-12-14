@@ -36,8 +36,8 @@ class DashboardHeader extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: isUnlocked
-                  ? AppTheme.primaryColor.withValues(alpha: 0.08)
-                  : Colors.grey.withValues(alpha: 0.06),
+                  ? AppTheme.colors(context).primary.withValues(alpha: 0.08)
+                  : AppTheme.colors(context).surfaceVariant,
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
@@ -47,8 +47,8 @@ class DashboardHeader extends StatelessWidget {
                     ? Icons.visibility_rounded
                     : Icons.visibility_off_rounded,
                 color: isUnlocked
-                    ? AppTheme.primaryColor
-                    : AppTheme.textSecondary,
+                    ? AppTheme.colors(context).primary
+                    : AppTheme.colors(context).textSecondary,
               ),
             ),
           ),

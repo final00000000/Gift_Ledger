@@ -20,7 +20,8 @@ class BalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppTheme.spacingL, vertical: AppTheme.spacingS),
+      margin: const EdgeInsets.symmetric(
+          horizontal: AppTheme.spacingL, vertical: AppTheme.spacingS),
       child: Row(
         children: [
           // 收礼卡片
@@ -30,8 +31,10 @@ class BalanceCard extends StatelessWidget {
               title: '收礼总额',
               amount: totalReceived,
               icon: Icons.move_to_inbox_rounded,
-              color: AppTheme.primaryColor,
-              backgroundColor: const Color(0xFFFFF1F2), // Very Light Red
+              color: AppTheme.colors(context).primary,
+              backgroundColor: AppTheme.colors(context)
+                  .primary
+                  .withValues(alpha: 0.1), // Very Light Red
               onTap: onReceivedTap,
             ),
           ),
@@ -43,8 +46,10 @@ class BalanceCard extends StatelessWidget {
               title: '送礼总额',
               amount: totalSent,
               icon: Icons.outbox_rounded,
-              color: AppTheme.accentTextColor,
-              backgroundColor: const Color(0xFFFFFBEB), // Very Light Amber
+              color: AppTheme.colors(context).accent,
+              backgroundColor: AppTheme.colors(context)
+                  .accent
+                  .withValues(alpha: 0.1), // Very Light Amber
               onTap: onSentTap,
             ),
           ),
@@ -64,11 +69,11 @@ class BalanceCard extends StatelessWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppTheme.colors(context).shadow.withValues(alpha: 0.03),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -103,7 +108,9 @@ class BalanceCard extends StatelessWidget {
                       Icon(
                         Icons.arrow_forward_ios_rounded,
                         size: 12,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.3),
+                        color: AppTheme.colors(context)
+                            .textSecondary
+                            .withValues(alpha: 0.3),
                       ),
                   ],
                 ),
@@ -113,7 +120,7 @@ class BalanceCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                    color: AppTheme.colors(context).textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -125,12 +132,12 @@ class BalanceCard extends StatelessWidget {
                   child: PrivacyAwareText(
                     '¥${AnimatedCounter.formatAmount(amount)}',
                     mask: '¥****',
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
+                    style: TextStyle(
+                      color: AppTheme.colors(context).textPrimary,
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.5,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),

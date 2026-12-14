@@ -6,6 +6,8 @@ import '../../services/update/update_controller.dart';
 import '../../services/update/update_installer.dart';
 import '../../theme/app_theme.dart';
 
+part 'update_prompt_status_panel.dart';
+
 enum UpdatePromptDialogAction {
   later,
   install,
@@ -59,23 +61,6 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   String get _versionLabel {
     final version = widget.target.version;
     return version == null || version.isEmpty ? '版本信息不可用' : 'v$version';
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes <= 0) {
-      return '0 B';
-    }
-
-    const units = <String>['B', 'KB', 'MB', 'GB'];
-    var value = bytes.toDouble();
-    var unitIndex = 0;
-    while (value >= 1024 && unitIndex < units.length - 1) {
-      value /= 1024;
-      unitIndex += 1;
-    }
-
-    final digits = unitIndex == 0 ? 0 : 1;
-    return '${value.toStringAsFixed(digits)} ${units[unitIndex]}';
   }
 
   String? _resolveErrorMessage(Object? error) {
@@ -164,11 +149,12 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.colors(context).surface,
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
+                  color:
+                      AppTheme.colors(context).shadow.withValues(alpha: 0.12),
                   blurRadius: 32,
                   offset: const Offset(0, 18),
                 ),
@@ -182,7 +168,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                 children: [
                   _buildHeader(),
                   const SizedBox(height: 18),
-                  _buildStatusPanel(
+                  _UpdateStatusPanel(
                     isPermissionRequired: isPermissionRequired,
                     isDownloading: isDownloading,
                     isInstalling: isInstalling,
@@ -223,9 +209,10 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             side: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.08),
+                              color: AppTheme.colors(context).border,
                             ),
-                            foregroundColor: AppTheme.textPrimary,
+                            foregroundColor:
+                                AppTheme.colors(context).textPrimary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -245,9 +232,10 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                                 },
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            backgroundColor: AppTheme.primaryColor,
-                            disabledBackgroundColor:
-                                AppTheme.primaryColor.withValues(alpha: 0.4),
+                            backgroundColor: AppTheme.colors(context).primary,
+                            disabledBackgroundColor: AppTheme.colors(context)
+                                .primary
+                                .withValues(alpha: 0.4),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -281,15 +269,15 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
           width: 50,
           height: 50,
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withValues(alpha: 0.08),
+            color: AppTheme.colors(context).primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: AppTheme.primaryColor.withValues(alpha: 0.12),
+              color: AppTheme.colors(context).primary.withValues(alpha: 0.12),
             ),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.system_update_alt_rounded,
-            color: AppTheme.primaryColor,
+            color: AppTheme.colors(context).primary,
             size: 24,
           ),
         ),
@@ -300,13 +288,13 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '发现新版本',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary,
+                        color: AppTheme.colors(context).textPrimary,
                       ),
                     ),
                   ),
@@ -317,13 +305,15 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF3E8),
+                        color: AppTheme.colors(context)
+                            .warning
+                            .withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Beta',
                         style: TextStyle(
-                          color: Color(0xFFF97316),
+                          color: AppTheme.colors(context).warning,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -334,8 +324,8 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
               const SizedBox(height: 6),
               Text(
                 _versionLabel,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
+                style: TextStyle(
+                  color: AppTheme.colors(context).textSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -352,27 +342,27 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FA),
+        color: AppTheme.colors(context).surfaceVariant,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
+        border: Border.all(color: AppTheme.colors(context).border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.article_outlined,
                 size: 18,
-                color: AppTheme.textPrimary,
+                color: AppTheme.colors(context).textPrimary,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 '更新说明',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
+                  color: AppTheme.colors(context).textPrimary,
                 ),
               ),
             ],
@@ -383,230 +373,14 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
             child: SingleChildScrollView(
               child: Text(
                 notes,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
+                style: TextStyle(
+                  color: AppTheme.colors(context).textSecondary,
                   fontSize: 14,
                   height: 1.65,
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusPanel({
-    required bool isPermissionRequired,
-    required bool isDownloading,
-    required bool isInstalling,
-    required String? errorMessage,
-    required DownloadProgress? progress,
-    required int? percent,
-  }) {
-    if (isPermissionRequired) {
-      return _UpdateStatusCard(
-        icon: Icons.verified_user_outlined,
-        accentColor: AppTheme.primaryColor,
-        title: '需要先开启安装权限',
-        description: errorMessage ?? '完成授权后返回应用，会自动继续这次更新。',
-        footer: const Text(
-          '点击“去授权”后按系统提示开启权限，再返回随礼记继续更新。',
-          style: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 12,
-            height: 1.5,
-          ),
-        ),
-      );
-    }
-
-    if (isDownloading) {
-      final progressText = progress == null
-          ? '正在准备下载，请保持网络畅通'
-          : progress.hasTotalBytes
-              ? '${_formatBytes(progress.receivedBytes)} / ${_formatBytes(progress.totalBytes)}'
-              : '已下载 ${_formatBytes(progress.receivedBytes)}';
-      return _UpdateStatusCard(
-        icon: Icons.downloading_rounded,
-        accentColor: AppTheme.primaryColor,
-        title: percent == null ? '正在下载更新' : '正在下载更新 $percent%',
-        description: '下载已开始，无需重复点击。关闭弹窗后也会继续下载。',
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    progressText,
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (percent != null)
-                  Text(
-                    '$percent%',
-                    style: const TextStyle(
-                      color: AppTheme.primaryColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: progress?.fraction,
-                minHeight: 8,
-                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.12),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppTheme.primaryColor,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              '可先关闭弹窗，稍后在设置 → 关于随礼记中查看进度。',
-              style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 12,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (isInstalling) {
-      return _UpdateStatusCard(
-        icon: Icons.install_mobile_rounded,
-        accentColor: AppTheme.primaryColor,
-        title: '准备安装更新',
-        description: '下载已完成，请按系统提示继续安装。',
-        footer: Row(
-          children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppTheme.primaryColor.withValues(alpha: 0.82),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                '若安装页未立即出现，可稍候片刻或回到应用继续。',
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (errorMessage != null && errorMessage.isNotEmpty) {
-      return _UpdateStatusCard(
-        icon: Icons.error_outline_rounded,
-        accentColor: const Color(0xFFDC2626),
-        title: '本次更新未完成',
-        description: errorMessage,
-        footer: const Text(
-          '你可以稍后重试，下载会重新开始。',
-          style: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 12,
-            height: 1.5,
-          ),
-        ),
-      );
-    }
-
-    return const _UpdateStatusCard(
-      icon: Icons.auto_awesome_rounded,
-      accentColor: AppTheme.primaryColor,
-      title: '建议现在更新',
-      description: '点击“立即更新”后会在这里显示下载进度，下载完成后自动拉起安装。',
-    );
-  }
-}
-
-class _UpdateStatusCard extends StatelessWidget {
-  const _UpdateStatusCard({
-    required this.icon,
-    required this.accentColor,
-    required this.title,
-    required this.description,
-    this.footer,
-  });
-
-  final IconData icon;
-  final Color accentColor;
-  final String title;
-  final String description;
-  final Widget? footer;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: accentColor.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accentColor.withValues(alpha: 0.12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: accentColor, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            description,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 13,
-              height: 1.55,
-            ),
-          ),
-          if (footer != null) ...[
-            const SizedBox(height: 12),
-            footer!,
-          ],
         ],
       ),
     );

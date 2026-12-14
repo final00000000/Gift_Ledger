@@ -26,6 +26,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(controller.text, query);
+      final readsBeforeLock = (storage.giftReads, storage.guestReads);
 
       security.lock();
       await tester.pump();
@@ -42,8 +43,8 @@ void main() {
           tester.widget<TextField>(find.byType(TextField)).controller!;
       expect(identical(restored, controller), isTrue);
       expect(restored.text, query);
-      expect(storage.giftReads, 1);
-      expect(storage.guestReads, 1);
+      expect(storage.giftReads, readsBeforeLock.$1);
+      expect(storage.guestReads, readsBeforeLock.$2);
 
       await tester.pumpWidget(const SizedBox.shrink());
       expect(storage.listeners, isEmpty);

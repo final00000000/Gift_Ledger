@@ -82,8 +82,10 @@ class ConfigService {
   /// 设置字符串配置
   Future<bool> setString(String key, String value) async {
     _ensureInitialized();
-    _cache[key] = value;
-    return await _prefs!.setString(key, value);
+    // 保存失败时保留旧缓存，避免重建控制器后读到未持久化的新设置。
+    final saved = await _prefs!.setString(key, value);
+    if (saved) _cache[key] = value;
+    return saved;
   }
 
   /// 设置整数配置

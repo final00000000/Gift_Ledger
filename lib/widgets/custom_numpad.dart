@@ -18,13 +18,13 @@ class CustomNumpad extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.spacingM),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppTheme.radiusLarge),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppTheme.colors(context).shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -4),
           ),
@@ -33,46 +33,48 @@ class CustomNumpad extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildRow(['1', '2', '3']),
+          _buildRow(context, ['1', '2', '3']),
           const SizedBox(height: AppTheme.spacingS),
-          _buildRow(['4', '5', '6']),
+          _buildRow(context, ['4', '5', '6']),
           const SizedBox(height: AppTheme.spacingS),
-          _buildRow(['7', '8', '9']),
+          _buildRow(context, ['7', '8', '9']),
           const SizedBox(height: AppTheme.spacingS),
-          _buildBottomRow(),
+          _buildBottomRow(context),
         ],
       ),
     );
   }
 
-  Widget _buildRow(List<String> digits) {
+  Widget _buildRow(BuildContext context, List<String> digits) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: digits.map((digit) => _buildDigitButton(digit)).toList(),
+      children:
+          digits.map((digit) => _buildDigitButton(context, digit)).toList(),
     );
   }
 
-  Widget _buildBottomRow() {
+  Widget _buildBottomRow(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _buildDigitButton('.'),
-        _buildDigitButton('0'),
+        _buildDigitButton(context, '.'),
+        _buildDigitButton(context, '0'),
         _buildActionButton(
+          context,
           icon: Icons.backspace_outlined,
           onPressed: onDelete,
-          color: AppTheme.textSecondary,
+          color: AppTheme.colors(context).textSecondary,
         ),
       ],
     );
   }
 
-  Widget _buildDigitButton(String digit) {
+  Widget _buildDigitButton(BuildContext context, String digit) {
     return SizedBox(
       width: 80,
       height: 56,
       child: Material(
-        color: AppTheme.backgroundColor,
+        color: AppTheme.colors(context).background,
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
         child: InkWell(
           onTap: () => onDigitPressed(digit),
@@ -80,10 +82,10 @@ class CustomNumpad extends StatelessWidget {
           child: Center(
             child: Text(
               digit,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.textPrimary,
+                color: AppTheme.colors(context).textPrimary,
               ),
             ),
           ),
@@ -92,7 +94,8 @@ class CustomNumpad extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButton({
+  Widget _buildActionButton(
+    BuildContext context, {
     required IconData icon,
     required VoidCallback onPressed,
     required Color color,
@@ -101,7 +104,7 @@ class CustomNumpad extends StatelessWidget {
       width: 80,
       height: 56,
       child: Material(
-        color: AppTheme.backgroundColor,
+        color: AppTheme.colors(context).background,
         borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
         child: InkWell(
           onTap: onPressed,

@@ -2,7 +2,7 @@
 
 This document explains how to build Gift Ledger locally and in GitHub Actions.
 
-Current stable version: `1.4.0+1040099`; Release tag: `v1.4.0`.
+Current stable version: `1.5.0+1050099`; Release tag: `v1.5.0`.
 
 ---
 
@@ -41,7 +41,19 @@ flutter doctor
 Android releases must use a fixed release keystore. Only matching signatures can install over an
 existing app; an ephemeral debug signature makes the system reject in-app updates.
 
-Configure `android/key.properties` (ignored by `.gitignore`) before building locally:
+Local builds first read the sibling `Gift_Ledger-signing` repository so that the private key
+does not need to be copied into the application workspace:
+
+```text
+Android/
+├── Gift_Ledger/
+└── Gift_Ledger-signing/
+    ├── keystore.properties
+    └── gift-ledger-release.jks
+```
+
+Set `GIFT_LEDGER_SIGNING_REPO` to override the sibling path. As a fallback, configure the
+gitignored `android/key.properties`:
 
 ```properties
 storeFile=D:/path/to/gift-ledger-release.jks
@@ -50,8 +62,8 @@ keyAlias=gift-ledger
 keyPassword=******
 ```
 
-Without this file, `release` builds fall back to debug signing for local verification only.
-They **must not be published or used for in-place upgrades**.
+Missing release signing configuration makes `release` builds fail. The build never falls back
+to an ephemeral debug signature.
 
 GitHub Actions `publish-updates.yml` reads these repository secrets:
 
@@ -172,7 +184,7 @@ Notes:
 - uploads the IPA as a workflow artifact
 - optionally uploads it to a GitHub Release when `release_tag` is provided
 
-For this release, set `channel=stable` and `release_tag=v1.4.0`.
-The artifact is `gift_ledger-stable-ios-v1.4.0-build1040099-unsigned.ipa`.
+For this release, set `channel=stable` and `release_tag=v1.5.0`.
+The artifact is `gift_ledger-stable-ios-v1.5.0-build1050099-unsigned.ipa`.
 You must sign it before installation. This is not App Store / TestFlight distribution,
 and iOS is excluded from the in-app update manifest.

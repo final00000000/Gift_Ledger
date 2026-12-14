@@ -16,14 +16,15 @@ Future<List<GiftEntry>?> showEntryReview(
     BuildContext context, EntryReview review,
     {Map<String, bool>? decisions}) {
   FocusManager.instance.primaryFocus?.unfocus();
+  // 弹层会随主题重建，共享同一份核对决定，避免清空已完成的选择。
+  final retainedDecisions = decisions ?? <String, bool>{};
   return showModalBottomSheet<List<GiftEntry>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: LedgerColors.paper,
     constraints: const BoxConstraints(maxWidth: 720),
     builder: (_) => PrivacyGuard(
-        child: EntryReviewSheet(review: review, decisions: decisions ?? {})),
+        child: EntryReviewSheet(review: review, decisions: retainedDecisions)),
   );
 }
 
@@ -48,10 +49,10 @@ class EntryPaymentSummary extends StatelessWidget {
         .fold<int>(0, (sum, item) => sum + item.value.$2);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('本次录入 ${gifts.length} 笔',
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: LedgerColors.ink)),
+              color: LedgerColors.of(context).ink)),
       for (final item in totals.entries)
         Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -63,7 +64,7 @@ class EntryPaymentSummary extends StatelessWidget {
                 Text(
                     '${item.key.$1 ? '收礼' : '送礼'} · ${PaymentMethods.labels[item.key.$2]} · ${item.value.$1} 笔'),
                 Text('¥${formatMoney(item.value.$2 / 100)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontFeatures: ledgerTabularFigures)),
               ],
@@ -73,12 +74,14 @@ class EntryPaymentSummary extends StatelessWidget {
         Wrap(spacing: 20, runSpacing: 8, children: [
           if (totals.keys.any((key) => key.$1))
             Text('收礼合计 ¥${formatMoney(received / 100)}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, color: LedgerColors.ink)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: LedgerColors.of(context).ink)),
           if (totals.keys.any((key) => !key.$1))
             Text('送礼合计 ¥${formatMoney(sent / 100)}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, color: LedgerColors.ink)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: LedgerColors.of(context).ink)),
         ]),
       ],
     ]);
@@ -131,12 +134,12 @@ class _EntryReviewSheetState extends State<EntryReviewSheet> {
         Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 8, 12),
             child: Row(children: [
-              const Expanded(
+              Expanded(
                   child: Text('核对本次录入',
                       style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: LedgerColors.ink))),
+                          color: LedgerColors.of(context).ink))),
               IconButton(
                   tooltip: '返回修改',
                   onPressed: () => Navigator.pop(context),
@@ -166,10 +169,10 @@ class _EntryReviewSheetState extends State<EntryReviewSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text('第 ${entry.lineNumber} 行 · ${entry.guest.name}',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 17,
-                                color: LedgerColors.ink)),
+                                color: LedgerColors.of(context).ink)),
                         const SizedBox(height: 6),
                         Text(_describe(entry.gift)),
                         const Divider(height: 24),
@@ -179,7 +182,8 @@ class _EntryReviewSheetState extends State<EntryReviewSheet> {
                                 : activeMatches[i] == null
                                     ? '相关行已跳过，本行可以录入'
                                     : '请核对以下相同金额的往来',
-                            style: const TextStyle(color: LedgerColors.muted)),
+                            style: TextStyle(
+                                color: LedgerColors.of(context).muted)),
                         for (final match in matches)
                           Padding(
                               padding: const EdgeInsets.only(top: 10),

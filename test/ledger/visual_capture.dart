@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -25,10 +24,17 @@ import '../../tool/preview/ledger_fixture.dart';
 const _fontFamily = 'LedgerPreviewChinese';
 const _boundaryKey = ValueKey('ledger-visual-boundary');
 late ReceiptPreviewStore _receipts;
+late ThemeData _captureTheme;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    final mode = Platform.environment['LEDGER_VISUAL_THEME'] ?? 'light';
+    _captureTheme = switch (mode) {
+      'light' => AppTheme.lightTheme,
+      'dark' => AppTheme.darkTheme,
+      _ => throw ArgumentError('LEDGER_VISUAL_THEME 仅支持 light 或 dark'),
+    };
     await initializeDateFormatting('zh_CN');
     final fontPath = Platform.environment['LEDGER_VISUAL_FONT'] ??
         'C:/Windows/Fonts/msyh.ttc';
@@ -143,7 +149,7 @@ Future<void> _capturePage(
 Future<void> _mount(WidgetTester tester, Widget page, double scale) async {
   // 相邻场景可能是同一 Screen 类；先卸载，避免继承前一个场景的控制器和状态。
   await tester.pumpWidget(const SizedBox.shrink());
-  final theme = AppTheme.lightTheme;
+  final theme = _captureTheme;
   await tester.pumpWidget(RepaintBoundary(
     key: _boundaryKey,
     child: MaterialApp(

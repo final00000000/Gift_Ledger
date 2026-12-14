@@ -42,8 +42,7 @@ class GiftListItem extends StatelessWidget {
             color: Theme.of(context).cardColor,
             borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
             border: Border.all(
-                color:
-                    Colors.black.withValues(alpha: 0.04)), // Visibility Border
+                color: AppTheme.colors(context).border), // Visibility Border
             boxShadow: [
               BoxShadow(
                 color: Theme.of(context).shadowColor.withValues(alpha: 0.04),
@@ -68,12 +67,20 @@ class GiftListItem extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: gift.isReceived
                             ? [
-                                AppTheme.primaryColor.withValues(alpha: 0.15),
-                                AppTheme.primaryColor.withValues(alpha: 0.05),
+                                AppTheme.colors(context)
+                                    .primary
+                                    .withValues(alpha: 0.15),
+                                AppTheme.colors(context)
+                                    .primary
+                                    .withValues(alpha: 0.05),
                               ]
                             : [
-                                AppTheme.accentColor.withValues(alpha: 0.25),
-                                AppTheme.accentColor.withValues(alpha: 0.10),
+                                AppTheme.colors(context)
+                                    .accent
+                                    .withValues(alpha: 0.25),
+                                AppTheme.colors(context)
+                                    .accent
+                                    .withValues(alpha: 0.10),
                               ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -83,8 +90,8 @@ class GiftListItem extends StatelessWidget {
                     child: Icon(
                       _getEventIcon(gift.eventType),
                       color: gift.isReceived
-                          ? AppTheme.primaryColor
-                          : AppTheme.accentColor,
+                          ? AppTheme.colors(context).primary
+                          : AppTheme.colors(context).accent,
                       size: 24,
                     ),
                   ),
@@ -147,9 +154,11 @@ class GiftListItem extends StatelessWidget {
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: gift.isReceived
-                                    ? AppTheme.primaryColor
+                                    ? AppTheme.colors(context)
+                                        .primary
                                         .withValues(alpha: 0.12)
-                                    : AppTheme.accentColor
+                                    : AppTheme.colors(context)
+                                        .accent
                                         .withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(4),
                               ),
@@ -159,8 +168,8 @@ class GiftListItem extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: gift.isReceived
-                                      ? AppTheme.primaryColor
-                                      : AppTheme.accentColor,
+                                      ? AppTheme.colors(context).primary
+                                      : AppTheme.colors(context).accent,
                                 ),
                               ),
                             ),
@@ -194,26 +203,30 @@ class GiftListItem extends StatelessWidget {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 5, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.backgroundColor,
+                                        color:
+                                            AppTheme.colors(context).background,
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
-                                            color: ledgerBorderColor),
+                                            color: AppTheme.colors(context)
+                                                .border),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.receipt_long_outlined,
                                             size: 11,
-                                            color: AppTheme.textSecondary,
+                                            color: AppTheme.colors(context)
+                                                .textSecondary,
                                           ),
                                           const SizedBox(width: 2),
                                           Text(
                                             '${gift.attachmentIds.length}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.textSecondary,
+                                              color: AppTheme.colors(context)
+                                                  .textSecondary,
                                               fontFeatures:
                                                   ledgerTabularFigures,
                                             ),
@@ -240,8 +253,8 @@ class GiftListItem extends StatelessWidget {
                     '${gift.isReceived ? "+" : "-"}¥${formatMoney(gift.amount)}',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: gift.isReceived
-                              ? AppTheme.primaryColor
-                              : AppTheme.accentColor,
+                              ? AppTheme.colors(context).primary
+                              : AppTheme.colors(context).accent,
                           fontWeight: FontWeight.bold,
                         ),
                   ),

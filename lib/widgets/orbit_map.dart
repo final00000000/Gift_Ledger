@@ -11,6 +11,8 @@ class OrbitMap extends StatefulWidget {
   final String category;
   final List<Gift> gifts;
   final Map<int, Guest> guestMap;
+  final double? totalAmount;
+  final int? recordCount;
   final VoidCallback onClose;
 
   const OrbitMap({
@@ -18,6 +20,8 @@ class OrbitMap extends StatefulWidget {
     required this.category,
     required this.gifts,
     required this.guestMap,
+    this.totalAmount,
+    this.recordCount,
     required this.onClose,
   });
 
@@ -29,6 +33,8 @@ class _OrbitMapState extends State<OrbitMap>
     with SingleTickerProviderStateMixin {
   int? _activeNodeIndex;
   late AnimationController _pulseController;
+  List<Gift>? _flowAmountSource;
+  double _flowAmount = 0;
 
   @override
   void initState() {
@@ -48,6 +54,9 @@ class _OrbitMapState extends State<OrbitMap>
   @override
   void didUpdateWidget(OrbitMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.gifts, widget.gifts)) {
+      _flowAmountSource = null;
+    }
     // 当组件更新时，确保动画继续运行
     if (!_pulseController.isAnimating) {
       _pulseController.repeat();
@@ -73,10 +82,21 @@ class _OrbitMapState extends State<OrbitMap>
     }
   }
 
+  double _getFlowAmount() {
+    if (widget.totalAmount != null) return widget.totalAmount!;
+    if (identical(_flowAmountSource, widget.gifts)) return _flowAmount;
+    _flowAmountSource = widget.gifts;
+    _flowAmount = widget.gifts.fold<double>(
+      0,
+      (sum, gift) => sum + gift.amount,
+    );
+    return _flowAmount;
+  }
+
   @override
   Widget build(BuildContext context) {
     // 计算总流动金额 (received + given)
-    double flowAmount = widget.gifts.fold(0, (sum, g) => sum + g.amount);
+    final flowAmount = _getFlowAmount();
 
     // 使用 TickerMode 控制动画，当组件不可见时自动停止
     return TickerMode(
@@ -94,7 +114,7 @@ class _OrbitMapState extends State<OrbitMap>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.05), width: 1),
+                    color: AppTheme.colors(context).border, width: 1),
               ),
             ),
             Container(
@@ -103,7 +123,7 @@ class _OrbitMapState extends State<OrbitMap>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.05), width: 1),
+                    color: AppTheme.colors(context).border, width: 1),
               ),
             ),
 
@@ -113,7 +133,7 @@ class _OrbitMapState extends State<OrbitMap>
                 size: const Size(400, 400),
                 painter: OrbitLinesPainter(
                   gifts: widget.gifts,
-                  centerColor: AppTheme.primaryColor,
+                  centerColor: AppTheme.colors(context).primary,
                 ),
               ),
             ),
@@ -193,7 +213,9 @@ class _OrbitMapState extends State<OrbitMap>
                                       .withValues(alpha: 0.1)),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
+                                  color: AppTheme.colors(context)
+                                      .shadow
+                                      .withValues(alpha: 0.1),
                                   blurRadius: 4,
                                 )
                               ]),
@@ -223,8 +245,8 @@ class _OrbitMapState extends State<OrbitMap>
                 const SizedBox(height: 4),
                 PrivacyAwareText(
                   '¥${formatMoney(flowAmount)}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppTheme.colors(context).textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
@@ -241,7 +263,7 @@ class _OrbitMapState extends State<OrbitMap>
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '共 ${widget.gifts.length} 条记录',
+                    '共 ${widget.recordCount ?? widget.gifts.length} 条记录',
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).colorScheme.primary,
@@ -254,7 +276,7 @@ class _OrbitMapState extends State<OrbitMap>
 
             // 卫星节点 (Satellites) - 限制最多显示 12 个
             ...(() {
-              final maxNodes = 12;
+              const maxNodes = 12;
               final displayGifts = widget.gifts.take(maxNodes).toList();
               final displayCount = displayGifts.length;
 
@@ -296,12 +318,13 @@ class _OrbitMapState extends State<OrbitMap>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppTheme.colors(context).surface,
                                   borderRadius: BorderRadius.circular(8),
                                   boxShadow: [
                                     BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.2),
+                                      color: AppTheme.colors(context)
+                                          .shadow
+                                          .withValues(alpha: 0.2),
                                       blurRadius: 10,
                                     ),
                                   ],
@@ -309,8 +332,8 @@ class _OrbitMapState extends State<OrbitMap>
                                 child: PrivacyAwareText(
                                   '${gift.date.month}/${gift.date.day} · ${gift.note ?? '记录'}',
                                   mask: '备注已隐藏',
-                                  style: const TextStyle(
-                                    color: Colors.black87,
+                                  style: TextStyle(
+                                    color: AppTheme.colors(context).textPrimary,
                                     fontSize: 9,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -355,8 +378,9 @@ class _OrbitMapState extends State<OrbitMap>
                                       widget.guestMap[gift.guestId]?.name ??
                                           '未知客人',
                                       mask: '联系人',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
+                                      style: TextStyle(
+                                        color: AppTheme.colors(context)
+                                            .textSecondary,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w900,
                                       ),
@@ -401,7 +425,7 @@ class OrbitLinesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
 
-    final maxNodes = 12;
+    const maxNodes = 12;
     final displayCount = gifts.length > maxNodes ? maxNodes : gifts.length;
 
     for (var i = 0; i < displayCount; i++) {

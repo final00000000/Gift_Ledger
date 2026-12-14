@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class AppLogo extends StatelessWidget {
   final double size;
@@ -17,10 +18,11 @@ class AppLogo extends StatelessWidget {
       height: size,
       decoration: withBackground
           ? BoxDecoration(
-              borderRadius: BorderRadius.circular(size * 0.22), // Matching typical icon roundness
+              borderRadius: BorderRadius.circular(
+                  size * 0.22), // Matching typical icon roundness
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
+                  color: AppTheme.colors(context).shadow.withValues(alpha: 0.1),
                   blurRadius: size * 0.2,
                   offset: Offset(0, size * 0.05),
                 ),

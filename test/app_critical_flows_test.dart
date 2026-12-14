@@ -1,3 +1,5 @@
+import 'package:gift_ledger/theme/app_theme.dart';
+import 'package:gift_ledger/theme/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/main.dart';
@@ -256,9 +258,15 @@ Widget _buildMainNavigationTestApp({
     note: '首页最近记录',
   );
 
-  return ChangeNotifierProvider<UpdateController>.value(
-    value: updateController,
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<UpdateController>.value(value: updateController),
+      ChangeNotifierProvider(
+          create: (_) => ThemeController(persist: (_) async => true)),
+    ],
     child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       home: MainNavigation(
         screens: [
           DashboardScreen(

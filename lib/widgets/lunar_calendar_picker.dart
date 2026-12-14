@@ -1,7 +1,7 @@
+import 'ledger/ledger_design.dart';
 import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:lunar/lunar.dart';
-import '../theme/app_theme.dart';
 
 class LunarCalendarPicker extends StatefulWidget {
   final DateTime initialDate;
@@ -47,7 +47,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
       final solar = Solar.fromDate(date);
       final lunar = Lunar.fromSolar(solar);
       final day = lunar.getDayInChinese();
-      
+
       // 如果是初一，显示月份
       if (day == '初一') {
         return lunar.getMonthInChinese();
@@ -59,35 +59,39 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
   }
 
   List<DateTime?> _getDaysInMonth() {
-    final firstDayOfMonth = DateTime(_displayMonth.year, _displayMonth.month, 1);
-    final lastDayOfMonth = DateTime(_displayMonth.year, _displayMonth.month + 1, 0);
-    
+    final firstDayOfMonth =
+        DateTime(_displayMonth.year, _displayMonth.month, 1);
+    final lastDayOfMonth =
+        DateTime(_displayMonth.year, _displayMonth.month + 1, 0);
+
     final firstWeekday = firstDayOfMonth.weekday;
     final daysInMonth = lastDayOfMonth.day;
-    
+
     final List<DateTime?> days = [];
-    
+
     // 添加前面的空白
     for (int i = 0; i < firstWeekday % 7; i++) {
       days.add(null);
     }
-    
+
     // 添加本月的天数
     for (int day = 1; day <= daysInMonth; day++) {
       days.add(DateTime(_displayMonth.year, _displayMonth.month, day));
     }
-    
+
     return days;
   }
 
   void _showYearPicker() async {
     final currentYear = _displayMonth.year;
     final years = List.generate(102, (index) => 2000 + index);
-    
+
     await showDialog(
       context: context,
       builder: (context) => AppDialog(
-        title: const Text('选择年份', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('选择年份',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w900)),
         contentPadding: const EdgeInsets.all(16),
         content: SizedBox(
           width: 300,
@@ -112,7 +116,9 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryColor : AppTheme.backgroundColor,
+                    color: isSelected
+                        ? LedgerColors.of(context).red
+                        : LedgerColors.of(context).inset,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
@@ -120,7 +126,9 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       '$year',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : AppTheme.textPrimary,
+                        color: isSelected
+                            ? LedgerColors.of(context).onRed
+                            : LedgerColors.of(context).ink,
                       ),
                     ),
                   ),
@@ -135,11 +143,13 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
 
   void _showMonthPicker() async {
     final currentMonth = _displayMonth.month;
-    
+
     await showDialog(
       context: context,
       builder: (context) => AppDialog(
-        title: const Text('选择月份', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('选择月份',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w900)),
         contentPadding: const EdgeInsets.all(16),
         content: SizedBox(
           width: 280,
@@ -164,7 +174,9 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 },
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryColor : AppTheme.backgroundColor,
+                    color: isSelected
+                        ? LedgerColors.of(context).red
+                        : LedgerColors.of(context).inset,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
@@ -173,7 +185,9 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
-                        color: isSelected ? Colors.white : AppTheme.textPrimary,
+                        color: isSelected
+                            ? LedgerColors.of(context).onRed
+                            : LedgerColors.of(context).ink,
                       ),
                     ),
                   ),
@@ -207,9 +221,10 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 IconButton(
                   onPressed: _previousMonth,
                   icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                  color: AppTheme.primaryColor,
+                  color: LedgerColors.of(context).red,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
                 Flexible(
                   child: Row(
@@ -219,17 +234,18 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       GestureDetector(
                         onTap: _showYearPicker,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.backgroundColor,
+                            color: LedgerColors.of(context).inset,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${_displayMonth.year}年',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                              color: LedgerColors.of(context).ink,
                             ),
                           ),
                         ),
@@ -238,17 +254,18 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       GestureDetector(
                         onTap: _showMonthPicker,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.backgroundColor,
+                            color: LedgerColors.of(context).inset,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${_displayMonth.month}月',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
+                              color: LedgerColors.of(context).ink,
                             ),
                           ),
                         ),
@@ -259,14 +276,15 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 IconButton(
                   onPressed: _nextMonth,
                   icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                  color: AppTheme.primaryColor,
+                  color: LedgerColors.of(context).red,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // 星期标题
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -278,7 +296,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                        color: LedgerColors.of(context).muted,
                       ),
                     ),
                   ),
@@ -286,7 +304,7 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
               }).toList(),
             ),
             const SizedBox(height: 12),
-            
+
             // 日历网格
             GridView.builder(
               shrinkWrap: true,
@@ -303,16 +321,16 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 if (date == null) {
                   return const SizedBox();
                 }
-                
+
                 final isSelected = date.year == _selectedDate.year &&
                     date.month == _selectedDate.month &&
                     date.day == _selectedDate.day;
                 final isToday = date.year == DateTime.now().year &&
                     date.month == DateTime.now().month &&
                     date.day == DateTime.now().day;
-                
+
                 final lunarDay = _getLunarInfo(date);
-                
+
                 return GestureDetector(
                   onTap: () {
                     setState(() {
@@ -322,9 +340,11 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppTheme.primaryColor
+                          ? LedgerColors.of(context).red
                           : isToday
-                              ? AppTheme.primaryColor.withValues(alpha: 0.1)
+                              ? LedgerColors.of(context)
+                                  .red
+                                  .withValues(alpha: 0.1)
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -337,10 +357,10 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: isSelected
-                                ? Colors.white
+                                ? LedgerColors.of(context).onRed
                                 : isToday
-                                    ? AppTheme.primaryColor
-                                    : AppTheme.textPrimary,
+                                    ? LedgerColors.of(context).red
+                                    : LedgerColors.of(context).ink,
                           ),
                         ),
                         if (lunarDay.isNotEmpty)
@@ -350,8 +370,8 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
                               color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.8)
-                                  : AppTheme.textSecondary.withValues(alpha: 0.5),
+                                  ? LedgerColors.of(context).onRed
+                                  : LedgerColors.of(context).muted,
                             ),
                           ),
                       ],
@@ -360,16 +380,16 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                 );
               },
             ),
-            
+
             const SizedBox(height: 20),
             const Divider(height: 1),
             const SizedBox(height: 16),
-            
+
             // 选中日期显示
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.backgroundColor,
+                color: LedgerColors.of(context).inset,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -377,16 +397,15 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.calendar_today_rounded, 
-                        size: 16, 
-                        color: AppTheme.primaryColor),
+                      Icon(Icons.calendar_today_rounded,
+                          size: 16, color: LedgerColors.of(context).red),
                       const SizedBox(width: 8),
                       Text(
                         '${_selectedDate.year}年${_selectedDate.month}月${_selectedDate.day}日',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary,
+                          color: LedgerColors.of(context).ink,
                         ),
                       ),
                     ],
@@ -397,15 +416,15 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                      color: LedgerColors.of(context).muted,
                     ),
                   ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 20),
-            
+
             // 按钮
             Row(
               children: [
@@ -414,16 +433,16 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     onPressed: () => Navigator.pop(context),
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: Colors.grey[100],
+                      backgroundColor: LedgerColors.of(context).inset,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '取消',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: Colors.black54,
+                        color: LedgerColors.of(context).muted,
                       ),
                     ),
                   ),
@@ -435,17 +454,17 @@ class _LunarCalendarPickerState extends State<LunarCalendarPicker> {
                     onPressed: () => Navigator.pop(context, _selectedDate),
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: AppTheme.primaryColor,
+                      backgroundColor: LedgerColors.of(context).red,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       '确定',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                        color: LedgerColors.of(context).onRed,
                         fontSize: 15,
                       ),
                     ),

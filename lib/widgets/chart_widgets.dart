@@ -6,16 +6,20 @@ import 'privacy_aware_text.dart';
 
 export 'charts/balance_bar_chart.dart';
 
+part 'charts/stat_list_item.dart';
+
 /// 分类数据模型
 class CategoryData {
   final String name;
   final double received;
   final double given;
+  final int count;
 
   CategoryData({
     required this.name,
     required this.received,
     required this.given,
+    this.count = 0,
   });
 
   double get balance => received - given;
@@ -25,12 +29,14 @@ class CategoryData {
 /// 收入向上显示，支出向下显示
 class SymmetryBarChart extends StatefulWidget {
   final List<Gift> gifts;
+  final List<CategoryData>? summaries;
   final String? selectedCategory;
   final ValueChanged<String?>? onCategorySelected;
 
   const SymmetryBarChart({
     super.key,
     required this.gifts,
+    this.summaries,
     this.selectedCategory,
     this.onCategorySelected,
   });
@@ -40,8 +46,15 @@ class SymmetryBarChart extends StatefulWidget {
 }
 
 class _SymmetryBarChartState extends State<SymmetryBarChart> {
+  List<Gift>? _categoryDataSource;
+  List<CategoryData> _categoryDataCache = const [];
+
   /// 按分类汇总数据
   List<CategoryData> get categoryData {
+    if (widget.summaries != null) return widget.summaries!;
+    if (identical(_categoryDataSource, widget.gifts)) {
+      return _categoryDataCache;
+    }
     final map = <String, CategoryData>{};
     for (var gift in widget.gifts) {
       final category = gift.eventType;
@@ -63,7 +76,9 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
         );
       }
     }
-    return map.values.toList();
+    _categoryDataSource = widget.gifts;
+    _categoryDataCache = map.values.toList(growable: false);
+    return _categoryDataCache;
   }
 
   /// 获取分类图标
@@ -147,41 +162,49 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
+                Expanded(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Text(
+                        Flexible(
+                            child: Text(
                           '分类统计',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style:
                               Theme.of(context).textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w900,
-                                    color: AppTheme.textPrimary,
+                                    color: AppTheme.colors(context).textPrimary,
                                     letterSpacing: -0.5,
                                   ),
-                        ),
+                        )),
                         const SizedBox(width: 8),
                         Icon(
                           Icons.auto_awesome_rounded,
                           size: 16,
-                          color: AppTheme.primaryColor.withValues(alpha: 0.6),
+                          color: AppTheme.colors(context)
+                              .primary
+                              .withValues(alpha: 0.6),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Category Overview',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                AppTheme.textSecondary.withValues(alpha: 0.5),
+                            color: AppTheme.colors(context).textSecondary,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 1.5,
                           ),
                     ),
                   ],
-                ),
+                )),
+                const SizedBox(width: 12),
                 // 右侧：图例 或 重置按钮
                 if (widget.selectedCategory != null)
                   GestureDetector(
@@ -189,13 +212,15 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.textSecondary.withValues(alpha: 0.1),
+                        color: AppTheme.colors(context)
+                            .textSecondary
+                            .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         Icons.close_rounded,
                         size: 16,
-                        color: AppTheme.textSecondary,
+                        color: AppTheme.colors(context).textSecondary,
                       ),
                     ),
                   )
@@ -229,7 +254,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                         top: 80,
                         child: Container(
                           height: 1,
-                          color: Colors.grey.withValues(alpha: 0.15),
+                          color: AppTheme.colors(context).border,
                         ),
                       ),
                       // 柱状图
@@ -282,7 +307,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: Colors.grey.withValues(alpha: 0.1),
+                    color: AppTheme.colors(context).border,
                     width: 1,
                   ),
                 ),
@@ -328,8 +353,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                                     : FontWeight.w600,
                                 color: isSelected
                                     ? getCategoryColor(item.name)
-                                    : AppTheme.textSecondary
-                                        .withValues(alpha: 0.6),
+                                    : AppTheme.colors(context).textSecondary,
                               ),
                             ),
                           ),
@@ -455,179 +479,10 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: AppTheme.textSecondary.withValues(alpha: 0.7),
+            color: AppTheme.colors(context).textSecondary,
           ),
         ),
       ],
-    );
-  }
-}
-
-/// 统计列表项 (背景进度条风格)
-class StatListItem extends StatelessWidget {
-  final String label;
-  final double amount;
-  final double totalAmount;
-  final Color color;
-  final IconData icon;
-
-  const StatListItem({
-    super.key,
-    required this.label,
-    required this.amount,
-    required this.totalAmount,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = totalAmount == 0 ? 0.0 : amount / totalAmount;
-    final displayRatio = ratio.isNaN ? 0.0 : ratio;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingL),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        // 极其轻微的底部阴影或边框
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.01),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        children: [
-          // 深度感图标容器
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  color.withValues(alpha: 0.12),
-                  color.withValues(alpha: 0.04),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    PrivacyAwareText(
-                      label,
-                      mask: '事由',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: AppTheme.textPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    PrivacyAwareText(
-                      '¥${formatMoney(amount)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
-                        color: color,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                // 高级感丝绸进度条
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      // 背景轨道
-                      Container(
-                        height: 12,
-                        width: double.infinity,
-                        color: Colors.grey.withAlpha(15),
-                      ),
-                      // 进度填充
-                      TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 1500),
-                        curve: Curves.easeOutQuart,
-                        tween: Tween(begin: 0, end: displayRatio),
-                        builder: (context, value, child) {
-                          return FractionallySizedBox(
-                            widthFactor: value,
-                            child: Container(
-                              height: 12,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    color.withValues(alpha: 0.5),
-                                    color,
-                                    color.withValues(alpha: 0.8),
-                                  ],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: color.withValues(alpha: 0.3),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: value > 0.05
-                                  ? Stack(
-                                      children: [
-                                        // 末端亮点 (Glowing Spot)
-                                        Positioned(
-                                          right: 2,
-                                          top: 3,
-                                          bottom: 3,
-                                          child: Container(
-                                            width: 6,
-                                            decoration: BoxDecoration(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.6),
-                                              shape: BoxShape.circle,
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.8),
-                                                  blurRadius: 4,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : null,
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -25,7 +25,6 @@ Future<GiftLinkChoice?> showGiftLinkPicker(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: LedgerColors.paper,
       constraints: const BoxConstraints(maxWidth: 640),
       builder: (_) => PrivacyGuard(
           child: GiftLinkPicker(
@@ -77,10 +76,10 @@ class _GiftLinkPickerState extends State<GiftLinkPicker> {
               child: Row(children: [
                 Expanded(
                     child: Text('${widget.name}的往来',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: LedgerColors.ink))),
+                            color: LedgerColors.of(context).ink))),
                 IconButton(
                     tooltip: '返回修改',
                     onPressed: () => Navigator.pop(context),
@@ -97,8 +96,9 @@ class _GiftLinkPickerState extends State<GiftLinkPicker> {
               return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Material(
-                    color:
-                        selected ? LedgerColors.redSoft : LedgerColors.surface,
+                    color: selected
+                        ? LedgerColors.of(context).redSoft
+                        : LedgerColors.of(context).surface,
                     borderRadius: BorderRadius.circular(14),
                     child: InkWell(
                       key: ValueKey('link-choice-${gift?.id ?? 'independent'}'),
@@ -118,8 +118,8 @@ class _GiftLinkPickerState extends State<GiftLinkPicker> {
                                           ? Icons.circle_outlined
                                           : Icons.lock_outline,
                                   color: selected
-                                      ? LedgerColors.red
-                                      : LedgerColors.muted,
+                                      ? LedgerColors.of(context).red
+                                      : LedgerColors.of(context).muted,
                                   size: 22),
                               const SizedBox(width: 12),
                               Expanded(
@@ -135,22 +135,27 @@ class _GiftLinkPickerState extends State<GiftLinkPicker> {
                                             fontSize: 17,
                                             fontWeight: FontWeight.w600,
                                             color: enabled
-                                                ? LedgerColors.ink
-                                                : LedgerColors.muted)),
+                                                ? LedgerColors.of(context).ink
+                                                : LedgerColors.of(context)
+                                                    .muted)),
                                     if (gift != null) ...[
                                       const SizedBox(height: 6),
                                       Text(
                                           '${DateFormat('yyyy-MM-dd').format(gift.date)}'
                                           '${gift.eventBookId == null ? '' : ' · ${widget.books[gift.eventBookId]?.name ?? '活动已不存在'}'}',
-                                          style: const TextStyle(
-                                              color: LedgerColors.muted,
+                                          style: TextStyle(
+                                              color: LedgerColors.of(context)
+                                                  .muted,
                                               height: 1.5)),
                                       if (!enabled)
-                                        const Padding(
-                                            padding: EdgeInsets.only(top: 6),
+                                        Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 6),
                                             child: Text('请先在活动簿中重新开启',
                                                 style: TextStyle(
-                                                    color: LedgerColors.red))),
+                                                    color:
+                                                        LedgerColors.of(context)
+                                                            .red))),
                                     ],
                                   ])),
                             ],

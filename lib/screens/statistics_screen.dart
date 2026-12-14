@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:flutter/material.dart';
+
+import '../widgets/app_refresh.dart';
 
 import '../models/gift.dart';
 import '../models/guest.dart';
@@ -20,7 +24,16 @@ abstract class StatisticsStorage {
   Future<List<Guest>> getAllGuests();
 }
 
-class _StatisticsStorageAdapter implements StatisticsStorage {
+abstract class StatisticsOverviewStorage {
+  Future<StatisticsOverview> getOverview({
+    required int? selectedYear,
+    required String? selectedCategory,
+    int recentLimit = 12,
+  });
+}
+
+class _StatisticsStorageAdapter
+    implements StatisticsStorage, StatisticsOverviewStorage {
   _StatisticsStorageAdapter(this._storageService);
 
   final StorageService _storageService;
@@ -34,6 +47,18 @@ class _StatisticsStorageAdapter implements StatisticsStorage {
 
   @override
   Future<List<Guest>> getAllGuests() => _storageService.getAllGuests();
+
+  @override
+  Future<StatisticsOverview> getOverview({
+    required int? selectedYear,
+    required String? selectedCategory,
+    int recentLimit = 12,
+  }) =>
+      _storageService.getStatisticsOverview(
+        selectedYear: selectedYear,
+        selectedCategory: selectedCategory,
+        recentLimit: recentLimit,
+      );
 
   @override
   void removeListener(VoidCallback listener) =>
@@ -55,72 +80,103 @@ class StatisticsScreen extends StatefulWidget {
 class StatisticsScreenState extends State<StatisticsScreen> {
   late final StatisticsStorage _db;
   final SecurityService _securityService = SecurityService();
-  final StatisticsComputationService _statisticsComputationService =
-      const StatisticsComputationService();
-
-  List<Gift> _allGifts = [];
-  Map<int, Guest> _guestMap = {};
+  StatisticsOverview? _overview;
   String? _selectedCategory;
   List<int> _availableYears = [];
   int? _selectedYear;
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
-  int _dataVersion = 0;
-
-  // 缓存年份筛选结果，避免重复计算
-  List<Gift>? _cachedYearFilteredGifts;
-  int? _cachedYear;
-  int? _cachedDataVersion;
+  int _loadVersion = 0;
+  String? _loadError;
 
   // 智能洞察数据
   List<InsightData> _insights = const [];
+  Timer? _dataChangeDebounce;
+  bool _isVisible = true;
+  bool _hasResolvedVisibility = false;
 
   @override
   void initState() {
     super.initState();
     _db = widget.storageService ?? _StatisticsStorageAdapter(StorageService());
-    // 监听 StorageService 变化，自动刷新数据
-    _db.addListener(_onDataChanged);
-    _loadData();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isVisible = TickerMode.of(context);
+    if (_hasResolvedVisibility && isVisible == _isVisible) return;
+    _hasResolvedVisibility = true;
+    _isVisible = isVisible;
+    if (_isVisible) {
+      // 仅可见时订阅全局数据变化；返回页面时一次性读取最新快照。
+      _db.addListener(_onDataChanged);
+      _loadData();
+    } else {
+      _dataChangeDebounce?.cancel();
+      _db.removeListener(_onDataChanged);
+    }
   }
 
   /// StorageService 数据变化时的回调
   void _onDataChanged() {
-    if (mounted) {
-      _loadData();
-    }
+    if (!_isVisible) return;
+    _dataChangeDebounce?.cancel();
+    _dataChangeDebounce = Timer(const Duration(milliseconds: 80), () {
+      if (mounted) _loadData();
+    });
   }
 
   @override
   void dispose() {
+    _dataChangeDebounce?.cancel();
     _db.removeListener(_onDataChanged);
     super.dispose();
   }
 
-  Future<void> _loadData({bool showLoading = false}) async {
-    if ((showLoading || !_hasLoadedOnce) && !_isLoading) {
+  Future<void> _loadData({
+    bool showLoading = false,
+    bool throwOnError = false,
+    int? requestedYear,
+    String? requestedCategory,
+    bool useRequestedYear = false,
+    bool useRequestedCategory = false,
+  }) async {
+    if (!mounted) return;
+    final version = ++_loadVersion;
+    if (!throwOnError && (showLoading || !_hasLoadedOnce) && !_isLoading) {
       setState(() => _isLoading = true);
     }
 
     try {
-      final gifts = await _db.getAllGifts();
-      final guests = await _db.getAllGuests();
-      final snapshot = _statisticsComputationService.buildSnapshot(
-        gifts: gifts,
-        guests: guests,
-        selectedYear: _selectedYear,
-      );
+      final year = useRequestedYear ? requestedYear : _selectedYear;
+      final category =
+          useRequestedCategory ? requestedCategory : _selectedCategory;
+      final storage = _db;
+      final overview = storage is StatisticsOverviewStorage
+          ? await (storage as StatisticsOverviewStorage).getOverview(
+              selectedYear: year,
+              selectedCategory: category,
+            )
+          : const StatisticsComputationService().buildOverview(
+              gifts: await storage.getAllGifts(),
+              guests: await storage.getAllGuests(),
+              selectedYear: year,
+              selectedCategory: category,
+            );
+      if (!mounted || version != _loadVersion) return;
 
       if (mounted) {
         setState(() {
-          _allGifts = snapshot.allGifts;
-          _guestMap = snapshot.guestMap;
-          _availableYears = snapshot.availableYears;
-          _selectedYear = snapshot.selectedYear;
-          _cachedYearFilteredGifts = snapshot.yearFilteredGifts;
-          _cachedYear = snapshot.selectedYear;
-          _cachedDataVersion = _dataVersion;
-          _insights = snapshot.insights
+          _overview = overview;
+          _availableYears = overview.availableYears;
+          _selectedYear = overview.selectedYear;
+          _selectedCategory = overview.categories.any(
+            (item) => item.category == category,
+          )
+              ? category
+              : null;
+          _insights = overview.insights
               .map((insight) => InsightData(
                     title: insight.title,
                     value: insight.value,
@@ -130,37 +186,52 @@ class StatisticsScreenState extends State<StatisticsScreen> {
               .toList(growable: false);
           _hasLoadedOnce = true;
           _isLoading = false;
-          _dataVersion += 1;
+          _loadError = null;
         });
       }
     } catch (e) {
-      debugPrint('Error loading statistics: $e');
-      if (mounted) {
-        setState(() {
-          _hasLoadedOnce = true;
-          _isLoading = false;
-        });
-      }
+      debugPrint('加载统计数据失败：$e');
+      if (!mounted || version != _loadVersion) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = '统计数据加载失败，请下拉刷新重试。';
+      });
+      if (throwOnError) rethrow;
     }
   }
 
   // 公开的刷新方法
   void refreshData() {
-    _loadData();
+    if (_isVisible) {
+      _loadData(
+        requestedYear: _selectedYear,
+        requestedCategory: _selectedCategory,
+        useRequestedYear: true,
+        useRequestedCategory: true,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleGifts = _yearFilteredGifts;
+    final overview = _overview;
+    final categoryData = overview?.categories
+            .map((value) => CategoryData(
+                  name: value.category,
+                  received: value.received,
+                  given: value.sent,
+                  count: value.recordCount,
+                ))
+            .toList(growable: false) ??
+        const <CategoryData>[];
     return Scaffold(
       body: SafeArea(
         child: _isLoading
             ? const LoadingWidget(message: '加载统计数据...')
-            : RefreshIndicator(
-                onRefresh: _loadData,
-                color: AppTheme.primaryColor,
+            : AppRefresh(
+                onRefresh: () => _loadData(throwOnError: true),
                 child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
+                  physics: AppRefresh.physics,
                   padding: const EdgeInsets.all(AppTheme.spacingM),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +257,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                 Text(
                                   '数据概览与往来详情',
                                   style: TextStyle(
-                                    color: AppTheme.textSecondary,
+                                    color:
+                                        AppTheme.colors(context).textSecondary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -201,9 +273,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                 margin: const EdgeInsets.only(right: 8),
                                 decoration: BoxDecoration(
                                   color: isUnlocked
-                                      ? AppTheme.primaryColor
+                                      ? AppTheme.colors(context)
+                                          .primary
                                           .withValues(alpha: 0.08)
-                                      : Colors.grey.withValues(alpha: 0.06),
+                                      : AppTheme.colors(context).surfaceVariant,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: IconButton(
@@ -228,8 +301,9 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                                         : Icons.visibility_off_rounded,
                                     size: 20,
                                     color: isUnlocked
-                                        ? AppTheme.primaryColor
-                                        : AppTheme.textSecondary,
+                                        ? AppTheme.colors(context).primary
+                                        : AppTheme.colors(context)
+                                            .textSecondary,
                                   ),
                                 ),
                               );
@@ -239,14 +313,45 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                         ],
                       ),
                       const SizedBox(height: AppTheme.spacingL),
-                      if (visibleGifts.isEmpty)
+                      if (_loadError != null) ...[
+                        Material(
+                          color: AppTheme.colors(context)
+                              .error
+                              .withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _loadError!,
+                                    style: TextStyle(
+                                      color: AppTheme.colors(context).error,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: refreshData,
+                                  child: const Text('重试'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppTheme.spacingM),
+                      ],
+                      if (overview == null || overview.categories.isEmpty)
                         EmptyStateWidget(
                           data: EmptyStates.noStatistics(),
                           animate: false,
                         )
                       else ...[
                         // 智能洞察卡片 - 数据足够时才显示
-                        if (_allGifts.length >= 3) ...[
+                        if (overview.allTimeRecordCount >= 3) ...[
                           InsightCard(
                             insights: _insights,
                             animationDelay: const Duration(milliseconds: 200),
@@ -255,11 +360,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                         ],
                         // 分类对称柱状图
                         SymmetryBarChart(
-                          gifts: visibleGifts,
+                          gifts: const [],
+                          summaries: categoryData,
                           selectedCategory: _selectedCategory,
-                          onCategorySelected: (category) {
-                            setState(() => _selectedCategory = category);
-                          },
+                          onCategorySelected: _selectCategory,
                         ),
                         const SizedBox(height: AppTheme.spacingL),
                         // 选中分类的详细流水 (Orbit Map)
@@ -277,31 +381,13 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// 获取选中分类的记录
-  List<Gift> get _filteredGifts {
-    if (_selectedCategory == null) return [];
-    return _yearFilteredGifts
-        .where((g) => g.eventType == _selectedCategory)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-  }
-
-  List<Gift> get _yearFilteredGifts {
-    if (_cachedYear == _selectedYear &&
-        _cachedYearFilteredGifts != null &&
-        _cachedDataVersion == _dataVersion) {
-      return _cachedYearFilteredGifts!;
-    }
-
-    final filtered = _selectedYear == null
-        ? _allGifts
-        : _allGifts.where((g) => g.date.year == _selectedYear).toList();
-
-    _cachedYear = _selectedYear;
-    _cachedYearFilteredGifts = filtered;
-    _cachedDataVersion = _dataVersion;
-
-    return filtered;
+  void _selectCategory(String? category) {
+    _loadData(
+      requestedYear: _selectedYear,
+      requestedCategory: category,
+      useRequestedYear: true,
+      useRequestedCategory: true,
+    );
   }
 
   Widget _buildYearSelector() {
@@ -313,83 +399,88 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     return Theme(
       data: Theme.of(context).copyWith(
         hoverColor: Colors.transparent,
-        splashColor: AppTheme.primaryColor.withValues(alpha: 0.05),
+        splashColor: AppTheme.colors(context).primary.withValues(alpha: 0.05),
         highlightColor: Colors.transparent,
       ),
       child: AppMenuButton<int>(
         initialValue: _selectedYear ?? -1,
         // 使用 -1 作为"全部年份"的哨兵值，确保回调一定会被触发
         onSelected: (int value) {
-          setState(() {
-            _selectedYear = value == -1 ? null : value;
-            _selectedCategory = null;
-          });
+          final year = value == -1 ? null : value;
+          _loadData(
+            requestedYear: year,
+            requestedCategory: null,
+            useRequestedYear: true,
+            useRequestedCategory: true,
+          );
         },
         tooltip: '选择年份',
         itemBuilder: (context) => [
           PopupMenuItem<int>(
             value: -1,
             height: 44,
-            child: Row(
-              children: [
-                Icon(
-                  Icons.all_inclusive_rounded,
-                  size: 16,
-                  color: _selectedYear == null
-                      ? AppTheme.primaryColor
-                      : AppTheme.textSecondary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '全部年份',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: _selectedYear == null
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: _selectedYear == null
-                          ? AppTheme.primaryColor
-                          : AppTheme.textPrimary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
+            child: Builder(
+                builder: (context) => Row(
+                      children: [
+                        Icon(
+                          Icons.all_inclusive_rounded,
+                          size: 16,
+                          color: _selectedYear == null
+                              ? AppTheme.colors(context).primary
+                              : AppTheme.colors(context).textSecondary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '全部年份',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: _selectedYear == null
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: _selectedYear == null
+                                  ? AppTheme.colors(context).primary
+                                  : AppTheme.colors(context).textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    )),
           ),
           ..._availableYears.map(
             (year) => PopupMenuItem<int>(
-              value: year,
-              height: 44,
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.calendar_today_rounded,
-                    size: 16,
-                    color: _selectedYear == year
-                        ? AppTheme.primaryColor
-                        : AppTheme.textSecondary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '$year年',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: _selectedYear == year
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                value: year,
+                height: 44,
+                child: Builder(
+                  builder: (context) => Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_today_rounded,
+                        size: 16,
                         color: _selectedYear == year
-                            ? AppTheme.primaryColor
-                            : AppTheme.textPrimary,
+                            ? AppTheme.colors(context).primary
+                            : AppTheme.colors(context).textSecondary,
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '$year年',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: _selectedYear == year
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: _selectedYear == year
+                                ? AppTheme.colors(context).primary
+                                : AppTheme.colors(context).textPrimary,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                )),
           ),
         ],
         child: AnimatedContainer(
@@ -398,13 +489,15 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: _selectedYear == null
-                ? Colors.white
-                : AppTheme.primaryColor.withValues(alpha: 0.05),
+                ? AppTheme.colors(context).surface
+                : AppTheme.colors(context).primary.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: _selectedYear == null
-                  ? AppTheme.textSecondary.withValues(alpha: 0.1)
-                  : AppTheme.primaryColor.withValues(alpha: 0.15),
+                  ? AppTheme.colors(context)
+                      .textSecondary
+                      .withValues(alpha: 0.1)
+                  : AppTheme.colors(context).primary.withValues(alpha: 0.15),
               width: 1,
             ),
           ),
@@ -417,8 +510,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                       Icons.calendar_month_rounded,
                       size: 16,
                       color: _selectedYear == null
-                          ? AppTheme.textSecondary
-                          : AppTheme.primaryColor,
+                          ? AppTheme.colors(context).textSecondary
+                          : AppTheme.colors(context).primary,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -428,8 +521,8 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _selectedYear == null
-                              ? AppTheme.textPrimary
-                              : AppTheme.primaryColor,
+                              ? AppTheme.colors(context).textPrimary
+                              : AppTheme.colors(context).primary,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -443,8 +536,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                 Icons.keyboard_arrow_down_rounded,
                 size: 18,
                 color: _selectedYear == null
-                    ? AppTheme.textSecondary.withValues(alpha: 0.5)
-                    : AppTheme.primaryColor.withValues(alpha: 0.5),
+                    ? AppTheme.colors(context)
+                        .textSecondary
+                        .withValues(alpha: 0.5)
+                    : AppTheme.colors(context).primary.withValues(alpha: 0.5),
               ),
             ],
           ),
@@ -455,14 +550,16 @@ class StatisticsScreenState extends State<StatisticsScreen> {
 
   /// 构建选中分类的详情区域 (使用 OrbitMap)
   Widget _buildCategoryDetailSection() {
-    final gifts = _filteredGifts;
-    if (gifts.isEmpty) return const SizedBox();
+    final overview = _overview;
+    if (overview == null || overview.categoryRecordCount == 0) {
+      return const SizedBox();
+    }
 
     return Container(
       margin: const EdgeInsets.only(top: AppTheme.spacingM),
       padding: const EdgeInsets.all(20), // 添加内边距防止溢出
       decoration: BoxDecoration(
-        color: const Color(0xFF0F172A), // Slate 900
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
@@ -474,12 +571,12 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       ),
       child: OrbitMap(
         category: _selectedCategory!,
-        gifts: gifts,
-        guestMap: _guestMap,
+        gifts: overview.recentCategoryGifts,
+        guestMap: overview.guestMap,
+        totalAmount: overview.categoryTotalAmount,
+        recordCount: overview.categoryRecordCount,
         onClose: () {
-          setState(() {
-            _selectedCategory = null;
-          });
+          _selectCategory(null);
         },
       ),
     );
@@ -491,7 +588,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       margin: const EdgeInsets.only(top: AppTheme.spacingM),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.colors(context).surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -507,13 +604,13 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: AppTheme.colors(context).primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.touch_app_rounded,
               size: 24,
-              color: AppTheme.primaryColor,
+              color: AppTheme.colors(context).primary,
             ),
           ),
           const SizedBox(width: 16),
@@ -523,7 +620,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
               Text(
                 '查看详细人情往来',
                 style: TextStyle(
-                  color: AppTheme.textPrimary,
+                  color: AppTheme.colors(context).textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -532,7 +629,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
               Text(
                 '点击上方图表分类展开详情',
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: AppTheme.colors(context).textSecondary,
                   fontSize: 12,
                 ),
               ),

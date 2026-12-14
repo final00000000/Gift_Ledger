@@ -28,17 +28,17 @@ class BalanceBarChart extends StatelessWidget {
           vertical: AppTheme.spacingL,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.colors(context).surface,
           borderRadius: BorderRadius.circular(24),
           // 多层软阴影，营造高级悬浮感
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: AppTheme.colors(context).shadow.withValues(alpha: 0.02),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.01),
+              color: AppTheme.colors(context).shadow.withValues(alpha: 0.01),
               blurRadius: 5,
               offset: const Offset(0, 2),
             ),
@@ -57,7 +57,7 @@ class BalanceBarChart extends StatelessWidget {
                       '收支对比',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w900,
-                            color: AppTheme.textPrimary,
+                            color: AppTheme.colors(context).textPrimary,
                             letterSpacing: -0.5,
                           ),
                     ),
@@ -65,8 +65,7 @@ class BalanceBarChart extends StatelessWidget {
                     Text(
                       '最近数据概览',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                AppTheme.textSecondary.withValues(alpha: 0.6),
+                            color: AppTheme.colors(context).textSecondary,
                           ),
                     ),
                   ],
@@ -76,20 +75,23 @@ class BalanceBarChart extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.05),
+                      color: AppTheme.colors(context)
+                          .primary
+                          .withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       children: [
                         Icon(Icons.account_balance_wallet_rounded,
                             size: 14,
-                            color:
-                                AppTheme.primaryColor.withValues(alpha: 0.7)),
+                            color: AppTheme.colors(context)
+                                .primary
+                                .withValues(alpha: 0.7)),
                         const SizedBox(width: 6),
                         PrivacyAwareText(
                           '¥${formatMoney(total)}',
-                          style: const TextStyle(
-                            color: AppTheme.primaryColor,
+                          style: TextStyle(
+                            color: AppTheme.colors(context).primary,
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
                           ),
@@ -111,7 +113,9 @@ class BalanceBarChart extends StatelessWidget {
                       4,
                       (index) => Container(
                         height: 1,
-                        color: Colors.grey.withValues(alpha: 0.05),
+                        color: AppTheme.colors(context)
+                            .border
+                            .withValues(alpha: 0.5),
                       ),
                     ),
                   ),
@@ -127,7 +131,7 @@ class BalanceBarChart extends StatelessWidget {
                         label: '收入',
                         amount: received,
                         ratio: received / safeMax,
-                        color: AppTheme.primaryColor,
+                        color: AppTheme.colors(context).primary,
                         topColor: const Color(0xFF67E8F9), // 亮青色
                       ),
                       _buildBar(
@@ -135,7 +139,7 @@ class BalanceBarChart extends StatelessWidget {
                         label: '支出',
                         amount: sent,
                         ratio: sent / safeMax,
-                        color: AppTheme.accentColor,
+                        color: AppTheme.colors(context).accent,
                         topColor: const Color(0xFFFDA4AF), // 亮粉色
                       ),
                     ],

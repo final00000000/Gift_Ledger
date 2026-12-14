@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import '../models/gift.dart';
 import '../models/guest.dart';
+import '../models/ledger/gift_list_page.dart';
 import '../services/storage_service.dart';
 import '../services/record_list_computation_service.dart';
 import '../theme/app_theme.dart';
@@ -19,6 +20,9 @@ import '../widgets/privacy_aware_text.dart';
 import '../widgets/privacy/privacy_detail_row.dart';
 import '../widgets/privacy/privacy_search_field.dart';
 import '../widgets/records/record_summary_card.dart';
+import '../widgets/app_refresh.dart';
+
+part '../widgets/records/record_list_details.dart';
 
 abstract class RecordListStorage {
   void addListener(VoidCallback listener);
@@ -28,7 +32,12 @@ abstract class RecordListStorage {
   Future<int> deleteGift(int id);
 }
 
-class _RecordListStorageAdapter implements RecordListStorage {
+abstract class PagedRecordListStorage {
+  Future<GiftListPage> getGiftPage(GiftListQuery query);
+}
+
+class _RecordListStorageAdapter
+    implements RecordListStorage, PagedRecordListStorage {
   _RecordListStorageAdapter(this._storageService);
 
   final StorageService _storageService;
@@ -42,6 +51,10 @@ class _RecordListStorageAdapter implements RecordListStorage {
 
   @override
   Future<List<Gift>> getAllGifts() => _storageService.getAllGifts();
+
+  @override
+  Future<GiftListPage> getGiftPage(GiftListQuery query) =>
+      _storageService.getGiftPage(query);
 
   @override
   Future<List<Guest>> getAllGuests() => _storageService.getAllGuests();
@@ -67,14 +80,13 @@ class RecordListScreen extends StatefulWidget {
 
 class _RecordListScreenState extends State<RecordListScreen>
     with SingleTickerProviderStateMixin {
+  static const double _expandedAppBarHeight = 120.0;
   static const Duration _listAnimationDuration = Duration(milliseconds: 360);
   static const double _listItemInterval = 0.035;
   static const double _listItemWindow = 0.22;
 
   late final RecordListStorage _db;
   final SecurityService _securityService = SecurityService();
-  final RecordListComputationService _recordListComputationService =
-      const RecordListComputationService();
   final TextEditingController _searchController = TextEditingController();
 
   // 搜索防抖定时器
@@ -84,14 +96,24 @@ class _RecordListScreenState extends State<RecordListScreen>
   Future<bool> _verifySecurityLock() =>
       _securityService.ensureUnlocked(context);
 
-  List<Gift> _allGifts = [];
   List<Gift> _filteredGifts = [];
   Map<int, Guest> _guestMap = {};
   String _selectedCategory = 'all';
   String _searchQuery = '';
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
+  int _loadGeneration = 0;
+  String? _loadError;
   double _filteredTotalAmount = 0;
   int _filteredCount = 0;
+  int _loadedOffset = 0;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+  String? _loadMoreError;
+  List<Gift>? _monthHeaderSource;
+  Map<int, String> _monthHeaderCache = const {};
+  int? _monthHeaderAppendFrom;
+  static const int _pageSize = 80;
 
   late AnimationController _animationController;
 
@@ -125,35 +147,46 @@ class _RecordListScreenState extends State<RecordListScreen>
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-
+  Future<void> _loadData({bool throwOnError = false}) async {
+    if (!mounted) return;
+    final generation = ++_loadGeneration;
+    _isLoadingMore = false;
+    _loadMoreError = null;
+    if (!_hasLoadedOnce && !_isLoading) {
+      setState(() => _isLoading = true);
+    }
     try {
-      final gifts = await _db.getAllGifts();
-      final guests = await _db.getAllGuests();
-      final snapshot = _recordListComputationService.buildSnapshot(
-        gifts: gifts,
-        guests: guests,
+      final page = await _getGiftPage(GiftListQuery(
         isReceived: widget.isReceived,
-        selectedCategory: _selectedCategory,
+        category: _selectedCategory,
         searchQuery: _searchQuery,
-      );
-
-      if (mounted) {
-        setState(() {
-          _allGifts = snapshot.allGifts;
-          _filteredGifts = snapshot.filteredGifts;
-          _guestMap = snapshot.guestMap;
-          _filteredTotalAmount = snapshot.filteredTotalAmount;
-          _filteredCount = snapshot.filteredCount;
-          _isLoading = false;
-        });
-        _animationController.forward(from: 0);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+        offset: 0,
+        limit: _pageSize,
+      ));
+      if (!mounted || generation != _loadGeneration) return;
+      final firstLoad = !_hasLoadedOnce;
+      setState(() {
+        _filteredGifts = page.gifts;
+        _monthHeaderSource = null;
+        _monthHeaderCache = <int, String>{};
+        _monthHeaderAppendFrom = null;
+        _guestMap = page.guests;
+        _filteredTotalAmount = page.totalAmount;
+        _filteredCount = page.totalCount;
+        _loadedOffset = page.gifts.length;
+        _hasMore = page.gifts.length < page.totalCount;
+        _hasLoadedOnce = true;
+        _isLoading = false;
+        _loadError = null;
+      });
+      if (firstLoad) _animationController.forward(from: 0);
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _isLoading = false;
+        if (!_hasLoadedOnce) _loadError = '暂时无法载入记录，请重试。';
+      });
+      if (throwOnError) rethrow;
     }
   }
 
@@ -171,39 +204,144 @@ class _RecordListScreenState extends State<RecordListScreen>
   }
 
   void _recomputeFilteredState() {
-    final snapshot = _recordListComputationService.buildSnapshot(
-      gifts: _allGifts,
-      guests: _guestMap.values.toList(growable: false),
-      isReceived: null,
-      selectedCategory: _selectedCategory,
-      searchQuery: _searchQuery,
-    );
+    _loadData();
+  }
 
+  Future<GiftListPage> _getGiftPage(GiftListQuery query) async {
+    final storage = _db;
+    if (storage is PagedRecordListStorage) {
+      return (storage as PagedRecordListStorage).getGiftPage(query);
+    }
+    final results = await Future.wait<Object?>([
+      storage.getAllGifts(),
+      storage.getAllGuests(),
+    ]);
+    final snapshot = const RecordListComputationService().buildSnapshot(
+      gifts: results[0] as List<Gift>,
+      guests: results[1] as List<Guest>,
+      isReceived: query.isReceived,
+      selectedCategory: query.category ?? 'all',
+      searchQuery: query.searchQuery,
+    );
+    final start = query.offset.clamp(0, snapshot.filteredCount);
+    final end = (start + query.limit).clamp(start, snapshot.filteredCount);
+    return GiftListPage(
+      query: query,
+      gifts: snapshot.filteredGifts.sublist(start, end),
+      guests: snapshot.guestMap,
+      totalCount: query.includeSummary ? snapshot.filteredCount : 0,
+      totalAmount: query.includeSummary ? snapshot.filteredTotalAmount : 0,
+    );
+  }
+
+  Map<int, String> _getMonthHeaders() {
+    if (identical(_monthHeaderSource, _filteredGifts)) {
+      return _monthHeaderCache;
+    }
+    final previous = _monthHeaderSource;
+    // 连续分页只补算新增记录，避免每页追加都重扫已加载列表。
+    final canAppend = previous != null &&
+        _monthHeaderAppendFrom == previous.length &&
+        previous.length < _filteredGifts.length;
+    final headers = canAppend ? _monthHeaderCache : <int, String>{};
+    final start = canAppend ? previous.length : 0;
+    String? currentMonth = start > 0
+        ? DateFormat('yyyy年MM月').format(_filteredGifts[start - 1].date)
+        : null;
+    for (var index = start; index < _filteredGifts.length; index++) {
+      final month = DateFormat('yyyy年MM月').format(_filteredGifts[index].date);
+      if (month != currentMonth) {
+        headers[index] = month;
+        currentMonth = month;
+      }
+    }
+    _monthHeaderSource = _filteredGifts;
+    _monthHeaderCache = headers;
+    _monthHeaderAppendFrom = null;
+    return headers;
+  }
+
+  Future<void> _loadNextPage() async {
+    if (!_hasMore || _isLoading || _isLoadingMore || !mounted) return;
+    final generation = _loadGeneration;
     setState(() {
-      _filteredGifts = snapshot.filteredGifts;
-      _filteredTotalAmount = snapshot.filteredTotalAmount;
-      _filteredCount = snapshot.filteredCount;
+      _isLoadingMore = true;
+      _loadMoreError = null;
     });
+    try {
+      final page = await _getGiftPage(GiftListQuery(
+        isReceived: widget.isReceived,
+        category: _selectedCategory,
+        searchQuery: _searchQuery,
+        offset: _loadedOffset,
+        limit: _pageSize,
+        includeSummary: false,
+      ));
+      if (!mounted || generation != _loadGeneration) return;
+      final oldGifts = _filteredGifts;
+      final canExtendHeaders = identical(_monthHeaderSource, oldGifts);
+      setState(() {
+        _loadMoreError = null;
+        if (page.gifts.isEmpty) {
+          _hasMore = false;
+          return;
+        }
+        _filteredGifts = [..._filteredGifts, ...page.gifts];
+        if (canExtendHeaders) _monthHeaderAppendFrom = oldGifts.length;
+        _guestMap = {..._guestMap, ...page.guests};
+        _loadedOffset += page.gifts.length;
+        _hasMore = _loadedOffset < _filteredCount;
+      });
+    } catch (_) {
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loadMoreError = '载入更多记录失败，请重试。');
+      }
+    } finally {
+      if (generation == _loadGeneration && mounted) {
+        setState(() => _isLoadingMore = false);
+      }
+    }
   }
 
   /// 获取主题色，null 时使用默认主题
   Color _getAccentColor() {
-    if (widget.isReceived == null) return AppTheme.primaryColor;
-    return widget.isReceived! ? AppTheme.primaryColor : AppTheme.accentColor;
+    if (widget.isReceived == null) return AppTheme.colors(context).primary;
+    return widget.isReceived!
+        ? AppTheme.colors(context).primary
+        : AppTheme.colors(context).accent;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(),
-          _buildSummaryHeader(), // 新增统计头
-          _buildSearchBar(),
-          _buildCategoryFilter(),
-          _buildRecordList(),
-        ],
+      backgroundColor: AppTheme.colors(context).background,
+      body: AppRefresh(
+        onRefresh: () => _loadData(throwOnError: true),
+        edgeOffset: MediaQuery.paddingOf(context).top + _expandedAppBarHeight,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            final vertical =
+                notification.metrics.axisDirection == AxisDirection.down ||
+                    notification.metrics.axisDirection == AxisDirection.up;
+            if (notification.depth == 0 &&
+                vertical &&
+                _loadMoreError == null &&
+                notification.metrics.extentAfter < 600) {
+              _loadNextPage();
+            }
+            return false;
+          },
+          child: CustomScrollView(
+            physics: AppRefresh.physics,
+            slivers: [
+              _buildSliverAppBar(),
+              _buildSummaryHeader(),
+              _buildSearchBar(),
+              _buildCategoryFilter(),
+              _buildRecordList(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -235,14 +373,16 @@ class _RecordListScreenState extends State<RecordListScreen>
             Text(
               '总计 ',
               style: TextStyle(
-                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                color: AppTheme.colors(context)
+                    .textSecondary
+                    .withValues(alpha: 0.7),
                 fontSize: 13,
               ),
             ),
             PrivacyAwareText(
               '¥${formatMoney(_filteredTotalAmount)}',
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: AppTheme.colors(context).textPrimary,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
               ),
@@ -259,36 +399,47 @@ class _RecordListScreenState extends State<RecordListScreen>
     final Color barColor;
     if (widget.isReceived == null) {
       title = '全部记录';
-      barColor = AppTheme.textPrimary;
+      barColor = AppTheme.colors(context).surfaceVariant;
     } else if (widget.isReceived!) {
       title = '收礼记录';
-      barColor = AppTheme.primaryColor;
+      barColor = AppTheme.colors(context).primary;
     } else {
       title = '送礼记录';
-      barColor = AppTheme.accentColor;
+      barColor = AppTheme.colors(context).accent;
     }
 
+    final barForeground =
+        ThemeData.estimateBrightnessForColor(barColor) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     return SliverAppBar(
-      expandedHeight: 120.0,
+      expandedHeight: _expandedAppBarHeight,
       floating: false,
       pinned: true,
       backgroundColor: barColor,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      foregroundColor: barForeground,
       elevation: 0,
-      systemOverlayStyle: const SystemUiOverlayStyle(
+      systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: AppTheme.backgroundColor,
+        statusBarIconBrightness:
+            ThemeData.estimateBrightnessForColor(barColor) == Brightness.dark
+                ? Brightness.light
+                : Brightness.dark,
+        statusBarBrightness: ThemeData.estimateBrightnessForColor(barColor),
+        systemNavigationBarColor: AppTheme.colors(context).background,
         systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarIconBrightness:
+            Theme.of(context).brightness == Brightness.dark
+                ? Brightness.light
+                : Brightness.dark,
       ),
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: barForeground,
             fontWeight: FontWeight.w900,
             fontSize: 24,
           ),
@@ -297,7 +448,7 @@ class _RecordListScreenState extends State<RecordListScreen>
         titlePadding: const EdgeInsets.only(left: 60, bottom: 16),
       ),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: Icon(Icons.arrow_back, color: barForeground),
         onPressed: () => Navigator.pop(context),
       ),
     );
@@ -309,7 +460,7 @@ class _RecordListScreenState extends State<RecordListScreen>
         padding: const EdgeInsets.all(AppTheme.spacingL),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.colors(context).surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -366,7 +517,9 @@ class _RecordListScreenState extends State<RecordListScreen>
                   border: Border.all(
                     color: isSelected
                         ? activeColor
-                        : AppTheme.textSecondary.withValues(alpha: 0.2),
+                        : AppTheme.colors(context)
+                            .textSecondary
+                            .withValues(alpha: 0.2),
                     width: 1.5,
                   ),
                 ),
@@ -374,7 +527,12 @@ class _RecordListScreenState extends State<RecordListScreen>
                 child: Text(
                   category['label']!,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : AppTheme.textSecondary,
+                    color: isSelected
+                        ? (ThemeData.estimateBrightnessForColor(activeColor) ==
+                                Brightness.dark
+                            ? Colors.white
+                            : Colors.black)
+                        : AppTheme.colors(context).textSecondary,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     fontSize: 13,
                   ),
@@ -394,8 +552,25 @@ class _RecordListScreenState extends State<RecordListScreen>
       );
     }
 
+    if (_loadError != null && !_hasLoadedOnce) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(_loadError!, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: _loadData, child: const Text('重试')),
+            ]),
+          ),
+        ),
+      );
+    }
+
     if (_filteredGifts.isEmpty) {
       return SliverFillRemaining(
+        hasScrollBody: false,
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -403,13 +578,17 @@ class _RecordListScreenState extends State<RecordListScreen>
               Icon(
                 Icons.search_off_rounded,
                 size: 64,
-                color: AppTheme.textSecondary.withValues(alpha: 0.3),
+                color: AppTheme.colors(context)
+                    .textSecondary
+                    .withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
               Text(
                 _searchQuery.isNotEmpty ? '未找到匹配记录' : '暂无记录',
                 style: TextStyle(
-                  color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                  color: AppTheme.colors(context)
+                      .textSecondary
+                      .withValues(alpha: 0.6),
                   fontSize: 16,
                 ),
               ),
@@ -420,15 +599,7 @@ class _RecordListScreenState extends State<RecordListScreen>
     }
 
     final accentColor = _getAccentColor();
-    final monthHeaders = <int, String>{};
-    String? currentMonth;
-    for (int i = 0; i < _filteredGifts.length; i++) {
-      final monthStr = DateFormat('yyyy年MM月').format(_filteredGifts[i].date);
-      if (currentMonth != monthStr) {
-        currentMonth = monthStr;
-        monthHeaders[i] = monthStr;
-      }
-    }
+    final monthHeaders = _getMonthHeaders();
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(
@@ -438,6 +609,26 @@ class _RecordListScreenState extends State<RecordListScreen>
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
           (context, index) {
+            if (index == _filteredGifts.length) {
+              if (_loadMoreError != null) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: TextButton.icon(
+                      onPressed: _loadNextPage,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('载入失败，点击重试'),
+                    ),
+                  ),
+                );
+              }
+              return _isLoadingMore
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : const SizedBox(height: 56);
+            }
             final gift = _filteredGifts[index];
             final guest = _guestMap[gift.guestId];
             final animation = CurvedAnimation(
@@ -469,7 +660,8 @@ class _RecordListScreenState extends State<RecordListScreen>
               ],
             );
           },
-          childCount: _filteredGifts.length,
+          childCount: _filteredGifts.length + (_hasMore ? 1 : 0),
+          addAutomaticKeepAlives: false,
         ),
       ),
     );
@@ -483,7 +675,7 @@ class _RecordListScreenState extends State<RecordListScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.colors(context).surface,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -504,8 +696,8 @@ class _RecordListScreenState extends State<RecordListScreen>
                 const SizedBox(width: 8),
                 Text(
                   monthStr,
-                  style: const TextStyle(
-                    color: AppTheme.textPrimary,
+                  style: TextStyle(
+                    color: AppTheme.colors(context).textPrimary,
                     fontWeight: FontWeight.w900,
                     fontSize: 15,
                     letterSpacing: -0.5,
@@ -534,8 +726,9 @@ class _RecordListScreenState extends State<RecordListScreen>
   }
 
   Widget _buildGiftItem(Gift gift, Guest? guest) {
-    final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
+    final itemColor = gift.isReceived
+        ? AppTheme.colors(context).primary
+        : AppTheme.colors(context).accent;
     final solarDate = DateFormat('MM-dd').format(gift.date);
     final lunarDate = LunarUtils.getLunarDateString(gift.date);
 
@@ -549,153 +742,6 @@ class _RecordListScreenState extends State<RecordListScreen>
         if (!await _verifySecurityLock()) return;
         _showGiftDetail(gift, guest);
       },
-    );
-  }
-
-  void _showGiftDetail(Gift gift, Guest? guest) {
-    final guestName = guest?.name ?? '未知联系人';
-    final itemColor =
-        gift.isReceived ? AppTheme.primaryColor : AppTheme.accentColor;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 拖动条
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            // 标题
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: itemColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    gift.isReceived ? Icons.arrow_downward : Icons.arrow_upward,
-                    color: itemColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      PrivacyAwareText(
-                        guestName,
-                        mask: '联系人',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                      PrivacyAwareText(
-                        guest?.relationship ?? '',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 16),
-            // 详情信息
-            _buildDetailRow('类型', gift.isReceived ? '收礼' : '送礼'),
-            _buildDetailRow('事由', gift.eventType),
-            _buildDetailRow('金额', '¥${formatMoney(gift.amount)}'),
-            _buildDetailRow('日期', DateFormat('yyyy年MM月dd日').format(gift.date)),
-            _buildDetailRow('农历', LunarUtils.getFullLunarString(gift.date)),
-            if (gift.note != null && gift.note!.isNotEmpty)
-              _buildDetailRow('备注', gift.note!),
-            RecordAttachmentEntry(gift: gift),
-            const SizedBox(height: 24),
-            // 操作按钮
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final navigator = Navigator.of(context);
-                      if (!await _verifySecurityLock()) return;
-                      if (!mounted) return;
-                      navigator.pop();
-                      final result = await navigator.push(
-                        MaterialPageRoute(
-                          builder: (context) => AddRecordScreen(
-                              editingGift: gift, editingGuest: guest),
-                        ),
-                      );
-                      if (result == true) {
-                        _loadData();
-                      }
-                    },
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('编辑'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () async {
-                      final navigator = Navigator.of(context);
-                      if (!await _verifySecurityLock()) return;
-                      if (!mounted) return;
-                      navigator.pop();
-                      _confirmDelete(gift, guestName);
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('删除'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: MediaQuery.of(context).padding.bottom),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value) {
-    return PrivacyDetailRow(
-      label: label,
-      value: value,
-      sensitive: label == '金额' || label == '备注' || label == '事由',
     );
   }
 
@@ -730,7 +776,10 @@ class _RecordListScreenState extends State<RecordListScreen>
                 const SnackBar(content: Text('已删除')),
               );
             },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.colors(context).error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             child: const Text('删除'),
           ),
         ],

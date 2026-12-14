@@ -18,6 +18,18 @@ flutter test --no-pub --concurrency=1 --reporter expanded test/ledger/visual_cap
 `LEDGER_VISUAL_FONT` 指向可用的中文 TTF/TTC 字体；`LEDGER_CAPTURE_DIR` 可覆盖输出目录。
 截图字体仅用于验证，不会复制到应用或形成联网字体依赖。
 
+`LEDGER_VISUAL_THEME` 支持 `light`（默认）或 `dark`，选择对应生产主题。
+双模式截图应指定不同输出目录，避免覆盖：
+
+```powershell
+$env:LEDGER_VISUAL_THEME = 'dark'
+$env:LEDGER_CAPTURE_DIR = 'build/dark-mode/dark'
+flutter test --no-pub --concurrency=1 --reporter expanded test/ledger/visual_capture.dart
+$env:LEDGER_VISUAL_THEME = 'light'
+$env:LEDGER_CAPTURE_DIR = 'build/dark-mode/light'
+flutter test --no-pub --concurrency=1 --reporter expanded test/ledger/visual_capture.dart
+```
+
 默认输出到 `build/ui-redraw/after/`，该目录受 Git 忽略，截图不随代码提交。
 每种尺寸捕获 11 个状态，共 33 张：
 
