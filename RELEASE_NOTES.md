@@ -21,6 +21,6 @@
 
 ## ✅ 验证
 
-- 联系人删除确认、取消、已封账拦截和删除失败恢复测试通过。
-- 原生与 Web 存储相关测试及 `flutter analyze --no-pub` 通过。
+- 联系人页、原生存储与 Web 存储定向测试共 31 项通过。
+- `flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示；命令因 info 项返回退出码 1。
 - Release APK 已本地构建并完成版本与签名校验，尚未上传 GitHub Release，也未写入应用内更新清单。
