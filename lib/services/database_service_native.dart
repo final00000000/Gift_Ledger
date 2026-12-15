@@ -334,6 +334,9 @@ class NativeDatabaseService {
   Future<int> deleteGuest(int id) async {
     final db = await database;
     return db.transaction((tx) async {
+      final guest = await tx.query('guests',
+          columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1);
+      if (guest.isEmpty) return 0;
       await tx.delete('gifts', where: 'guestId = ?', whereArgs: [id]);
       return tx.delete('guests', where: 'id = ?', whereArgs: [id]);
     });

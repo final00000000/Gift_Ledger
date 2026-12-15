@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:gift_ledger/models/event_book.dart';
+import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/screens/contacts_screen.dart';
 import 'package:gift_ledger/services/security_service.dart';
@@ -9,7 +12,10 @@ import 'contact_test_service.dart';
 
 void main() {
   final security = SecurityService();
-  setUp(security.unlock);
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({'sec_mode': 'none'});
+    security.unlock();
+  });
   tearDown(security.lock);
 
   testWidgets('别名搜索保留同名身份，隐私切换不重查联系人', (tester) async {
@@ -91,7 +97,116 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('联系人删除确认、封账拦截和失败恢复', (tester) async {
+    _setContactTestView(tester);
+    final contacts = [
+      Guest(id: 8, name: '张三', relationship: '朋友'),
+      Guest(id: 9, name: '李四', relationship: '同事'),
+      Guest(id: 10, name: '王五', relationship: '亲戚'),
+      Guest(id: 11, name: '赵六', relationship: '朋友'),
+    ];
+    final gifts = [
+      Gift(
+          id: 1,
+          guestId: 8,
+          amount: 200,
+          isReceived: true,
+          eventType: '婚礼',
+          date: DateTime(2026, 1, 2)),
+      Gift(
+          id: 2,
+          guestId: 9,
+          amount: 300,
+          isReceived: false,
+          eventType: '生日',
+          date: DateTime(2026, 2, 3)),
+      Gift(
+          id: 3,
+          guestId: 10,
+          amount: 400,
+          isReceived: true,
+          eventType: '婚礼',
+          eventBookId: 4,
+          date: DateTime(2026, 3, 4)),
+    ];
+    final service = ContactTestService(
+      contacts: contacts,
+      gifts: gifts,
+      books: [
+        EventBook(
+            id: 4,
+            name: '已封账婚礼',
+            type: '婚礼',
+            date: DateTime(2026),
+            isClosed: true),
+      ],
+    );
+    await tester
+        .pumpWidget(MaterialApp(home: ContactsScreen(service: service)));
+    await tester.pumpAndSettle();
+
+    await _openDeleteDialog(tester, '张三');
+    expect(find.textContaining('1 笔往来记录也会一并删除'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(service.deleteCalls, 0);
+    expect(service.contacts, contains(contacts[0]));
+    expect(service.gifts, contains(gifts[0]));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openDeleteDialog(tester, '李四');
+    expect(find.textContaining('1 笔往来记录也会一并删除'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-contact-delete')));
+    await tester.pumpAndSettle();
+    expect(service.deleteCalls, 1);
+    expect(service.contacts, isNot(contains(contacts[1])));
+    expect(service.gifts, isNot(contains(gifts[1])));
+    expect(find.text('李四'), findsNothing);
+    expect(find.text('张三'), findsOneWidget);
+
+    await _openDeleteDialog(tester, '王五');
+    expect(find.text('暂时无法删除'), findsOneWidget);
+    expect(find.textContaining('已封账婚礼'), findsOneWidget);
+    await tester.tap(find.text('知道了'));
+    await tester.pumpAndSettle();
+    expect(service.deleteCalls, 1);
+    expect(service.contacts, contains(contacts[2]));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    service.failDelete = true;
+    await _openDeleteDialog(tester, '赵六');
+    expect(find.textContaining('该联系人没有往来记录'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-contact-delete')));
+    await tester.pumpAndSettle();
+
+    expect(service.deleteCalls, 2);
+    expect(service.contacts, contains(contacts[3]));
+    expect(find.textContaining('删除失败，数据未更改'), findsOneWidget);
+    expect(find.text('往来档案'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 Finder _field(String label) => find.byWidgetPredicate(
     (widget) => widget is TextField && widget.decoration?.labelText == label);
+
+Future<void> _openDeleteDialog(WidgetTester tester, String contactName) async {
+  await tester.tap(find.text(contactName));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('整理联系人'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('删除联系人').first);
+  await tester.pumpAndSettle();
+}
+
+void _setContactTestView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}

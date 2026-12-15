@@ -23,6 +23,10 @@ class LedgerService {
           if (count != 1) throw StateError('联系人已不存在');
           return guest.id!;
         }));
+  Future<void> deleteContact(int id) =>
+      _write(nativeDb.deleteGuest(id).then((count) {
+        if (count != 1) throw StateError('联系人已不存在');
+      }));
   Future<void> mergeContacts(int sourceId, int targetId,
           {Guest? mergedContact,
           String? expectedSourceStableId,

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../models/gift.dart';
 import '../models/guest.dart';
+import '../models/event_book.dart';
 import '../services/ledger/ledger_service.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
@@ -102,6 +103,88 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
     await _load();
   }
 
+  Future<void> _delete() async {
+    if (!await SecurityService().ensureUnlocked(context) || !mounted) return;
+
+    late final List<Gift> currentGifts;
+    late final List<EventBook> books;
+    try {
+      currentGifts = await _service.loadGiftsByGuest(_contact.id!);
+      books = await _service.loadBooks();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('未能核对联系人往来记录，请稍后重试。')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+
+    final closedBookNames = books
+        .where((book) =>
+            book.isClosed &&
+            currentGifts.any((gift) => gift.eventBookId == book.id))
+        .map((book) => book.name)
+        .toSet();
+    if (closedBookNames.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('暂时无法删除'),
+          content: Text(
+            '此联系人在以下已封账活动中有往来记录。请先重新开启相关活动，再删除联系人。\n\n${closedBookNames.join('、')}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final recordCount = currentGifts.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除联系人'),
+        content: Text(recordCount == 0
+            ? '确定删除联系人“${_contact.name}”吗？该联系人没有往来记录。'
+            : '删除“${_contact.name}”后，其关联的 $recordCount 笔往来记录也会一并删除，且无法恢复。请确认这些记录不再需要。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            key: const ValueKey('confirm-contact-delete'),
+            style: TextButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.error),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('删除联系人'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await _service.deleteContact(_contact.id!);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('删除失败，数据未更改。记录可能刚有变化或活动已封账，请刷新后重试。'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _add() async {
     if (!await SecurityService().ensureUnlocked(context) || !mounted) return;
     await Navigator.push(
@@ -137,10 +220,36 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
           actions: [
             AppMenuButton<String>(
               tooltip: '整理联系人',
-              onSelected: (value) => value == 'edit' ? _edit() : _merge(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('编辑资料')),
-                PopupMenuItem(value: 'merge', child: Text('合并重复联系人')),
+              onSelected: (value) {
+                switch (value) {
+                  case 'edit':
+                    _edit();
+                    break;
+                  case 'merge':
+                    _merge();
+                    break;
+                  case 'delete':
+                    _delete();
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(value: 'edit', child: Text('编辑资料')),
+                const PopupMenuItem(value: 'merge', child: Text('合并重复联系人')),
+                PopupMenuItem(
+                  value: 'delete',
+                  key: const ValueKey('contact-delete-action'),
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline_rounded,
+                          size: 20, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 10),
+                      Text('删除联系人',
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)),
+                    ],
+                  ),
+                ),
               ],
             ),
           ],
