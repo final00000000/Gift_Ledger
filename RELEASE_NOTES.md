@@ -12,8 +12,15 @@
 - 删除前会显示联系人关联的往来记录数量，并要求再次确认。确认后联系人及其往来记录一并删除。
 - 如果联系人仍关联已封账活动，应用会阻止删除并列出相关活动。重新开启活动后可再次操作。
 
+## 📦 Android Release 包
+
+- ARMv7：`gift_ledger-stable-android-v1.5.1-build1050199-armeabi-v7a.apk`
+- ARM64：`gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk`
+- 两个 APK 均使用项目固定 Release 签名，版本名为 `1.5.1`；设备架构对应的 versionCode 分别为 `1051199` 和 `1052199`。
+- SHA-256 校验值见 `releases/android/v1.5.1/SHA256SUMS.txt`。
+
 ## ✅ 验证
 
 - 联系人删除确认、取消、已封账拦截和删除失败恢复测试通过。
 - 原生与 Web 存储相关测试及 `flutter analyze --no-pub` 通过。
-- 本文件为待发布说明，安装包尚未生成，公开发布后再补充产物信息。
+- Release APK 已本地构建并完成版本与签名校验，尚未上传 GitHub Release，也未写入应用内更新清单。
