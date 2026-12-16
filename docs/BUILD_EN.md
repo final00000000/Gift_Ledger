@@ -2,7 +2,7 @@
 
 This document explains how to build Gift Ledger locally and in GitHub Actions.
 
-Current stable version: `1.5.1+1050199`; Release tag: `v1.5.1`.
+Current stable version: `1.5.2+1050299`; Release tag: `v1.5.2`.
 
 ---
 
@@ -184,8 +184,8 @@ Notes:
 - uploads the IPA as a workflow artifact
 - optionally uploads it to a GitHub Release when `release_tag` is provided
 
-For this release, set `channel=stable` and `release_tag=v1.5.1`.
-The artifact is `gift_ledger-stable-ios-v1.5.1-build1050199-unsigned.ipa`.
+For this release, set `channel=stable` and `release_tag=v1.5.2`.
+The artifact is `gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`.
 You must sign it before installation. This is not App Store / TestFlight distribution,
 and iOS is excluded from the in-app update manifest.
 

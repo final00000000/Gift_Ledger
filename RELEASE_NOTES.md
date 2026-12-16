@@ -1,29 +1,25 @@
-# Release Notes - v1.5.1
+# Release Notes - v1.5.2
 
-## 🎉 随礼记 v1.5.1
+## 🎉 随礼记 v1.5.2
 
-2026-12-16 发布 · stable 通道 · Build 1050199
+2026-12-16 发布 · stable 通道 · Build 1050299
 
-本次小版本聚焦联系人安全删除、隐私与初始化容错、还礼关联和金额校验，并修复吸附标题与下拉刷新的手势冲突。
+本次小版本聚焦主题外观、开屏一致性和全 Tab 返回退出确认，并修复统计、设置页首次返回直接退出的问题。
 
 ## ✨ 新增与优化
-
-- 👤 **联系人安全删除**。在联系人详情页“整理联系人”菜单中选择删除联系人，删除前提示关联往来记录数量并二次确认，确认后联系人与相关记录一并移除；仍关联已封账活动时阻止删除并列出相关活动。
-- 🔔 **更新弹窗精简**。按发布说明提炼新增与修复要点，过滤构建号、APK / IPA / EXE 下载链接与校验值等发布元数据，避免发布信息干扰更新说明。
+- 🎨 **主题外观**：主题模式选择改为纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。
+- ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认；首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。
 
 ## 🐛 修复
-
-- 🔐 **隐私与初始化容错**。安全存储读取失败时保持锁定并允许后续重试，安全存储不可用时继续隐藏隐私内容；后台数据库、通知与安全服务初始化异常互相隔离。
-- 📱 **页面生命周期**。修复新增、批量录入、活动簿、设置、记录列表、待处理和 PIN 弹窗在页面销毁后继续更新状态或弹出验证框的问题。
-- 🔄 **刷新手势**。修复吸附标题展开、列表回顶位移被误计为下拉刷新距离的问题，仅统计顶部越界距离并在同一手势回到顶部后衔接刷新。
-- 🎁 **还礼关联与金额校验**。还礼关联改为双向同步，解除时同时清理双方状态；备份恢复拒绝跨联系人、单向或双方未同时标记已还的关联；备份与 Excel 导入拒绝超过两位小数的金额。
+- 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。
+- 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示“再返回一次退出随礼记”提示的问题。
 
 ## 📦 发布产物
 
-- Android ARMv7：`gift_ledger-stable-android-v1.5.1-build1050199-armeabi-v7a.apk`
-- Android ARM64：`gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk`
-- Windows 安装器：`gift_ledger-stable-windows-v1.5.1-build1050199-setup.exe`
-- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.1-build1050199-unsigned.ipa`
+- Android ARMv7：`gift_ledger-stable-android-v1.5.2-build1050299-armeabi-v7a.apk`
+- Android ARM64：`gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk`
+- Windows 安装器：`gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe`
+- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`
 
 ## 💾 升级与安装
 
@@ -34,4 +30,7 @@
 
 ## ✅ 验证
 
-刷新手势、安全解锁、备份校验、存储、导入导出、更新弹窗和页面生命周期定向回归共 71 项通过。`flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示。完整跨平台发布构建由 GitHub Actions 负责。
+- 返回退出确认、主题模式与设置布局、开屏覆盖层定向回归共 32 项测试通过。
+- `flutter analyze --no-pub` 无 error / warning，保留 13 条既有 info 提示。
+- 已在 OnePlus 9 Pro（Android 14）真机验证三个 Tab 的首次返回提示、2 秒内二次返回退出、超时重置和切换 Tab 重置。
+- 完整跨平台发布构建由 GitHub Actions 负责。

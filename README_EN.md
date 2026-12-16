@@ -121,6 +121,12 @@ These images show real app screens populated with fictional preview data.
 
 ## 📋 Changelog
 
+**v1.5.2 (2026-12-16)**
+- 🎨 Vertical theme selector layout and a warm ink, vermilion and gold dark palette
+- ✨ Consistent double-back exit confirmation across Home, Statistics and Settings tabs
+- 🐛 Fixed splash font fallback and unified native Android / iOS launch screens
+- 🐛 Fixed the missing “再返回一次退出随礼记” hint on Statistics and Settings tabs
+
 **v1.5.1 (2026-12-16)**
 - 👤 Safely delete a contact from its detail page with a related-record count confirmation; block deletion while closed event books still reference it
 - 🔔 Summarize release highlights in the update dialog and hide APK, build number, and other release metadata
