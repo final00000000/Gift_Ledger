@@ -26,6 +26,7 @@ import 'theme_screen_fixtures.dart';
 // flutter test --no-pub --concurrency=1 test/theme/legacy_visual_capture.dart
 const _fontFamily = 'LegacyPreviewChinese';
 const _boundaryKey = ValueKey('legacy-visual-boundary');
+late FocusHighlightStrategy _previousFocusHighlightStrategy;
 const _pageNames = [
   'dashboard',
   'statistics',
@@ -40,10 +41,16 @@ const _pageNames = [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    _previousFocusHighlightStrategy = FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
     SharedPreferences.setMockInitialValues({});
     await ConfigService().init();
     await initializeDateFormatting('zh_CN');
     await _loadFonts();
+  });
+  tearDownAll(() {
+    FocusManager.instance.highlightStrategy = _previousFocusHighlightStrategy;
   });
   setUp(SecurityService().unlock);
   tearDown(SecurityService().lock);
@@ -74,7 +81,9 @@ void main() {
         }
         await _saveImage(tester, mode.name, name);
         await tester.pumpWidget(const SizedBox.shrink());
-      }, timeout: const Timeout(Duration(seconds: 55)));
+      },
+          variant: TargetPlatformVariant.only(TargetPlatform.android),
+          timeout: const Timeout(Duration(seconds: 55)));
     }
   }
 
@@ -104,7 +113,9 @@ void main() {
       await tester.pumpAndSettle();
       await _saveImage(tester, brightness.name, 'settings-${mode.name}');
       await tester.pumpWidget(const SizedBox.shrink());
-    }, timeout: const Timeout(Duration(seconds: 55)));
+    },
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
+        timeout: const Timeout(Duration(seconds: 55)));
   }
 }
 
@@ -186,6 +197,8 @@ Future<void> _fillBatchRows(WidgetTester tester) async {
 }
 
 Future<void> _saveImage(WidgetTester tester, String mode, String name) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   final images = tester
       .widgetList<Image>(find.byType(Image))
       .map((image) => image.image)

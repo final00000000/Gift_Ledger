@@ -23,12 +23,16 @@ import '../../tool/preview/ledger_fixture.dart';
 // flutter test --no-pub --concurrency=1 test/ledger/visual_capture.dart
 const _fontFamily = 'LedgerPreviewChinese';
 const _boundaryKey = ValueKey('ledger-visual-boundary');
+late FocusHighlightStrategy _previousFocusHighlightStrategy;
 late ReceiptPreviewStore _receipts;
 late ThemeData _captureTheme;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    _previousFocusHighlightStrategy = FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
     final mode = Platform.environment['LEDGER_VISUAL_THEME'] ?? 'light';
     _captureTheme = switch (mode) {
       'light' => AppTheme.lightTheme,
@@ -49,6 +53,9 @@ void main() {
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await Future.wait([chinese.load(), icons.load()]);
     _receipts = await createPreviewReceipts(_fontFamily);
+  });
+  tearDownAll(() {
+    FocusManager.instance.highlightStrategy = _previousFocusHighlightStrategy;
   });
   setUp(SecurityService().unlock);
   tearDown(SecurityService().lock);
@@ -136,7 +143,9 @@ void main() {
           'attachments-filled-$suffix',
           scale);
       await tester.pumpWidget(const SizedBox.shrink());
-    }, timeout: const Timeout(Duration(seconds: 55)));
+    },
+        variant: TargetPlatformVariant.only(TargetPlatform.android),
+        timeout: const Timeout(Duration(seconds: 55)));
   }
 }
 
@@ -190,6 +199,8 @@ Future<void> _mount(WidgetTester tester, Widget page, double scale) async {
 }
 
 Future<void> _saveImage(WidgetTester tester, String name) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
   // 图片解码不总会立即安排帧，显式等待真实 ImageProvider 后再截取。
   final imageProviders = tester
       .widgetList<Image>(find.byType(Image))
