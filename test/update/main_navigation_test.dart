@@ -187,6 +187,72 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('统计和设置 Tab 同样需要连续两次返回才退出，切换 Tab 会重置确认', (tester) async {
+    final controller = _MainNavigationTestController();
+    final platformCalls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platformCalls.add(call);
+        return null;
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateController>.value(
+        value: controller,
+        child: const MaterialApp(
+          home: MainNavigation(
+            screens: [
+              SizedBox.expand(),
+              SizedBox.expand(),
+              SizedBox.expand(),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    int exitCalls() => platformCalls
+        .where((call) => call.method == 'SystemNavigator.pop')
+        .length;
+
+    // 统计 Tab：第一次返回显示提示，第二次才退出。
+    await tester.tap(find.byIcon(Icons.bar_chart_rounded));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 0);
+    expect(find.byKey(const ValueKey('home-exit-hint')), findsOneWidget);
+    expect(find.text('再返回一次退出随礼记'), findsOneWidget);
+
+    // 在半秒内切到设置 Tab 会清除待确认状态，不会直接退出。
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-exit-hint')), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 0);
+    expect(find.text('再返回一次退出随礼记'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 1);
+
+    // 设置 Tab 超时后需要重新确认。
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 1);
+    expect(find.text('再返回一次退出随礼记'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('设置 Tab 在有更新时显示红点', (tester) async {
     final controller = _MainNavigationTestController();
 

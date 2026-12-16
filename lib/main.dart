@@ -228,13 +228,6 @@ class _MainNavigationState extends State<MainNavigation>
   }
 
   void _handleSystemBack() {
-    if (_currentIndex != 0) {
-      _homeExitTimer?.cancel();
-      _homeExitTimer = null;
-      _homeExitArmed = false;
-      unawaited(SystemNavigator.pop());
-      return;
-    }
     if (_homeExitArmed) {
       _homeExitTimer?.cancel();
       _homeExitTimer = null;
