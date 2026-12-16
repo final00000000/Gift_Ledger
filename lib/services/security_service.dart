@@ -5,18 +5,42 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:crypto/crypto.dart';
 
+abstract interface class SecurityStorage {
+  Future<String?> read({required String key});
+  Future<void> write({required String key, required String? value});
+  Future<void> delete({required String key});
+}
+
+class _FlutterSecureStorageAdapter implements SecurityStorage {
+  const _FlutterSecureStorageAdapter();
+
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> read({required String key}) => _storage.read(key: key);
+
+  @override
+  Future<void> write({required String key, required String? value}) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete({required String key}) => _storage.delete(key: key);
+}
+
 /// 安全服务 - 继承 ChangeNotifier 以支持 Provider 状态管理
 class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
   // 单例模式
   static final SecurityService _instance = SecurityService._internal();
   factory SecurityService() => _instance;
-  SecurityService._internal();
+  SecurityService._internal() : _storage = const _FlutterSecureStorageAdapter();
 
-  final _storage = const FlutterSecureStorage();
+  SecurityService.forTesting(SecurityStorage storage) : _storage = storage;
+
+  final SecurityStorage _storage;
 
   // 状态 - 使用 ValueNotifier 以支持 ValueListenableBuilder
   final ValueNotifier<bool> isUnlocked = ValueNotifier<bool>(false);
-  
+
   // 配置常量
   static const _keyMode = 'sec_mode';
   static const _keySalt = 'sec_salt';
@@ -24,9 +48,9 @@ class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
   static const _keyFailCount = 'sec_fail_count';
   static const _keyLockUntil = 'sec_lock_until';
   static const _keyLockoutRound = 'sec_lockout_round';
-  static const _keyHintQuestion = 'sec_hint_question';  // 密码提示问题
-  static const _keyHintAnswerHash = 'sec_hint_answer';  // 答案哈希
-  static const _keyHintSalt = 'sec_hint_salt';          // 答案盐值
+  static const _keyHintQuestion = 'sec_hint_question'; // 密码提示问题
+  static const _keyHintAnswerHash = 'sec_hint_answer'; // 答案哈希
+  static const _keyHintSalt = 'sec_hint_salt'; // 答案盐值
   static const _keyHintFailCount = 'sec_hint_fail_count';
   static const _keyHintLockUntil = 'sec_hint_lock_until';
   // 后台超时自动上锁的阈值：30s（更符合“快速离开就锁”的安全预期）
@@ -36,6 +60,7 @@ class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
   // 运行时状态
   DateTime? _pausedTimestamp;
   bool _isInitialized = false;
+  bool _isObservingLifecycle = false;
   Future<void>? _initFuture;
 
   // 内存缓存（避免频繁读取 FlutterSecureStorage）
@@ -50,27 +75,39 @@ class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> init() {
     // 多页面/多组件可能并发触发 init：缓存 Future，避免重复 addObserver 与状态抖动。
-    _initFuture ??= _initInternal();
-    return _initFuture!;
+    return _initFuture ??= _initializeWithRetry();
+  }
+
+  Future<void> _initializeWithRetry() async {
+    try {
+      await _initInternal();
+    } catch (_) {
+      _initFuture = null;
+      lock();
+      rethrow;
+    }
   }
 
   Future<void> _initInternal() async {
     if (_isInitialized) return;
 
-    // 监听 App 生命周期
-    WidgetsBinding.instance.addObserver(this);
-
-    // 初始化锁定状态
+    // 先确认安全状态可读，再注册观察者，避免读取失败后留下半初始化状态。
     final mode = await getSecurityMode();
+    if (!_isObservingLifecycle) {
+      WidgetsBinding.instance.addObserver(this);
+      _isObservingLifecycle = true;
+    }
     isUnlocked.value = (mode == modeNone);
-    notifyListeners();
-
     _isInitialized = true;
+    notifyListeners();
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    if (_isObservingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+      _isObservingLifecycle = false;
+    }
     super.dispose();
   }
 
@@ -235,9 +272,12 @@ class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
         if (newCount >= _maxAttempts) {
           final roundStr = await _storage.read(key: _keyLockoutRound) ?? '0';
           final nextRound = (int.tryParse(roundStr) ?? 0) + 1;
-          final lockTime = DateTime.now().add(_lockoutDurationForRound(nextRound));
-          await _storage.write(key: _keyLockUntil, value: lockTime.toIso8601String());
-          await _storage.write(key: _keyLockoutRound, value: nextRound.toString());
+          final lockTime =
+              DateTime.now().add(_lockoutDurationForRound(nextRound));
+          await _storage.write(
+              key: _keyLockUntil, value: lockTime.toIso8601String());
+          await _storage.write(
+              key: _keyLockoutRound, value: nextRound.toString());
           await _storage.delete(key: _keyFailCount);
         } else {
           await _storage.write(key: _keyFailCount, value: newCount.toString());
@@ -339,10 +379,12 @@ class SecurityService extends ChangeNotifier with WidgetsBindingObserver {
         final newCount = (int.tryParse(countStr) ?? 0) + 1;
         if (newCount >= _maxAttempts) {
           final lockTime = DateTime.now().add(const Duration(minutes: 15));
-          await _storage.write(key: _keyHintLockUntil, value: lockTime.toIso8601String());
+          await _storage.write(
+              key: _keyHintLockUntil, value: lockTime.toIso8601String());
           await _storage.delete(key: _keyHintFailCount);
         } else {
-          await _storage.write(key: _keyHintFailCount, value: newCount.toString());
+          await _storage.write(
+              key: _keyHintFailCount, value: newCount.toString());
         }
       }
 

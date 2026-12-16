@@ -12,9 +12,16 @@ import '../widgets/pin_code_dialog.dart';
 /// 说明：这里刻意放在 utils（UI 可引用）而不是 services，避免服务层依赖 UI 组件。
 extension SecurityServiceUnlockUi on SecurityService {
   Future<bool> ensureUnlocked(BuildContext context) async {
-    await init();
-
-    final mode = await getSecurityMode();
+    late final String mode;
+    try {
+      await init();
+      mode = await getSecurityMode();
+    } catch (_) {
+      // 安全存储不可用时保持隐藏，并让下一次调用可以重新初始化。
+      lock();
+      debugPrint('安全状态暂时不可用，隐私内容保持隐藏。');
+      return false;
+    }
     if (mode == SecurityService.modeNone) {
       // 无锁模式：isUnlocked 仍用于“隐私显示/隐藏”状态，但不应要求 PIN。
       if (!isUnlocked.value) {
