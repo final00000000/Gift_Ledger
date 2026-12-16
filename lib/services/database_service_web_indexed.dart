@@ -420,7 +420,7 @@ class NativeDatabaseService with WebLedgerStatistics, WebIndexedLedgerCore {
           });
           if (previousId != null) {
             final partner = await _indexed!.readById('gifts', previousId);
-            if (partner != null) {
+            if (partner != null && partner['relatedRecordId'] == giftId) {
               await _ensureGiftWritable(partner);
               updates
                   .add({...partner, 'relatedRecordId': null, 'isReturned': 0});

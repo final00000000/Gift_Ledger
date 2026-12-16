@@ -216,6 +216,50 @@ void main() {
     expect(records.every((g) => g.isReturned && g.relatedRecordId != null),
         isTrue);
   });
+  test('原生还礼关联会双向更新，解除时同时清理双方状态', () async {
+    final who = await store.insertGuest(guest());
+    final receivedId = await store.insertGift(gift(who));
+    final sentId =
+        await store.insertGift(gift(who).copyWith(isReceived: false));
+
+    await store.updateReturnStatus(receivedId,
+        isReturned: true, relatedRecordId: sentId);
+    final linkedReceived = (await store.getGiftById(receivedId))!;
+    final linkedSent = (await store.getGiftById(sentId))!;
+    expect(linkedReceived.relatedRecordId, sentId);
+    expect(linkedSent.relatedRecordId, receivedId);
+    expect(linkedReceived.isReturned && linkedSent.isReturned, isTrue);
+
+    await store.updateReturnStatus(receivedId, isReturned: false);
+    final unlinkedReceived = (await store.getGiftById(receivedId))!;
+    final unlinkedSent = (await store.getGiftById(sentId))!;
+    expect(unlinkedReceived.relatedRecordId, isNull);
+    expect(unlinkedSent.relatedRecordId, isNull);
+    expect(unlinkedReceived.isReturned, isFalse);
+    expect(unlinkedSent.isReturned, isFalse);
+  });
+  test('原生还礼关联拒绝错误收送方向和未标记已还状态', () async {
+    final who = await store.insertGuest(guest());
+    final other = await store.insertGuest(guest(name: '李四'));
+    final firstId = await store.insertGift(gift(who));
+    final secondId = await store.insertGift(gift(who));
+    final wrongContactId =
+        await store.insertGift(gift(other).copyWith(isReceived: false));
+    await expectLater(
+        store.updateReturnStatus(firstId,
+            isReturned: true, relatedRecordId: secondId),
+        throwsStateError);
+    await expectLater(
+        store.updateReturnStatus(firstId,
+            isReturned: true, relatedRecordId: wrongContactId),
+        throwsStateError);
+    await expectLater(
+        store.updateReturnStatus(firstId,
+            isReturned: false, relatedRecordId: secondId),
+        throwsStateError);
+    expect((await store.getGiftById(firstId))!.relatedRecordId, isNull);
+    expect((await store.getGiftById(secondId))!.relatedRecordId, isNull);
+  });
   test('快照不能改已封账内容，可原子新增封账活动和关联记录', () async {
     final who = await store.insertGuest(guest());
     final before = await store.exportSnapshot();

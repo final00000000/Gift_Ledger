@@ -633,25 +633,56 @@ class NativeDatabaseService {
       {required bool isReturned, int? relatedRecordId}) async {
     final db = await database;
     return db.transaction((tx) async {
+      final currentRow = await tx.query('gifts',
+          where: 'id = ?', whereArgs: [giftId], limit: 1);
+      if (currentRow.isEmpty) throw StateError('礼金记录不存在');
+      final current = Gift.fromMap(currentRow.single);
+
       if (relatedRecordId != null) {
+        if (!isReturned || relatedRecordId == giftId) {
+          throw StateError('关联记录状态无效');
+        }
         final rows = await tx.query('gifts',
             where: 'id IN (?,?)', whereArgs: [giftId, relatedRecordId]);
         if (rows.length != 2) throw StateError('关联记录不存在');
-        final first = Gift.fromMap(rows.first);
-        final second = Gift.fromMap(rows.last);
-        if (first.guestId != second.guestId ||
-            first.isReceived == second.isReceived) {
+        final giftsById = {
+          for (final row in rows) row['id'] as int: Gift.fromMap(row)
+        };
+        final partner = giftsById[relatedRecordId]!;
+        if (current.guestId != partner.guestId ||
+            current.isReceived == partner.isReceived) {
           throw StateError('只能关联同一联系人的收礼和送礼');
         }
+        if ((current.relatedRecordId != null &&
+                current.relatedRecordId != relatedRecordId) ||
+            (partner.relatedRecordId != null &&
+                partner.relatedRecordId != giftId)) {
+          throw StateError('记录已经关联其他往来');
+        }
+        final updated = await tx.update(
+            'gifts', {'isReturned': 1, 'relatedRecordId': relatedRecordId},
+            where: 'id = ?', whereArgs: [giftId]);
+        await tx.update('gifts', {'isReturned': 1, 'relatedRecordId': giftId},
+            where: 'id = ?', whereArgs: [relatedRecordId]);
+        return updated;
       }
-      return tx.update(
-          'gifts',
-          {
-            'isReturned': isReturned ? 1 : 0,
-            'relatedRecordId': relatedRecordId
-          },
-          where: 'id = ?',
-          whereArgs: [giftId]);
+
+      final previousId = current.relatedRecordId;
+      final updated = await tx.update(
+          'gifts', {'isReturned': isReturned ? 1 : 0, 'relatedRecordId': null},
+          where: 'id = ?', whereArgs: [giftId]);
+      if (previousId != null) {
+        final previousRow = await tx.query('gifts',
+            where: 'id = ?', whereArgs: [previousId], limit: 1);
+        if (previousRow.isNotEmpty) {
+          final previous = Gift.fromMap(previousRow.single);
+          if (previous.relatedRecordId == giftId) {
+            await tx.update('gifts', {'relatedRecordId': null, 'isReturned': 0},
+                where: 'id = ?', whereArgs: [previousId]);
+          }
+        }
+      }
+      return updated;
     });
   }
 

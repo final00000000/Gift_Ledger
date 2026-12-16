@@ -335,6 +335,59 @@ void main() {
     expect(survivor.isReturned, isFalse);
   });
 
+  test('Web还礼关联双向更新和解除状态保持对称', () async {
+    final guestId = await store.insertGuest(person());
+    final receivedId = await store.insertGift(record(guestId));
+    final sentId =
+        await store.insertGift(record(guestId).copyWith(isReceived: false));
+
+    await store.updateReturnStatus(receivedId,
+        isReturned: true, relatedRecordId: sentId);
+    expect((await store.getGiftById(receivedId))!.relatedRecordId, sentId);
+    expect((await store.getGiftById(sentId))!.relatedRecordId, receivedId);
+    expect((await store.getGiftById(receivedId))!.isReturned, isTrue);
+    expect((await store.getGiftById(sentId))!.isReturned, isTrue);
+
+    await store.updateReturnStatus(receivedId, isReturned: false);
+    expect((await store.getGiftById(receivedId))!.relatedRecordId, isNull);
+    expect((await store.getGiftById(sentId))!.relatedRecordId, isNull);
+    expect((await store.getGiftById(receivedId))!.isReturned, isFalse);
+    expect((await store.getGiftById(sentId))!.isReturned, isFalse);
+  });
+
+  test('解除Web单向旧关联时不清理指向第三条记录的关系', () async {
+    final guestId = await store.insertGuest(person());
+    final firstId = await store.insertGift(record(guestId));
+    final secondId = await store.insertGift(record(guestId));
+    final thirdId = await store.insertGift(record(guestId));
+    final metadata = await indexed.readMetadata();
+    await indexed.applyChanges(
+      expectedRevision: metadata.revision,
+      upserts: {
+        'gifts': [
+          {
+            ...(await indexed.readById('gifts', firstId))!,
+            'relatedRecordId': secondId
+          },
+          {
+            ...(await indexed.readById('gifts', secondId))!,
+            'relatedRecordId': thirdId,
+            'isReturned': 1
+          },
+        ],
+      },
+      deletes: const {},
+      nextIds: metadata.nextIds,
+    );
+
+    await store.updateReturnStatus(firstId, isReturned: false);
+
+    expect((await store.getGiftById(firstId))!.relatedRecordId, isNull);
+    final unrelated = (await store.getGiftById(secondId))!;
+    expect(unrelated.relatedRecordId, thirdId);
+    expect(unrelated.isReturned, isTrue);
+  });
+
   test('同一批记录不能重复关联同一条原礼', () async {
     final guestId = await store.insertGuest(person());
     final sourceId = await store.insertGift(record(guestId));
