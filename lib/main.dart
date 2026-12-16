@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -162,6 +163,9 @@ class _MainNavigationState extends State<MainNavigation>
   int _currentIndex = 0;
   UpdateController? _updateController;
   bool _didScheduleStartupUpdateCheck = false;
+  bool _homeExitArmed = false;
+  bool _showExitHint = false;
+  Timer? _homeExitTimer;
   final UpdatePromptCoordinator _updatePromptCoordinator =
       UpdatePromptCoordinator();
   final List<_NavItem> _navItems = [
@@ -210,9 +214,46 @@ class _MainNavigationState extends State<MainNavigation>
 
   @override
   void dispose() {
+    _homeExitTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _updateController?.removeListener(_handleUpdateControllerChanged);
     super.dispose();
+  }
+
+  void _clearHomeExitGuardState() {
+    _homeExitTimer?.cancel();
+    _homeExitTimer = null;
+    _homeExitArmed = false;
+    _showExitHint = false;
+  }
+
+  void _handleSystemBack() {
+    if (_currentIndex != 0) {
+      _homeExitTimer?.cancel();
+      _homeExitTimer = null;
+      _homeExitArmed = false;
+      unawaited(SystemNavigator.pop());
+      return;
+    }
+    if (_homeExitArmed) {
+      _homeExitTimer?.cancel();
+      _homeExitTimer = null;
+      _homeExitArmed = false;
+      setState(() => _showExitHint = false);
+      unawaited(SystemNavigator.pop());
+      return;
+    }
+    _homeExitTimer?.cancel();
+    setState(() {
+      _homeExitArmed = true;
+      _showExitHint = true;
+    });
+    _homeExitTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      _homeExitArmed = false;
+      _homeExitTimer = null;
+      setState(() => _showExitHint = false);
+    });
   }
 
   @override
@@ -277,6 +318,7 @@ class _MainNavigationState extends State<MainNavigation>
 
   void _onTabSelected(int index) {
     if (_currentIndex == index) return;
+    _clearHomeExitGuardState();
     setState(() {
       _activatedTabs[index] = true;
       _currentIndex = index;
@@ -378,40 +420,127 @@ class _MainNavigationState extends State<MainNavigation>
       (controller) => controller.state.showRedDot,
     );
 
-    return Scaffold(
-      // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
-      backgroundColor: AppTheme.colors(context).background,
-      body: Stack(
-        children: [
-          // 按需挂载已访问的标签页并保持状态，减少首帧布局与数据库压力
-          IndexedStack(
-            index: _currentIndex,
-            children: List<Widget>.generate(
-              _screens.length,
-              (index) => _activatedTabs[index]
-                  ? TickerMode(
-                      enabled: index == _currentIndex,
-                      child: _screens[index],
-                    )
-                  : const SizedBox.shrink(),
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleSystemBack();
+      },
+      child: Scaffold(
+        // extendBody 移除，避免与子页面 Scaffold 冲突导致内容不可见
+        backgroundColor: AppTheme.colors(context).background,
+        body: Stack(
+          children: [
+            // 按需挂载已访问的标签页并保持状态，减少首帧布局与数据库压力
+            IndexedStack(
+              index: _currentIndex,
+              children: List<Widget>.generate(
+                _screens.length,
+                (index) => _activatedTabs[index]
+                    ? TickerMode(
+                        enabled: index == _currentIndex,
+                        child: _screens[index],
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(
-              minimum: const EdgeInsets.only(bottom: dockBottomPadding),
-              child: Center(
-                child: RepaintBoundary(
-                  child: _buildDynamicDock(
-                    showSettingsRedDot: showSettingsRedDot,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                minimum: const EdgeInsets.only(bottom: dockBottomPadding),
+                child: Center(
+                  child: RepaintBoundary(
+                    child: _buildDynamicDock(
+                      showSettingsRedDot: showSettingsRedDot,
+                    ),
                   ),
                 ),
               ),
             ),
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: MediaQuery.paddingOf(context).bottom + 78,
+              child: IgnorePointer(
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.35),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _showExitHint
+                        ? const _HomeExitHint(
+                            key: ValueKey('home-exit-hint'),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeExitHint extends StatelessWidget {
+  const _HomeExitHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppTheme.colors(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colors.border),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: 0.18),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: colors.primary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '再返回一次退出随礼记',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

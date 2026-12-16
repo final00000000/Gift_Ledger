@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/main.dart';
 import 'package:gift_ledger/models/update_manifest.dart';
@@ -126,6 +127,63 @@ void main() {
     expect(controller.markCalls, 1);
 
     promptCompleter.complete(null);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('首页连续按两次返回才退出，超时后需重新确认', (tester) async {
+    final controller = _MainNavigationTestController();
+    final platformCalls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platformCalls.add(call);
+        return null;
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateController>.value(
+        value: controller,
+        child: const MaterialApp(
+          home: MainNavigation(
+            screens: [
+              SizedBox.shrink(),
+              SizedBox.shrink(),
+              SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    int exitCalls() => platformCalls
+        .where((call) => call.method == 'SystemNavigator.pop')
+        .length;
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 0);
+    expect(
+      find.byKey(const ValueKey('home-exit-hint')),
+      findsOneWidget,
+    );
+    expect(find.text('再返回一次退出随礼记'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('再返回一次退出随礼记'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 0);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exitCalls(), 1);
+
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   });
 
