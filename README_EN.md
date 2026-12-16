@@ -79,17 +79,31 @@ This roadmap is directional and may change as validation results become availabl
 <details>
 <summary>Click to expand screenshots</summary>
 
-| Home | Add Record |
-|:---:|:---:|
-| ![Home](screenshots/home.jpg) | ![Add Record](screenshots/add_record.jpg) |
+These images show real app screens populated with fictional preview data.
 
-| Statistics |
+| Home | Gift Records |
 |:---:|:---:|
-| ![Statistics](screenshots/statistics.jpg) |
+| ![Home](screenshots/home.png) | ![Gift Records](screenshots/records.png) |
 
-| Settings |
-|:---:|
-| ![Settings](screenshots/settings.jpg) |
+| Add Gift | Statistics |
+|:---:|:---:|
+| ![Add Gift](screenshots/add_record.png) | ![Statistics](screenshots/statistics.png) |
+
+| Contacts | Event Book |
+|:---:|:---:|
+| ![Contacts](screenshots/contacts.png) | ![Contact ledger](screenshots/contact_detail.png) |
+
+| Event Book | Batch Entry |
+|:---:|:---:|
+| ![Event Book](screenshots/event_book.png) | ![Batch entry](screenshots/batch_add.png) |
+
+| Paste and Review a Guest List | Payment Reconciliation |
+|:---:|:---:|
+| ![Paste and review a guest list](screenshots/paste_reconciliation.png) | ![Event payment reconciliation](screenshots/reconciliation.png) |
+
+| Backup Restore Preview | Settings and Themes |
+|:---:|:---:|
+| ![Backup restore preview](screenshots/backup_restore.png) | ![Settings and themes](screenshots/settings.png) |
 
 </details>
 

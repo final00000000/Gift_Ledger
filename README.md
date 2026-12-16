@@ -86,17 +86,31 @@ Android / Windows 版本现已支持 **App 内置更新检查**。
 <details>
 <summary>点击展开查看应用截图</summary>
 
-| 首页 | 添加记录 |
-|:---:|:---:|
-| ![首页](screenshots/home.jpg) | ![添加记录](screenshots/add_record.jpg) |
+以下截图来自应用真实页面，使用测试用的示例账本数据。
 
-| 数据统计 |
+| 首页 | 记录列表 |
 |:---:|:---:|
-| ![统计](screenshots/statistics.jpg) |
+| ![首页](screenshots/home.png) | ![记录列表](screenshots/records.png) |
 
-| 设置 |
-|:---:|
-| ![设置](screenshots/settings.jpg) |
+| 添加礼金 | 数据统计 |
+|:---:|:---:|
+| ![添加礼金](screenshots/add_record.png) | ![数据统计](screenshots/statistics.png) |
+
+| 联系人名册 | 活动礼簿 |
+|:---:|:---:|
+| ![联系人名册](screenshots/contacts.png) | ![联系人往来档案](screenshots/contact_detail.png) |
+
+| 活动礼簿 | 活动批量录入 |
+|:---:|:---:|
+| ![活动礼簿](screenshots/event_book.png) | ![活动批量录入](screenshots/batch_add.png) |
+
+| 粘贴名单并核对 | 渠道核账 |
+|:---:|:---:|
+| ![粘贴名单核对](screenshots/paste_reconciliation.png) | ![活动渠道核账](screenshots/reconciliation.png) |
+
+| 备份恢复预检 | 设置与主题外观 |
+|:---:|:---:|
+| ![备份恢复预检](screenshots/backup_restore.png) | ![设置与主题外观](screenshots/settings.png) |
 
 </details>
 
