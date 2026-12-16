@@ -169,6 +169,7 @@ class _PinCodeDialogState extends State<PinCodeDialog>
   Future<void> _handlePinComplete() async {
     // 延迟一点，让用户看到第6个点亮起
     await Future.delayed(const Duration(milliseconds: 100));
+    if (!mounted) return;
 
     switch (_mode) {
       case _DialogMode.enterPin:
@@ -328,6 +329,7 @@ class _PinCodeDialogState extends State<PinCodeDialog>
     }
 
     final question = await _securityService.getSecurityQuestion();
+    if (!mounted) return;
     setState(() {
       _securityQuestion = question;
       _mode = _DialogMode.forgotPassword;

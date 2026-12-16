@@ -135,12 +135,11 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveSetting(bool value) async {
     await _db.setDefaultIsReceived(value);
+    if (!mounted) return;
     setState(() {
       _defaultIsReceived = value;
     });
-    if (mounted) {
-      CustomToast.show(context, '设置已保存');
-    }
+    CustomToast.show(context, '设置已保存');
   }
 
   Future<void> _handleSecurityModeChange(String mode) async {
@@ -152,14 +151,14 @@ class SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       // 弹出验证框
       final verified = await PinCodeDialog.show(context);
-      if (!verified) return; // 验证失败，终止修改
+      if (!verified || !mounted) return; // 验证失败或页面已关闭时终止修改
     }
 
     // 如果要开启安全模式，必须先检查是否有密码
     if (mode != SecurityService.modeNone) {
       final hasPin = await _securityService.hasPin();
+      if (!mounted) return;
       if (!hasPin) {
-        if (!mounted) return;
         final pinSet = await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
@@ -170,7 +169,7 @@ class SettingsScreenState extends State<SettingsScreen> {
           ),
         );
 
-        if (pinSet != true) return; // 用户取消设置密码
+        if (pinSet != true || !mounted) return; // 用户取消或页面已关闭
       } else {
         // 如果已经有密码，且是从无锁切到有锁，这里不需要额外验证
         // (因为上面已经验证了从有锁切过来的情况；如果是无锁切有锁，只要有密码就行，或者强制验证一次也无妨，保持逻辑简单)
@@ -178,6 +177,7 @@ class SettingsScreenState extends State<SettingsScreen> {
     }
 
     await _securityService.setSecurityMode(mode);
+    if (!mounted) return;
     setState(() => _securityMode = mode);
 
     // 隐形模式下，自动关闭"显示首页金额"

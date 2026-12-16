@@ -548,9 +548,9 @@ class DashboardScreenState extends State<DashboardScreen>
           FilledButton(
             onPressed: () async {
               if (!await _verifySecurityLock()) return;
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
               await _db.deleteGift(gift.id!);
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
 
               navigator.pop();
               _loadData();
@@ -684,11 +684,13 @@ class DashboardScreenState extends State<DashboardScreen>
                           enableAnimations: false,
                           onTap: (gift, guest) async {
                             if (!await _verifySecurityLock()) return;
+                            if (!mounted) return;
                             _showGiftDetail(gift, guest);
                           },
                           onEdit: (gift, guest) async {
                             final navigator = Navigator.of(context);
                             if (!await _verifySecurityLock()) return;
+                            if (!mounted) return;
                             final result = await navigator.push(
                               MaterialPageRoute(
                                 builder: (context) => AddRecordScreen(
@@ -704,6 +706,7 @@ class DashboardScreenState extends State<DashboardScreen>
                           onDelete: (gift) async {
                             final messenger = ScaffoldMessenger.of(context);
                             if (!await _verifySecurityLock()) return;
+                            if (!mounted) return;
                             await _db.deleteGift(gift.id!);
                             _loadData();
                             if (!mounted) return;

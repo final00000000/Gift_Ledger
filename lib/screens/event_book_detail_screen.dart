@@ -566,7 +566,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
               final messenger = ScaffoldMessenger.of(context);
 
               if (!await _canEdit()) return;
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
               try {
                 await _db.deleteGift(gift.id!);
               } catch (_) {
@@ -574,7 +574,7 @@ class _EventBookDetailScreenState extends State<EventBookDetailScreen> {
                     const SnackBar(content: Text('删除未完成，请刷新后重试')));
                 return;
               }
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
 
               navigator.pop();
               _loadData();

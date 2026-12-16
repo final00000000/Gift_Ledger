@@ -104,7 +104,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
     });
   }
 
-  void _selectRowDate(_BatchRow row) async {
+  Future<void> _selectRowDate(_BatchRow row) async {
     final DateTime initial = row.customDate ?? _defaultDate;
     final DateTime? picked = await showDialog<DateTime>(
       context: context,
@@ -114,7 +114,7 @@ class _BatchAddScreenState extends State<BatchAddScreen> {
         lastDate: DateTime(2101),
       ),
     );
-    if (picked != null) {
+    if (picked != null && mounted && _rows.contains(row)) {
       setState(() => row.customDate = picked);
     }
   }

@@ -237,6 +237,7 @@ class FakeSettingsSecurityService {
 Widget buildSettingsTestApp({
   required FakeUpdateController updateController,
   String currentVersion = '1.2.8',
+  Object? storageService,
 }) {
   return MultiProvider(
     providers: [
@@ -249,7 +250,7 @@ Widget buildSettingsTestApp({
       darkTheme: AppTheme.darkTheme,
       home: SettingsScreen(
         initialAppVersion: currentVersion,
-        storageService: FakeSettingsStorageService(),
+        storageService: storageService ?? FakeSettingsStorageService(),
         templateService: FakeTemplateService(),
         notificationService: FakeNotificationService(),
         securityService: FakeSettingsSecurityService(),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_ledger/models/update_target.dart';
@@ -160,4 +162,36 @@ void main() {
     expect(find.text('下载中 50%'), findsOneWidget);
     expect(find.byKey(const ValueKey('about-app-red-dot')), findsOneWidget);
   });
+
+  testWidgets('设置写入期间离开页面后不再更新已销毁的设置页', (tester) async {
+    final storage = _DelayedSettingsStorageService();
+    await tester.pumpWidget(buildSettingsTestApp(
+      updateController: FakeUpdateController.idle(),
+      storageService: storage,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pump();
+    expect(storage.writeStarted, isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    storage.finishWrite();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _DelayedSettingsStorageService extends FakeSettingsStorageService {
+  final Completer<void> _write = Completer<void>();
+  bool writeStarted = false;
+
+  @override
+  Future<void> setDefaultIsReceived(bool value) {
+    writeStarted = true;
+    return _write.future;
+  }
+
+  void finishWrite() => _write.complete();
 }

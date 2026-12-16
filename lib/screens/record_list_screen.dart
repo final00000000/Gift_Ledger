@@ -740,6 +740,7 @@ class _RecordListScreenState extends State<RecordListScreen>
       itemColor: itemColor,
       onTap: () async {
         if (!await _verifySecurityLock()) return;
+        if (!mounted) return;
         _showGiftDetail(gift, guest);
       },
     );
@@ -765,10 +766,10 @@ class _RecordListScreenState extends State<RecordListScreen>
               final messenger = ScaffoldMessenger.of(context);
 
               if (!await _verifySecurityLock()) return;
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
 
               await _db.deleteGift(gift.id!);
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
 
               navigator.pop();
               _loadData();

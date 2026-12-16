@@ -442,7 +442,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         lastDate: DateTime(2101),
       ),
     );
-    if (picked != null && picked != _selectedDate) {
+    if (picked != null && mounted && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
       });

@@ -166,7 +166,7 @@ class _TimelineListItemState extends State<TimelineListItem>
                           onTap: () async {
                             if (!SecurityService().isUnlocked.value) return;
                             final confirmed = await _showDeleteConfirmation();
-                            if (confirmed) {
+                            if (confirmed && mounted) {
                               widget.onDelete?.call();
                             }
                           },

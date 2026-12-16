@@ -114,14 +114,14 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
                 !await SecurityService().ensureUnlocked(context)) {
               return;
             }
-            if (!mounted) return;
+            if (!mounted || !context.mounted) return;
             try {
               if (eventBook == null) {
                 await _db.insertEventBook(newBook);
               } else {
                 await _db.updateEventBook(newBook);
               }
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
 
               navigator.pop();
               _loadData();
@@ -129,7 +129,7 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
                 SnackBar(content: Text(eventBook == null ? '已创建' : '已更新')),
               );
             } catch (e) {
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
               messenger.showSnackBar(
                 SnackBar(content: Text('保存失败: $e')),
               );
@@ -162,10 +162,10 @@ class _EventBookListScreenState extends State<EventBookListScreen> {
               final messenger = ScaffoldMessenger.of(context);
 
               if (!await SecurityService().ensureUnlocked(context)) return;
-              if (!mounted) return;
+              if (!mounted || !context.mounted) return;
               try {
                 await _db.deleteEventBook(eventBook.id!);
-                if (!mounted) return;
+                if (!mounted || !context.mounted) return;
 
                 navigator.pop(); // Close dialog
                 _loadData();
@@ -304,7 +304,7 @@ class _EventBookFormState extends State<_EventBookForm> {
         lastDate: DateTime(2101),
       ),
     );
-    if (picked != null && picked != _selectedDate) {
+    if (picked != null && mounted && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
       });
