@@ -188,3 +188,19 @@ For this release, set `channel=stable` and `release_tag=v1.5.0`.
 The artifact is `gift_ledger-stable-ios-v1.5.0-build1050099-unsigned.ipa`.
 You must sign it before installation. This is not App Store / TestFlight distribution,
 and iOS is excluded from the in-app update manifest.
+
+---
+
+## 🚀 Prepare a Release
+
+Before publishing a new version, run:
+
+```bash
+python tool/prepare_release.py --version 1.6.0 --date 2026-12-20
+```
+
+The script synchronizes the version, build number, release date, and artifact names across `pubspec.yaml`, `version.json`, `CHANGELOG.md`, `README.md`, `README_EN.md`, `RELEASE_NOTES.md`, `BUILD.md`, `docs/BUILD_EN.md`, and `docs/RELEASE_VERSION_RULES.md`. Use `--check` to report differences without writing files.
+
+Changelog content is generated automatically from gitmoji commits after the previous release tag up to `HEAD`: `feat` / `perf` / `refactor` / `style` go to “Added and improved”, `fix` / `revert` go to “Fixes”, and `docs` / `ci` / `chore` / `test` / `build` / `release` are excluded. The script picks the latest `v*` tag by default or accepts `--since <tag-or-commit>`. Manually maintained sections such as verification notes in `CHANGELOG.md` are preserved. `README_EN.md` receives the version heading and full changelog link; English bullet points still require manual editing.
+
+`releases/update-manifest.json` is written by `publish-updates.yml` after the `v*` tag release assets are published; do not edit it locally.

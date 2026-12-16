@@ -246,6 +246,22 @@ flutter build ios --release --no-codesign
 
 ---
 
+## 🚀 发布前同步
+
+发布新版本前运行：
+
+```bash
+python tool/prepare_release.py --version 1.6.0 --date 2026-12-20
+```
+
+脚本会同步 `pubspec.yaml`、`version.json`、`CHANGELOG.md`、`README.md`、`README_EN.md`、`RELEASE_NOTES.md`、`BUILD.md`、`docs/BUILD_EN.md` 和 `docs/RELEASE_VERSION_RULES.md` 中的版本号、build number、发布日期与产物名称。`--check` 只检查差异不写入。
+
+更新日志正文会根据上次发布 tag 之后到当前 HEAD 的 gitmoji 提交自动生成：`feat` / `perf` / `refactor` / `style` 归入“新增与优化”，`fix` / `revert` 归入“修复”，`docs` / `ci` / `chore` / `test` / `build` / `release` 不写入用户日志。默认自动取最近 `v*` tag，也可用 `--since <tag或提交>` 指定起点；`CHANGELOG.md` 中人工维护的“验证”等段落会保留。`README_EN.md` 仍自动插入版本标题和完整日志链接，英文要点需要人工补充。
+
+`releases/update-manifest.json` 由 `v*` tag 触发的 `publish-updates.yml` 在 Release 产物公开后自动回写，不需要本地手改。
+
+---
+
 ## 📝 版本号规则
 
 版本与 build number 的填写规则见：
