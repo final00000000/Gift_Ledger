@@ -2,4 +2,9 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 原生底色衔接 Flutter 品牌开屏，避免重复显示 Logo。 -->
     <item android:drawable="@color/app_background" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/splash" />
+    </item>
 </layer-list>

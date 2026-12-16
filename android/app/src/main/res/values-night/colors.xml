@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_background">#171412</color>
-    <color name="app_primary">#FFB4AB</color>
-    <color name="app_text_secondary">#C4B9B1</color>
+    <color name="app_background">#161210</color>
+    <color name="app_primary">#E8675C</color>
+    <color name="app_text_secondary">#C7B9AD</color>
     <bool name="app_light_system_bars">false</bool>
 </resources>

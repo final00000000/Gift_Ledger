@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_native_splash/flutter_native_splash.dart'; // 启动页优化
 import 'package:provider/provider.dart';
 
 import 'models/update_target.dart';
@@ -22,28 +20,24 @@ import 'services/update/update_prompt_policy.dart';
 import 'services/update/update_repository.dart';
 import 'services/update/update_ui_coordinator.dart';
 import 'theme/app_theme.dart';
-import 'widgets/brand_splash_overlay.dart';
 import 'theme/theme_controller.dart';
 import 'theme/theme_system_ui.dart';
 import 'widgets/update/update_prompt_dialog.dart';
 
 void main() async {
-  // 1. 提前初始化 Flutter 绑定
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-
-  // 2. 🔑 保留原生启动页，避免过早消失导致黑屏
-  if (!kIsWeb) {
-    FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-  }
+  // 提前初始化 Flutter 绑定
+  WidgetsFlutterBinding.ensureInitialized();
 
   // 预加载配置服务（一次性加载所有 SharedPreferences 到内存）
   await ConfigService().init();
 
-  // 3. 🔑 优先启动 UI - 确保 Flutter 首帧尽快渲染
-  // 原生启动页将由 BrandSplashOverlay 在 Logo 预解码并完成首帧绘制后无缝移除。
+  // 当前只展示原生启动页，Flutter 首帧直接进入主界面，避免叠加第二张开屏。
+  // 如需恢复 Flutter 过渡层：在 runApp 前调用
+  // FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding)，
+  // 并将下方 home 重新包回 BrandSplashOverlay(child: MainNavigation())。
   runApp(const GiftMoneyTrackerApp());
 
-  // 4. 后台初始化非关键服务（不阻塞 UI）
+  // 后台初始化非关键服务（不阻塞 UI）
   _initServicesInBackground();
 }
 
@@ -120,7 +114,8 @@ class GiftMoneyTrackerApp extends StatelessWidget {
             Locale('en', 'US'),
           ],
           locale: const Locale('zh', 'CN'),
-          home: const BrandSplashOverlay(child: MainNavigation()),
+          // 第二张开屏过渡层已停用，保留 BrandSplashOverlay 供后续按需恢复。
+          home: const MainNavigation(),
         ),
       ),
     );

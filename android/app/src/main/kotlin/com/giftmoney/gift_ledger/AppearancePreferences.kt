@@ -28,7 +28,7 @@ object AppearancePreferences {
     }
 
     fun applyWindow(activity: Activity, dark: Boolean, initializeStatusBar: Boolean = false) {
-        val background = Color.parseColor(if (dark) "#171412" else "#FAF8F5")
+        val background = Color.parseColor(if (dark) "#161210" else "#FAF8F5")
         activity.setTheme(if (dark) R.style.NormalDarkTheme else R.style.NormalLightTheme)
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
         activity.window.setBackgroundDrawable(ColorDrawable(background))

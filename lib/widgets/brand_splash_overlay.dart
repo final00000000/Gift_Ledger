@@ -1,13 +1,14 @@
-import '../theme/theme_data.dart';
-import 'ledger/ledger_design.dart';
 import 'dart:async';
+
+import '../theme/app_colors.dart';
+import '../theme/theme_data.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
-/// 统一开屏过渡层：
+/// 统一开屏过渡层（当前未启用，保留供后续需要时恢复）：
 /// 1. 预解码 Logo 图片后再撤掉原生 Splash，避免首帧空白或闪一下；
 /// 2. Logo 严格锚定在屏幕正中，与原生系统开屏图标对齐，文字从 Logo 下方柔和浮现，避免 Logo 上跳；
 /// 3. 淡出完成后彻底移出渲染树，不留常驻开销。
@@ -37,7 +38,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 820),
+      duration: const Duration(milliseconds: 680),
     );
     _textOpacity = CurvedAnimation(
       parent: _controller,
@@ -81,7 +82,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!kIsWeb) FlutterNativeSplash.remove();
       if (!mounted) return;
-      _startTimer = Timer(const Duration(milliseconds: 90), () {
+      _startTimer = Timer(const Duration(milliseconds: 40), () {
         if (mounted) _controller.forward();
       });
     });
@@ -98,12 +99,18 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
   Widget build(BuildContext context) {
     if (_dismissed) return widget.child;
 
+    // 跟随系统亮度，与原生启动页背景保持一致，避免强制主题下出现两段配色。
+    final splashDark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final splashColors = splashDark ? AppColors.dark : AppColors.light;
+
     return Stack(
       children: [
         widget.child,
         Positioned.fill(
           child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: themeOverlayStyle(Theme.of(context).brightness),
+            value: themeOverlayStyle(
+                splashDark ? Brightness.dark : Brightness.light),
             child: IgnorePointer(
               ignoring: true,
               child: AnimatedBuilder(
@@ -114,8 +121,10 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                     child: child,
                   );
                 },
-                child: ColoredBox(
-                  color: LedgerColors.of(context).paper,
+                // 使用 Material 提供主题默认文字样式；开屏层位于 Scaffold 之外，
+                // 否则 Text 会继承 MaterialApp 的 monospace 回退样式，导致 iOS 中文渲染异常。
+                child: Material(
+                  color: splashColors.background,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       const logoSize = 144.0;
@@ -159,7 +168,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                                     style: TextStyle(
                                       fontSize: 30,
                                       fontWeight: FontWeight.w800,
-                                      color: LedgerColors.of(context).red,
+                                      color: splashColors.primary,
                                       letterSpacing: 3.4,
                                       decoration: TextDecoration.none,
                                     ),
@@ -171,7 +180,7 @@ class _BrandSplashOverlayState extends State<BrandSplashOverlay>
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
-                                      color: LedgerColors.of(context).muted,
+                                      color: splashColors.textSecondary,
                                       letterSpacing: 2.2,
                                       decoration: TextDecoration.none,
                                     ),

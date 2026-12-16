@@ -71,6 +71,10 @@ flutter:
 # 启动页配置（消除黑白屏）
 # 方案 1：矢量图 + 方案 C：人际连接红包图标
 # ============================================
+# 当前仅展示原生启动页；Flutter 层 BrandSplashOverlay 已保留但暂不启用。
+# 启动图资产已由 assets/icon/app_icon.jpg 同步生成：
+# assets/splash/logo.png、Android drawable*/android12splash|splash、iOS LaunchImage。
+# 修改应用图标后请同步更新上述启动图。
 flutter_native_splash:
   # 通用配置（Android 11 及以下、iOS）
   color: "#FAF8F5"  # 与应用浅色背景一致

@@ -12,7 +12,7 @@
       "appearances": [{"appearance": "luminosity", "value": "dark"}],
       "color": {
         "color-space": "srgb",
-        "components": {"red": "0.090", "green": "0.078", "blue": "0.071", "alpha": "1.000"}
+        "components": {"red": "0.086", "green": "0.071", "blue": "0.063", "alpha": "1.000"}
       }
     }
   ],
