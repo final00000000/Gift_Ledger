@@ -101,8 +101,26 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
     }
   }
 
-  /// 获取分类颜色
-  Color getCategoryColor(String category) {
+  /// 获取分类颜色。暗色采用朱砂、鎏金、青玉等国风配色。
+  Color getCategoryColor(String category, [BuildContext? context]) {
+    if (context != null && Theme.of(context).brightness == Brightness.dark) {
+      switch (category) {
+        case '婚礼':
+          return const Color(0xFFE8675C); // 朱砂
+        case '满月':
+          return const Color(0xFFDDB966); // 鎏金
+        case '乔迁':
+          return const Color(0xFFE3A15C); // 琥珀
+        case '生日':
+          return const Color(0xFF93CEA0); // 青玉
+        case '丧事':
+          return const Color(0xFFB8AEA4); // 素灰
+        case '过年':
+          return const Color(0xFFF07A5E); // 灯笼红
+        default:
+          return const Color(0xFFC7B9AD); // 暖灰
+      }
+    }
     switch (category) {
       case '婚礼':
         return const Color(0xFFEC4899); // 粉色
@@ -127,6 +145,10 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
     if (data.isEmpty) {
       return const SizedBox.shrink();
     }
+    final palette = AppTheme.colors(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final receivedColor = dark ? palette.primary : const Color(0xFF6366F1);
+    final givenColor = dark ? palette.accent : const Color(0xFFF43F5E);
 
     // 计算最大值用于比例（使用 fold 简化）
     final maxReceived =
@@ -228,9 +250,9 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                   // 颜色图例
                   Row(
                     children: [
-                      _buildLegendItem('收礼 ↑', const Color(0xFF6366F1)),
+                      _buildLegendItem('收礼 ↑', receivedColor),
                       const SizedBox(width: 12),
-                      _buildLegendItem('送礼 ↓', const Color(0xFFF43F5E)),
+                      _buildLegendItem('送礼 ↓', givenColor),
                     ],
                   ),
               ],
@@ -287,6 +309,8 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                                   safeMax,
                                   animValue,
                                   isSelected,
+                                  receivedColor,
+                                  givenColor,
                                 ),
                               ),
                             ),
@@ -336,7 +360,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                             child: Icon(
                               getCategoryIcon(item.name),
                               size: 24,
-                              color: getCategoryColor(item.name),
+                              color: getCategoryColor(item.name, context),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -352,7 +376,7 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                                     ? FontWeight.w900
                                     : FontWeight.w600,
                                 color: isSelected
-                                    ? getCategoryColor(item.name)
+                                    ? getCategoryColor(item.name, context)
                                     : AppTheme.colors(context).textSecondary,
                               ),
                             ),
@@ -375,6 +399,8 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
     double maxValue,
     double animationValue,
     bool isSelected,
+    Color receivedColor,
+    Color givenColor,
   ) {
     final receivedRatio = (item.received / maxValue).clamp(0.0, 1.0);
     final givenRatio = (item.given / maxValue).clamp(0.0, 1.0);
@@ -404,15 +430,14 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      const Color(0xFF6366F1).withValues(alpha: 0.6),
-                      const Color(0xFF818CF8),
+                      receivedColor.withValues(alpha: 0.65),
+                      Color.lerp(receivedColor, Colors.white, 0.18)!,
                     ],
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color:
-                                const Color(0xFF6366F1).withValues(alpha: 0.4),
+                            color: receivedColor.withValues(alpha: 0.4),
                             blurRadius: 12,
                             offset: const Offset(0, -4),
                           ),
@@ -438,15 +463,14 @@ class _SymmetryBarChartState extends State<SymmetryBarChart> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      const Color(0xFFF43F5E).withValues(alpha: 0.6),
-                      const Color(0xFFE11D48),
+                      givenColor.withValues(alpha: 0.65),
+                      Color.lerp(givenColor, Colors.white, 0.18)!,
                     ],
                   ),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color:
-                                const Color(0xFFE11D48).withValues(alpha: 0.4),
+                            color: givenColor.withValues(alpha: 0.4),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),

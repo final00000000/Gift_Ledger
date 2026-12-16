@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
-/// 互斥的外观选项；图标与选中标记分开布局，避免选中后重叠。
+/// 主题模式分段选项：选中态通过整块填充表达，避免额外勾选图标造成拥挤。
 class ThemeModeOption extends StatelessWidget {
   const ThemeModeOption({
     super.key,
@@ -10,7 +10,7 @@ class ThemeModeOption extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
-    required this.vertical,
+    required this.stacked,
     required this.onTap,
   });
 
@@ -18,122 +18,97 @@ class ThemeModeOption extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool selected;
-  final bool vertical;
+  final bool stacked;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppTheme.colors(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: BorderSide(
-          color: selected ? colors.primary : colors.border, width: 1.5),
-    );
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    final enabled = onTap != null;
+    final foreground = selected
+        ? (enabled ? onPrimary : onPrimary.withValues(alpha: 0.72))
+        : (enabled
+            ? colors.textSecondary
+            : colors.textSecondary.withValues(alpha: 0.5));
+
     return Semantics(
       key: ValueKey('theme-mode-${mode.name}'),
       label: label,
       button: true,
       selected: selected,
-      enabled: onTap != null,
+      enabled: enabled,
       inMutuallyExclusiveGroup: true,
       onTap: onTap,
       child: ExcludeSemantics(
         child: Material(
-          color: selected
-              ? Color.alphaBlend(
-                  colors.primary.withValues(alpha: 0.08), colors.surface)
-              : colors.surfaceVariant,
-          shape: shape,
+          key: ValueKey('theme-mode-${mode.name}-surface'),
+          color: selected ? colors.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            customBorder: shape,
-            focusColor: colors.primary.withValues(alpha: 0.16),
-            hoverColor: colors.primary.withValues(alpha: 0.06),
-            child: vertical ? _buildListItem(context) : _buildTile(context),
+            borderRadius: BorderRadius.circular(10),
+            child: stacked
+                ? _buildRow(context, foreground)
+                : _buildTile(context, foreground),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTile(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 88),
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildIcon(context, 28),
-                const SizedBox(height: 8),
-                _buildLabel(context, TextAlign.center),
-              ],
-            ),
-          ),
-          Positioned(top: 8, right: 8, child: _buildSelection(context)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildListItem(BuildContext context) {
+  Widget _buildTile(BuildContext context, Color foreground) {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 64),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _buildIcon(context, 24),
-            const SizedBox(width: 12),
-            Expanded(child: _buildLabel(context, TextAlign.start)),
-            const SizedBox(width: 12),
-            _buildSelection(context),
+            _buildIcon(foreground, 22),
+            const SizedBox(height: 6),
+            _buildLabel(foreground, TextAlign.center),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildIcon(BuildContext context, double size) => Align(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Icon(
-          icon,
-          key: ValueKey('theme-mode-${mode.name}-icon'),
-          size: size,
-          color: selected
-              ? AppTheme.colors(context).primary
-              : AppTheme.colors(context).textSecondary,
+  Widget _buildRow(BuildContext context, Color foreground) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            _buildIcon(foreground, 22),
+            const SizedBox(width: 10),
+            Expanded(child: _buildLabel(foreground, TextAlign.start)),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildIcon(Color color, double size) => Icon(
+        icon,
+        key: ValueKey('theme-mode-${mode.name}-icon'),
+        size: size,
+        color: color,
       );
 
-  Widget _buildLabel(BuildContext context, TextAlign alignment) => Text(
+  Widget _buildLabel(Color color, TextAlign alignment) => Text(
         label,
         textAlign: alignment,
+        maxLines: stacked ? 2 : 1,
+        overflow: stacked ? TextOverflow.visible : TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 14,
-          height: 1.3,
+          fontSize: 13,
+          height: 1.25,
           fontWeight: FontWeight.w600,
-          color: selected
-              ? AppTheme.colors(context).primary
-              : AppTheme.colors(context).textPrimary,
+          color: color,
         ),
-      );
-
-  Widget _buildSelection(BuildContext context) => SizedBox(
-        width: 20,
-        height: 20,
-        child: selected
-            ? Icon(
-                Icons.check_circle_rounded,
-                key: ValueKey('theme-mode-${mode.name}-check'),
-                size: 20,
-                color: AppTheme.colors(context).primary,
-              )
-            : null,
       );
 }

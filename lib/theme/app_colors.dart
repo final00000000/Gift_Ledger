@@ -52,21 +52,22 @@ class AppColors extends ThemeExtension<AppColors> {
     glassBorder: Color(0xFFE2DAD2),
   );
 
+  // 暗色采用墨色底、朱砂红与鎏金点缀，避免 Material 3 种子色生成的粉调。
   static const dark = AppColors(
-    primary: Color(0xFFFFB4AB),
-    textPrimary: Color(0xFFF3EDE7),
-    textSecondary: Color(0xFFC4B9B1),
-    background: Color(0xFF171412),
-    surface: Color(0xFF221E1B),
-    surfaceVariant: Color(0xFF302A26),
-    border: Color(0xFF50463F),
-    accent: Color(0xFFE8C36A),
-    success: Color(0xFF9BD5A5),
-    warning: Color(0xFFF4C16B),
-    error: Color(0xFFFFB4AB),
+    primary: Color(0xFFE8675C),
+    textPrimary: Color(0xFFF2EAE2),
+    textSecondary: Color(0xFFC7B9AD),
+    background: Color(0xFF161210),
+    surface: Color(0xFF201B18),
+    surfaceVariant: Color(0xFF2B2420),
+    border: Color(0xFF4A3D35),
+    accent: Color(0xFFDDB966),
+    success: Color(0xFF93CEA0),
+    warning: Color(0xFFEAC178),
+    error: Color(0xFFFF948A),
     shadow: Color(0x66000000),
-    glassBackground: Color(0xEB221E1B),
-    glassBorder: Color(0xFF50463F),
+    glassBackground: Color(0xEB201B18),
+    glassBorder: Color(0xFF4A3D35),
   );
 
   static AppColors of(BuildContext context) {

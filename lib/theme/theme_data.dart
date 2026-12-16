@@ -49,14 +49,53 @@ ThemeData buildAppTheme(Brightness brightness) {
 }
 
 ColorScheme _colorScheme(Brightness brightness, AppColors colors) {
-  final dark = brightness == Brightness.dark;
+  if (brightness == Brightness.dark) {
+    // 显式定义暗色配色，避免 fromSeed 生成 Material 3 粉调主色与容器色。
+    return ColorScheme(
+      brightness: Brightness.dark,
+      primary: colors.primary,
+      onPrimary: const Color(0xFF2B0805),
+      primaryContainer: const Color(0xFF5C211C),
+      onPrimaryContainer: const Color(0xFFFFDAD5),
+      secondary: colors.accent,
+      onSecondary: const Color(0xFF2E2200),
+      secondaryContainer: const Color(0xFF453617),
+      onSecondaryContainer: const Color(0xFFF5E0A8),
+      tertiary: const Color(0xFFD6B36A),
+      onTertiary: const Color(0xFF2E2200),
+      tertiaryContainer: const Color(0xFF453617),
+      onTertiaryContainer: const Color(0xFFF5E0A8),
+      error: colors.error,
+      onError: const Color(0xFF3B0505),
+      errorContainer: const Color(0xFF5C1F1A),
+      onErrorContainer: const Color(0xFFFFDAD5),
+      surface: colors.surface,
+      onSurface: colors.textPrimary,
+      onSurfaceVariant: colors.textSecondary,
+      surfaceDim: colors.background,
+      surfaceBright: colors.surfaceVariant,
+      surfaceContainerLowest: colors.background,
+      surfaceContainerLow: colors.surface,
+      surfaceContainer: colors.surfaceVariant,
+      surfaceContainerHigh: colors.surfaceVariant,
+      surfaceContainerHighest: colors.surfaceVariant,
+      outline: colors.border,
+      outlineVariant: colors.border,
+      shadow: Colors.black,
+      scrim: Colors.black,
+      inverseSurface: const Color(0xFFE8DED5),
+      onInverseSurface: const Color(0xFF2B2420),
+      inversePrimary: const Color(0xFFA63D35),
+      surfaceTint: Colors.transparent,
+    );
+  }
   return ColorScheme.fromSeed(
     seedColor: const Color(0xFFC62828),
     brightness: brightness,
     primary: colors.primary,
-    onPrimary: dark ? const Color(0xFF690005) : Colors.white,
+    onPrimary: Colors.white,
     secondary: colors.accent,
-    onSecondary: dark ? const Color(0xFF3F2E00) : Colors.white,
+    onSecondary: Colors.white,
     error: colors.error,
     surface: colors.surface,
     onSurface: colors.textPrimary,
@@ -68,6 +107,7 @@ ColorScheme _colorScheme(Brightness brightness, AppColors colors) {
     surfaceContainerHighest: colors.surfaceVariant,
     outline: colors.border,
     outlineVariant: colors.border,
+    surfaceTint: Colors.transparent,
   );
 }
 
@@ -191,7 +231,7 @@ ThemeData _surfaceThemes(ThemeData base, AppColors colors) {
     snackBarTheme: SnackBarThemeData(
       backgroundColor: colors.textPrimary,
       contentTextStyle: TextStyle(color: colors.background),
-      actionTextColor: dark ? const Color(0xFF8C1D18) : const Color(0xFFFFB4AB),
+      actionTextColor: dark ? const Color(0xFF8A1F18) : const Color(0xFFE8C36A),
     ),
     datePickerTheme: DatePickerThemeData(
         backgroundColor: colors.surface, surfaceTintColor: Colors.transparent),

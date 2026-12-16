@@ -19,6 +19,8 @@ class BalanceBarChart extends StatelessWidget {
     final total = received + sent;
     final maxAmount = (received > sent ? received : sent);
     final safeMax = maxAmount == 0 ? 1.0 : maxAmount;
+    final palette = AppTheme.colors(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     // 使用 RepaintBoundary 隔离图表重绘
     return RepaintBoundary(
@@ -131,16 +133,20 @@ class BalanceBarChart extends StatelessWidget {
                         label: '收入',
                         amount: received,
                         ratio: received / safeMax,
-                        color: AppTheme.colors(context).primary,
-                        topColor: const Color(0xFF67E8F9), // 亮青色
+                        color: palette.primary,
+                        topColor: dark
+                            ? Color.lerp(palette.primary, Colors.white, 0.18)!
+                            : const Color(0xFF67E8F9), // 亮青色
                       ),
                       _buildBar(
                         context,
                         label: '支出',
                         amount: sent,
                         ratio: sent / safeMax,
-                        color: AppTheme.colors(context).accent,
-                        topColor: const Color(0xFFFDA4AF), // 亮粉色
+                        color: palette.accent,
+                        topColor: dark
+                            ? Color.lerp(palette.accent, Colors.white, 0.18)!
+                            : const Color(0xFFFDA4AF), // 亮粉色
                       ),
                     ],
                   ),

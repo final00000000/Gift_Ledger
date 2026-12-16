@@ -22,7 +22,7 @@ class ThemeSettingsSection extends StatelessWidget {
     return Container(
       key: const ValueKey('theme-settings-section'),
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -31,79 +31,88 @@ class ThemeSettingsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildHeading(context),
-          const SizedBox(height: 16),
+          Text(
+            '外观',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
           LayoutBuilder(builder: (context, constraints) {
-            // 窄屏或大字号改为列表，保留完整标签和足够的点击区域。
-            final vertical = constraints.maxWidth <= 320 ||
-                MediaQuery.textScalerOf(context).scale(14) >= 21;
-            return _buildOptions(context, controller, vertical);
+            // 常见手机宽度保持三段横排；极窄屏或大字号时改为同一轨道内的纵向段。
+            final stacked = constraints.maxWidth < 240 ||
+                MediaQuery.textScalerOf(context).scale(14) > 19;
+            return _buildTrack(context, controller, colors, stacked);
           }),
+          const SizedBox(height: 10),
+          Text(
+            _descriptionFor(controller.mode),
+            style: TextStyle(fontSize: 12, color: colors.textSecondary),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildHeading(BuildContext context) {
-    final colors = AppTheme.colors(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('外观',
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: colors.textSecondary)),
-        const SizedBox(height: 12),
-        Text('主题模式',
-            style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary)),
-        const SizedBox(height: 6),
-        Text('跟随系统，自动切换浅色与深色',
-            style: TextStyle(fontSize: 13, color: colors.textSecondary)),
-      ],
-    );
-  }
+  String _descriptionFor(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => '始终使用浅色外观',
+        ThemeMode.dark => '始终使用深色外观',
+        ThemeMode.system => '跟随系统，自动切换浅色与深色',
+      };
 
-  Widget _buildOptions(
-      BuildContext context, ThemeController controller, bool vertical) {
-    final options = _modes.map((entry) {
-      return ThemeModeOption(
-        mode: entry.mode,
-        label: entry.label,
-        icon: entry.icon,
-        selected: controller.mode == entry.mode,
-        vertical: vertical,
-        onTap: controller.isSaving
-            ? null
-            : () => _setMode(context, controller, entry.mode),
-      );
-    }).toList();
-    if (vertical) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var index = 0; index < options.length; index++) ...[
-            if (index > 0) const SizedBox(height: 8),
-            options[index],
-          ],
-        ],
-      );
-    }
-    return Row(
-      children: [
-        for (var index = 0; index < options.length; index++) ...[
-          if (index > 0) const SizedBox(width: 8),
-          Expanded(child: options[index]),
-        ],
-      ],
+  Widget _buildTrack(
+    BuildContext context,
+    ThemeController controller,
+    AppColors colors,
+    bool stacked,
+  ) {
+    final options = _modes
+        .map((entry) => ThemeModeOption(
+              mode: entry.mode,
+              label: entry.label,
+              icon: entry.icon,
+              selected: controller.mode == entry.mode,
+              stacked: stacked,
+              onTap: controller.isSaving
+                  ? null
+                  : () => _setMode(context, controller, entry.mode),
+            ))
+        .toList();
+    return Container(
+      key: const ValueKey('theme-mode-track'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < options.length; index++) ...[
+                  if (index > 0) const SizedBox(height: 4),
+                  options[index],
+                ],
+              ],
+            )
+          : Row(
+              children: [
+                for (var index = 0; index < options.length; index++) ...[
+                  if (index > 0) const SizedBox(width: 4),
+                  Expanded(child: options[index]),
+                ],
+              ],
+            ),
     );
   }
 
   Future<void> _setMode(
-      BuildContext context, ThemeController controller, ThemeMode mode) async {
+    BuildContext context,
+    ThemeController controller,
+    ThemeMode mode,
+  ) async {
     try {
       await controller.setMode(mode);
     } catch (_) {

@@ -119,6 +119,15 @@ void main() {
           greaterThanOrEqualTo(4.5));
     });
   }
+
+  test('dark 使用显式暖色配色并关闭 surfaceTint', () {
+    final scheme = AppTheme.darkTheme.colorScheme;
+    expect(scheme.primary, AppColors.dark.primary);
+    expect(scheme.surfaceTint, Colors.transparent);
+    expect(_contrast(scheme.onSecondary, scheme.secondary),
+        greaterThanOrEqualTo(4.5));
+    expect(_contrast(scheme.onError, scheme.error), greaterThanOrEqualTo(4.5));
+  });
 }
 
 double _contrast(Color a, Color b) {

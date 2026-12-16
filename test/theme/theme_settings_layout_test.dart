@@ -11,8 +11,8 @@ import 'package:provider/provider.dart';
 
 void main() {
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    for (final width in [390.0, 448.0]) {
-      testWidgets('${mode.name} ${width.toInt()}宽主题卡片铺满且选项等宽', (tester) async {
+    for (final width in [320.0, 360.0, 390.0, 448.0]) {
+      testWidgets('${mode.name} ${width.toInt()}宽主题卡片铺满且三段等宽横排', (tester) async {
         await _mount(tester, width: width, mode: mode);
         _expectFullWidth(tester, width);
         final rects = _optionRects(tester);
@@ -21,16 +21,16 @@ void main() {
           expect(rect.top, closeTo(rects.first.top, 0.01));
           expect(rect.height, greaterThanOrEqualTo(48));
         }
-        expect(rects[0].right, lessThan(rects[1].left));
-        expect(rects[1].right, lessThan(rects[2].left));
-        _expectSeparateSelectionMark(tester, mode);
+        expect(rects[0].right, lessThanOrEqualTo(rects[1].left));
+        expect(rects[1].right, lessThanOrEqualTo(rects[2].left));
+        _expectSelectionFill(tester, mode);
         expect(tester.takeException(), isNull);
       }, timeout: const Timeout(Duration(seconds: 55)));
     }
 
-    for (final scenario in [(320.0, 1.0), (390.0, 1.5), (448.0, 2.0)]) {
+    for (final scenario in [(320.0, 1.5), (360.0, 1.5), (390.0, 1.5), (448.0, 2.0)]) {
       final (width, scale) = scenario;
-      testWidgets('${mode.name} ${width.toInt()}宽 $scale倍字使用完整纵向选项',
+      testWidgets('${mode.name} ${width.toInt()}宽 $scale倍字使用同轨道纵向选项',
           (tester) async {
         await _mount(tester, width: width, scale: scale, mode: mode);
         _expectFullWidth(tester, width);
@@ -47,7 +47,7 @@ void main() {
           final text = tester.widget<Text>(find.text(label));
           expect(text.overflow, isNot(TextOverflow.ellipsis));
         }
-        _expectSeparateSelectionMark(tester, mode);
+        _expectSelectionFill(tester, mode);
         expect(tester.takeException(), isNull);
       }, timeout: const Timeout(Duration(seconds: 55)));
     }
@@ -68,7 +68,7 @@ void main() {
           expect(flags.isSelected,
               candidate == mode ? ui.Tristate.isTrue : ui.Tristate.isFalse);
         }
-        _expectSeparateSelectionMark(tester, mode);
+        _expectSelectionFill(tester, mode);
       }
       expect(tester.takeException(), isNull);
     } finally {
@@ -129,13 +129,22 @@ void _expectFullWidth(WidgetTester tester, double width) {
   expect(card.right, width - 16, reason: '与设置页相同的左对齐Column内仍必须铺满，不能随子项内容收缩');
 }
 
-void _expectSeparateSelectionMark(WidgetTester tester, ThemeMode mode) {
-  final icon = find.byKey(ValueKey('theme-mode-${mode.name}-icon'));
-  final check = find.byKey(ValueKey('theme-mode-${mode.name}-check'));
-  expect(icon, findsOneWidget);
-  expect(check, findsOneWidget);
-  expect(tester.getRect(icon).overlaps(tester.getRect(check)), isFalse,
-      reason: '选中勾号必须与模式图标分开，避免ChoiceChip叠图回归');
+void _expectSelectionFill(WidgetTester tester, ThemeMode mode) {
+  final palette = AppTheme.colors(tester.element(_option(mode)));
+  for (final candidate in ThemeMode.values) {
+    final surface = tester.widget<Material>(
+      find.byKey(ValueKey('theme-mode-${candidate.name}-surface')),
+    );
+    expect(
+      surface.color,
+      candidate == mode ? palette.primary : Colors.transparent,
+      reason: '${candidate.name} 选中态必须与当前模式一致',
+    );
+    expect(
+      find.byKey(ValueKey('theme-mode-${candidate.name}-icon')),
+      findsOneWidget,
+    );
+  }
 }
 
 Future<ThemeController> _mount(

@@ -97,6 +97,11 @@ class _OrbitMapState extends State<OrbitMap>
   Widget build(BuildContext context) {
     // 计算总流动金额 (received + given)
     final flowAmount = _getFlowAmount();
+    final palette = AppTheme.colors(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final receivedColor = dark ? palette.primary : const Color(0xFF6366F1);
+    final givenColor = dark ? palette.accent : const Color(0xFFF43F5E);
+    final pulseColor = dark ? palette.primary : const Color(0xFF6366F1);
 
     // 使用 TickerMode 控制动画，当组件不可见时自动停止
     return TickerMode(
@@ -133,7 +138,9 @@ class _OrbitMapState extends State<OrbitMap>
                 size: const Size(400, 400),
                 painter: OrbitLinesPainter(
                   gifts: widget.gifts,
-                  centerColor: AppTheme.colors(context).primary,
+                  centerColor: palette.primary,
+                  receivedColor: receivedColor,
+                  givenColor: givenColor,
                 ),
               ),
             ),
@@ -155,7 +162,7 @@ class _OrbitMapState extends State<OrbitMap>
                           height: 100 + (_pulseController.value * 20),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF6366F1).withValues(
+                            color: pulseColor.withValues(
                                 alpha: 0.1 * (1 - _pulseController.value)),
                           ),
                         );
@@ -288,9 +295,8 @@ class _OrbitMapState extends State<OrbitMap>
                 final y = math.sin(angle) * radius;
                 final isSelected = _activeNodeIndex == index;
 
-                final color = gift.isReceived
-                    ? const Color(0xFF6366F1) // Indigo
-                    : const Color(0xFFF43F5E); // Rose
+                final color =
+                    gift.isReceived ? receivedColor : givenColor;
 
                 return Positioned(
                   // Center is at 225, 225 (half of 450)
@@ -346,8 +352,12 @@ class _OrbitMapState extends State<OrbitMap>
                               height: 40,
                               decoration: BoxDecoration(
                                 color: gift.isReceived
-                                    ? const Color(0xFF1E1B4B) // Indigo 950
-                                    : const Color(0xFF4C0519), // Rose 950
+                                    ? (dark
+                                        ? const Color(0xFF3B1B18)
+                                        : const Color(0xFF1E1B4B))
+                                    : (dark
+                                        ? const Color(0xFF3A2F18)
+                                        : const Color(0xFF4C0519)),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: color,
@@ -415,10 +425,14 @@ class _OrbitMapState extends State<OrbitMap>
 class OrbitLinesPainter extends CustomPainter {
   final List<Gift> gifts;
   final Color centerColor;
+  final Color receivedColor;
+  final Color givenColor;
 
   OrbitLinesPainter({
     required this.gifts,
     required this.centerColor,
+    this.receivedColor = const Color(0xFF6366F1),
+    this.givenColor = const Color(0xFFF43F5E),
   });
 
   @override
@@ -446,8 +460,8 @@ class OrbitLinesPainter extends CustomPainter {
       paint.shader = LinearGradient(
         colors: [
           gift.isReceived
-              ? const Color(0xFF6366F1)
-              : const Color(0xFFF43F5E).withValues(alpha: 0.3),
+              ? receivedColor
+              : givenColor.withValues(alpha: 0.3),
           Colors.transparent,
         ],
         stops: const [0.0, 1.0],
@@ -459,8 +473,8 @@ class OrbitLinesPainter extends CustomPainter {
       // Simple solid line with opacity for now better visual control
       paint.shader = null;
       paint.color = gift.isReceived
-          ? const Color(0xFF6366F1).withValues(alpha: 0.3)
-          : const Color(0xFFF43F5E).withValues(alpha: 0.15);
+          ? receivedColor.withValues(alpha: 0.3)
+          : givenColor.withValues(alpha: 0.15);
 
       canvas.drawLine(center, Offset(endX, endY), paint);
     }
@@ -468,6 +482,8 @@ class OrbitLinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant OrbitLinesPainter oldDelegate) {
-    return oldDelegate.gifts != gifts;
+    return oldDelegate.gifts != gifts ||
+        oldDelegate.receivedColor != receivedColor ||
+        oldDelegate.givenColor != givenColor;
   }
 }

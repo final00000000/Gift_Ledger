@@ -166,11 +166,13 @@ class DashboardScreenState extends State<DashboardScreen>
 
   List<HorizontalActionItem> _createQuickActions(DashboardSnapshot snapshot) {
     final items = <HorizontalActionItem>[];
+    final colors = AppTheme.colors(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     items.add(HorizontalActionItem(
       title: '联系人',
       icon: Icons.people_outline_rounded,
-      color: AppTheme.colors(context).primary,
+      color: colors.primary,
       onTap: _openContacts,
     ));
 
@@ -179,7 +181,7 @@ class DashboardScreenState extends State<DashboardScreen>
         HorizontalActionItem(
           title: '活动簿',
           icon: Icons.book_rounded,
-          color: AppTheme.eventBookColor,
+          color: dark ? colors.accent : AppTheme.eventBookColor,
           onTap: _openEventBooks,
         ),
       );
@@ -189,7 +191,7 @@ class DashboardScreenState extends State<DashboardScreen>
       HorizontalActionItem(
         title: '待处理',
         icon: Icons.pending_actions_rounded,
-        color: AppTheme.pendingColor,
+        color: dark ? const Color(0xFFE3A15C) : AppTheme.pendingColor,
         badge: snapshot.pendingCount > 0 ? snapshot.pendingCount : null,
         onTap: _openPendingList,
       ),
@@ -199,7 +201,7 @@ class DashboardScreenState extends State<DashboardScreen>
       HorizontalActionItem(
         title: '记录',
         icon: Icons.list_alt_rounded,
-        color: const Color(0xFF06B6D4),
+        color: dark ? const Color(0xFF93CEA0) : const Color(0xFF06B6D4),
         onTap: _openRecordList,
       ),
     );
