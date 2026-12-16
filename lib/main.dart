@@ -50,17 +50,31 @@ void main() async {
 /// 后台初始化服务，完全不阻塞 UI
 void _initServicesInBackground() {
   Future.microtask(() async {
-    // 并行初始化所有后台服务
-    await Future.wait([
-      // 数据库初始化（移到后台，不阻塞 UI 启动）
-      Future(() => db_init.initializeDatabase()),
-      NotificationService().initialize(),
-      SecurityService().init(),
+    // 并行初始化，分别收敛错误，避免某个后台服务让其余初始化成为未处理异常。
+    final results = await Future.wait([
+      _runBackgroundInitialization('数据库', () async {
+        db_init.initializeDatabase();
+      }),
+      _runBackgroundInitialization('通知服务', NotificationService().initialize),
+      _runBackgroundInitialization('安全服务', SecurityService().init),
     ]);
 
     // 数据库初始化完成后，预热常用数据
-    await StorageService().warmup();
+    if (results.first) {
+      await _runBackgroundInitialization('数据预热', StorageService().warmup);
+    }
   });
+}
+
+Future<bool> _runBackgroundInitialization(
+    String serviceName, Future<void> Function() initialize) async {
+  try {
+    await initialize();
+    return true;
+  } catch (_) {
+    debugPrint('$serviceName 初始化失败，后续访问时将继续尝试。');
+    return false;
+  }
 }
 
 class GiftMoneyTrackerApp extends StatelessWidget {
