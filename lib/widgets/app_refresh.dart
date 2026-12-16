@@ -161,7 +161,8 @@ class AppRefreshState extends State<AppRefresh>
       return false;
     }
     if (event is ScrollStartNotification) {
-      _tracking = event.dragDetails != null && event.metrics.extentBefore == 0;
+      // 从列表中部开始的手势也要跟踪，才能在同一手势回到顶部后接续下拉刷新。
+      _tracking = event.dragDetails != null;
       if (_tracking) {
         _cycle++;
         _hapticSent = false;
@@ -178,17 +179,18 @@ class AppRefreshState extends State<AppRefresh>
         _dismiss();
       }
     } else if (_tracking) {
-      if (event.metrics.extentBefore > 0) {
+      if (event.metrics.extentBefore > 0 &&
+          event is ScrollUpdateNotification &&
+          (event.dragDetails?.primaryDelta ?? 0) < 0) {
         _dismiss();
         return false;
       }
-      final delta = switch (event) {
-        OverscrollNotification(dragDetails: final details?) =>
-          details.primaryDelta ?? 0,
-        ScrollUpdateNotification(dragDetails: final details?) =>
-          details.primaryDelta ?? 0,
-        _ => 0.0,
-      };
+      // 只计入顶部边界外的距离。列表回顶、展开吸附标题的位移不属于下拉刷新。
+      final delta = event is OverscrollNotification &&
+              event.dragDetails != null &&
+              event.metrics.extentBefore == 0
+          ? -event.overscroll
+          : 0.0;
       _dragDistance =
           (_dragDistance + delta).clamp(0, AppRefresh.triggerDistance * 1.45);
       final progress = _dragDistance / AppRefresh.triggerDistance;
