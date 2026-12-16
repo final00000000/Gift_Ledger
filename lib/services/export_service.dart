@@ -10,6 +10,7 @@ import '../models/event_book.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
 import '../models/ledger/model_values.dart';
+import 'ledger/ledger_snapshot.dart' show hasCentPrecision;
 import 'storage_service.dart';
 import 'backup/backup_service.dart';
 import 'export_download_stub.dart'
@@ -380,8 +381,9 @@ class ExportService {
             final amountVal = _getDoubleValue(row.elementAtOrNull(amountIdx));
             if (!amountVal.isFinite ||
                 amountVal <= 0 ||
-                amountVal > 999999999.99) {
-              errors.add('第${rowIndex + 1}行: 金额必须大于0且不超过999999999.99');
+                amountVal > 999999999.99 ||
+                !hasCentPrecision(amountVal)) {
+              errors.add('第${rowIndex + 1}行: 金额必须大于0、最多保留两位小数且不超过999999999.99');
               continue;
             }
 

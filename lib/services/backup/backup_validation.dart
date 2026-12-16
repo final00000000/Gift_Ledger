@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../models/event_book.dart';
 import '../../models/gift.dart';
 import '../../models/guest.dart';
+import '../ledger/ledger_snapshot.dart' show hasCentPrecision;
 
 const maxBackupBytes = 32 * 1024 * 1024;
 const maxBackupRows = 100000;
@@ -63,8 +64,9 @@ Map<String, dynamic> _normalize(String key, Map<String, dynamic> row) {
   if (amount is! num ||
       !amount.isFinite ||
       amount <= 0 ||
-      amount > 999999999.99) {
-    throw const FormatException('礼金金额必须是有效正数，且不超过 999999999.99 元');
+      amount > 999999999.99 ||
+      !hasCentPrecision(amount)) {
+    throw const FormatException('礼金金额必须是有效正数，最多保留两位小数，且不超过 999999999.99 元');
   }
   _requiredText(row, 'eventType');
   _date(row, 'date');

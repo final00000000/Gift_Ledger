@@ -133,6 +133,13 @@ void validateGift(Gift gift) {
   }
 }
 
+/// Returns whether an amount is exactly representable to the nearest cent.
+/// Existing snapshots keep using [validateGift] without this stricter import rule.
+bool hasCentPrecision(num amount) {
+  final value = amount.toDouble();
+  return value == (value * 100).roundToDouble() / 100;
+}
+
 /// 整体提交也不得借恢复入口修改已有封账历史。
 void assertClosedHistoryUnchanged(
     Map<String, dynamic> before, Map<String, dynamic> after) {

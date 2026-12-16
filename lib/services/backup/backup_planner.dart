@@ -69,6 +69,7 @@ class BackupPlanner {
       nextIds[entry.key] = nextId;
     }
     final originalGiftIds = {for (final g in gifts) g['id'] as int};
+    final giftsById = {for (final gift in gifts) gift['id'] as int: gift};
     for (final gift in gifts) {
       if (!mappings['guests']!.containsKey(gift['guestId'])) {
         errors.add('记录 ${gift['id']} 的联系人不在备份中');
@@ -81,6 +82,19 @@ class BackupPlanner {
           (!originalGiftIds.contains(gift['relatedRecordId']) ||
               gift['relatedRecordId'] == gift['id'])) {
         errors.add('记录 ${gift['id']} 的还礼关联无效');
+        continue;
+      }
+      final relatedId = gift['relatedRecordId'] as int?;
+      if (relatedId != null) {
+        final partner = giftsById[relatedId];
+        if (partner == null ||
+            partner['relatedRecordId'] != gift['id'] ||
+            partner['guestId'] != gift['guestId'] ||
+            partner['isReceived'] == gift['isReceived'] ||
+            partner['isReturned'] != 1 ||
+            gift['isReturned'] != 1) {
+          errors.add('记录 ${gift['id']} 的还礼关联必须是同一联系人的双向收送礼记录，且双方均标记已还');
+        }
       }
     }
     for (final gift in additions['gifts']!) {

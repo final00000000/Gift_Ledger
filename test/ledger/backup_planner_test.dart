@@ -4,6 +4,7 @@ import 'package:gift_ledger/models/gift.dart';
 import 'package:gift_ledger/models/guest.dart';
 import 'package:gift_ledger/models/event_book.dart';
 import 'package:gift_ledger/services/backup/backup_planner.dart';
+import 'package:gift_ledger/services/ledger/ledger_snapshot.dart';
 
 Map<String, dynamic> emptyBackup() => {
       'version': 3,
@@ -121,6 +122,56 @@ void main() {
     expect(plan.canApply, isFalse);
     expect(plan.errors.length, greaterThanOrEqualTo(2));
     expect(jsonEncode(current), before);
+  });
+  test('拒绝单向还礼关联', () {
+    final input = sampleBackup();
+    (input['gifts'] as List)[1]['relatedRecordId'] = null;
+    final plan = planner.preview(utf8.encode(jsonEncode(input)), emptyBackup());
+    expect(plan.canApply, isFalse);
+    expect(plan.errors.join(' '), contains('双向'));
+  });
+  test('拒绝联系人或收送方向不匹配的还礼关联', () {
+    for (final mismatch in ['contact', 'direction']) {
+      final input = sampleBackup();
+      if (mismatch == 'contact') {
+        (input['guests'] as List).add(Guest(
+          id: 8,
+          stableId: 'person-B',
+          name: '李四',
+          relationship: '朋友',
+        ).toMap());
+        (input['gifts'] as List)[1]['guestId'] = 8;
+      } else {
+        (input['gifts'] as List)[1]['isReceived'] = true;
+      }
+      final plan =
+          planner.preview(utf8.encode(jsonEncode(input)), emptyBackup());
+      expect(plan.canApply, isFalse, reason: mismatch);
+      expect(plan.errors.join(' '), contains('双向'), reason: mismatch);
+    }
+  });
+  test('拒绝双方未同时标记已还的备份关联', () {
+    final input = sampleBackup();
+    (input['gifts'] as List)[1]['isReturned'] = false;
+    final plan = planner.preview(utf8.encode(jsonEncode(input)), emptyBackup());
+    expect(plan.canApply, isFalse);
+    expect(plan.errors.join(' '), contains('双方均标记已还'));
+  });
+  test('备份金额拒绝超过分精度，本地旧快照仍可规范化', () {
+    final input = sampleBackup();
+    (input['gifts'] as List).first['amount'] = 12.345;
+    expect(() => planner.preview(utf8.encode(jsonEncode(input)), emptyBackup()),
+        throwsFormatException);
+
+    final legacyLocal = sampleBackup();
+    (legacyLocal['gifts'] as List).first['amount'] = 12.345;
+    expect(normalizeSnapshot(legacyLocal)['gifts'], isNotEmpty);
+  });
+  test('备份金额精度校验接受合法的最大两位小数金额', () {
+    final input = sampleBackup();
+    (input['gifts'] as List).first['amount'] = 999999999.99;
+    final plan = planner.preview(utf8.encode(jsonEncode(input)), emptyBackup());
+    expect(plan.canApply, isTrue, reason: plan.errors.toString());
   });
   test('相同身份内容冲突不覆盖本地', () {
     final bytes = utf8.encode(jsonEncode(sampleBackup()));

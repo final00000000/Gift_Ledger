@@ -61,6 +61,21 @@ void main() {
     expect(storage.gifts, isEmpty);
     expect(storage.guests, isEmpty);
   });
+
+  test('Excel导入拒绝超过分精度的金额并保留有效分值', () async {
+    final path = await _writeWorkbook(temporaryDirectory, [
+      _row('张三', 0.29, '2026-02-01'),
+      _row('李四', 120.001, '2026-02-02'),
+    ]);
+
+    final result = await ExportService(storage: storage).importFromExcel(path);
+
+    expect(result.insertedGifts, 1);
+    expect(result.errors, hasLength(1));
+    expect(result.errors.single, contains('两位小数'));
+    expect(storage.gifts.single.amount, 0.29);
+    expect(storage.guests.map((guest) => guest.name), ['张三']);
+  });
 }
 
 Future<String> _writeWorkbook(
