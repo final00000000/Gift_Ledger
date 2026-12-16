@@ -107,6 +107,14 @@ This roadmap is directional and may change as validation results become availabl
 
 ## 📋 Changelog
 
+**v1.5.1 (2026-12-16)**
+- 👤 Safely delete a contact from its detail page with a related-record count confirmation; block deletion while closed event books still reference it
+- 🔔 Summarize release highlights in the update dialog and hide APK, build number, and other release metadata
+- 🔐 Keep privacy hidden when secure storage fails with retry support, isolate background initialization failures, and prevent async updates after pages are disposed
+- 🔄 Stop counting pinned-header expansion and scroll-to-top motion as pull-to-refresh; only count overscroll distance at the top
+- 🎁 Synchronize return-gift links in both directions, validate backup links, and limit backup/import amounts to two decimal places
+- 🧪 Add regression coverage for refresh gestures, security unlock, backup validation, storage, update dialog, and page lifecycle
+
 **v1.5.0 (2026-12-14)**
 - 🎨 Add light, dark, and system theme modes across pages, overlays, gallery previews, and platform startup shells while preserving active form and business state
 - ✨ Unify the red-and-gold dual-track refresh interaction across home, statistics, contacts, event books, pending records, and ledger lists with retry and stale-content protection
