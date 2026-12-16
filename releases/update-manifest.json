@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T11:49:44Z",
+  "generatedAt": "2026-12-16T02:55:36Z",
   "channels": {
     "stable": {
       "android": {
-        "version": "1.5.0",
-        "buildNumber": 1050099,
+        "version": "1.5.1",
+        "buildNumber": 1050199,
         "packageType": "apk",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.0/gift_ledger-stable-android-v1.5.0-build1050099-arm64-v8a.apk",
-        "sha256": "464f9ea6da7644777c559191272e314f1b32fe13dbe7fc508e7a6bc270082a1f",
-        "notes": "# Release Notes - v1.5.0\n\n## 🎉 随礼记 v1.5.0\n\n2026-12-14 发布 · stable 通道 · Build 1050099\n\n本次版本聚焦主题体验、刷新反馈和大账本统计路径，同时收紧发布签名校验。\n\n## ✨ 新增与优化\n\n- 🎨 **三种主题模式**。支持浅色、深色和跟随系统，页面、弹层、相册预览与 Android、iOS、Windows、Web 外壳同步更新；切换时保留表单输入、回礼关联、查重决定和逐行渠道。\n- ✨ **红金双轨刷新**。首页、统计、联系人、活动簿、待处理和记录列表统一下拉阈值、流光动画、完成勾线、失败保留和重试体验；减少动画时使用静态反馈。\n- ⚡ **统计与 Web 存储优化**。统计页优先使用聚合查询，隐藏标签页暂停全量刷新，Web IndexedDB 访问按职责拆分，减少重复解码和无效刷新。\n- 🔐 **发布签名保护**。本地构建优先读取独立签名仓库，CI 使用固定 secrets，并在构建前后校验证书指纹。\n\n## 🐛 修复\n\n- 修复主题切换期间页面状态和业务选择丢失。\n- 修复旧异步结果覆盖新快照、隐藏页面错误干扰当前页面和刷新整页闪烁。\n- 补充统计、导入导出、安全解锁、刷新和主题回归测试。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v1.5.0-build1050099-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v1.5.0-build1050099-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.0-build1050099-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.0-build1050099-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n主题、刷新、统计、导入导出和安全解锁定向回归共 157 项通过。`flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示。Chrome / Edge Flutter 测试启动器在上一轮未能建立有效连接，因此浏览器测试不作为本次通过证据；完整跨平台发布构建由 GitHub Actions 负责。",
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.1/gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk",
+        "sha256": "c9c13f8c9343e82cfa7954c695ec6b833e233722ef53a8a095dffa3cbc1e71ed",
+        "notes": "# Release Notes - v1.5.1\n\n## 🎉 随礼记 v1.5.1\n\n2026-12-16 发布 · stable 通道 · Build 1050199\n\n本次小版本聚焦联系人安全删除、隐私与初始化容错、还礼关联和金额校验，并修复吸附标题与下拉刷新的手势冲突。\n\n## ✨ 新增与优化\n\n- 👤 **联系人安全删除**。在联系人详情页“整理联系人”菜单中选择删除联系人，删除前提示关联往来记录数量并二次确认，确认后联系人与相关记录一并移除；仍关联已封账活动时阻止删除并列出相关活动。\n- 🔔 **更新弹窗精简**。按发布说明提炼新增与修复要点，过滤构建号、APK / IPA / EXE 下载链接与校验值等发布元数据，避免发布信息干扰更新说明。\n\n## 🐛 修复\n\n- 🔐 **隐私与初始化容错**。安全存储读取失败时保持锁定并允许后续重试，安全存储不可用时继续隐藏隐私内容；后台数据库、通知与安全服务初始化异常互相隔离。\n- 📱 **页面生命周期**。修复新增、批量录入、活动簿、设置、记录列表、待处理和 PIN 弹窗在页面销毁后继续更新状态或弹出验证框的问题。\n- 🔄 **刷新手势**。修复吸附标题展开、列表回顶位移被误计为下拉刷新距离的问题，仅统计顶部越界距离并在同一手势回到顶部后衔接刷新。\n- 🎁 **还礼关联与金额校验**。还礼关联改为双向同步，解除时同时清理双方状态；备份恢复拒绝跨联系人、单向或双方未同时标记已还的关联；备份与 Excel 导入拒绝超过两位小数的金额。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v1.5.1-build1050199-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.1-build1050199-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.1-build1050199-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n刷新手势、安全解锁、备份校验、存储、导入导出、更新弹窗和页面生命周期定向回归共 71 项通过。`flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示。完整跨平台发布构建由 GitHub Actions 负责。",
         "variants": {
           "armeabi-v7a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.0/gift_ledger-stable-android-v1.5.0-build1050099-armeabi-v7a.apk",
-            "sha256": "00e95cc749d451137d147c06a72af53f141213ffa874855d4a21bbf3da9a974c"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.1/gift_ledger-stable-android-v1.5.1-build1050199-armeabi-v7a.apk",
+            "sha256": "b83a8d12ca3e31423d420d6173bfbb8c7ddd3c4222caad7cb38f1cbe31b53854"
           },
           "arm64-v8a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.0/gift_ledger-stable-android-v1.5.0-build1050099-arm64-v8a.apk",
-            "sha256": "464f9ea6da7644777c559191272e314f1b32fe13dbe7fc508e7a6bc270082a1f"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.1/gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk",
+            "sha256": "c9c13f8c9343e82cfa7954c695ec6b833e233722ef53a8a095dffa3cbc1e71ed"
           }
         }
       },
       "windows": {
-        "version": "1.5.0",
-        "buildNumber": 1050099,
+        "version": "1.5.1",
+        "buildNumber": 1050199,
         "packageType": "exe",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.0/gift_ledger-stable-windows-v1.5.0-build1050099-setup.exe",
-        "sha256": "5c8a2f0ce2950345daf225805b5e775bb7b598a9e7f4c33f8b9ae40b90041d9f",
-        "notes": "# Release Notes - v1.5.0\r\n\r\n## 🎉 随礼记 v1.5.0\r\n\r\n2026-12-14 发布 · stable 通道 · Build 1050099\r\n\r\n本次版本聚焦主题体验、刷新反馈和大账本统计路径，同时收紧发布签名校验。\r\n\r\n## ✨ 新增与优化\r\n\r\n- 🎨 **三种主题模式**。支持浅色、深色和跟随系统，页面、弹层、相册预览与 Android、iOS、Windows、Web 外壳同步更新；切换时保留表单输入、回礼关联、查重决定和逐行渠道。\r\n- ✨ **红金双轨刷新**。首页、统计、联系人、活动簿、待处理和记录列表统一下拉阈值、流光动画、完成勾线、失败保留和重试体验；减少动画时使用静态反馈。\r\n- ⚡ **统计与 Web 存储优化**。统计页优先使用聚合查询，隐藏标签页暂停全量刷新，Web IndexedDB 访问按职责拆分，减少重复解码和无效刷新。\r\n- 🔐 **发布签名保护**。本地构建优先读取独立签名仓库，CI 使用固定 secrets，并在构建前后校验证书指纹。\r\n\r\n## 🐛 修复\r\n\r\n- 修复主题切换期间页面状态和业务选择丢失。\r\n- 修复旧异步结果覆盖新快照、隐藏页面错误干扰当前页面和刷新整页闪烁。\r\n- 补充统计、导入导出、安全解锁、刷新和主题回归测试。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v1.5.0-build1050099-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v1.5.0-build1050099-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.0-build1050099-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.0-build1050099-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n主题、刷新、统计、导入导出和安全解锁定向回归共 157 项通过。`flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示。Chrome / Edge Flutter 测试启动器在上一轮未能建立有效连接，因此浏览器测试不作为本次通过证据；完整跨平台发布构建由 GitHub Actions 负责。"
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.1/gift_ledger-stable-windows-v1.5.1-build1050199-setup.exe",
+        "sha256": "cef5c2871c1edab7eb9136cb929857376cc6291223a6ea854967442e7317e229",
+        "notes": "# Release Notes - v1.5.1\r\n\r\n## 🎉 随礼记 v1.5.1\r\n\r\n2026-12-16 发布 · stable 通道 · Build 1050199\r\n\r\n本次小版本聚焦联系人安全删除、隐私与初始化容错、还礼关联和金额校验，并修复吸附标题与下拉刷新的手势冲突。\r\n\r\n## ✨ 新增与优化\r\n\r\n- 👤 **联系人安全删除**。在联系人详情页“整理联系人”菜单中选择删除联系人，删除前提示关联往来记录数量并二次确认，确认后联系人与相关记录一并移除；仍关联已封账活动时阻止删除并列出相关活动。\r\n- 🔔 **更新弹窗精简**。按发布说明提炼新增与修复要点，过滤构建号、APK / IPA / EXE 下载链接与校验值等发布元数据，避免发布信息干扰更新说明。\r\n\r\n## 🐛 修复\r\n\r\n- 🔐 **隐私与初始化容错**。安全存储读取失败时保持锁定并允许后续重试，安全存储不可用时继续隐藏隐私内容；后台数据库、通知与安全服务初始化异常互相隔离。\r\n- 📱 **页面生命周期**。修复新增、批量录入、活动簿、设置、记录列表、待处理和 PIN 弹窗在页面销毁后继续更新状态或弹出验证框的问题。\r\n- 🔄 **刷新手势**。修复吸附标题展开、列表回顶位移被误计为下拉刷新距离的问题，仅统计顶部越界距离并在同一手势回到顶部后衔接刷新。\r\n- 🎁 **还礼关联与金额校验**。还礼关联改为双向同步，解除时同时清理双方状态；备份恢复拒绝跨联系人、单向或双方未同时标记已还的关联；备份与 Excel 导入拒绝超过两位小数的金额。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v1.5.1-build1050199-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v1.5.1-build1050199-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.1-build1050199-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.1-build1050199-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n刷新手势、安全解锁、备份校验、存储、导入导出、更新弹窗和页面生命周期定向回归共 71 项通过。`flutter analyze --no-pub` 无 error / warning，保留 13 条 info 提示。完整跨平台发布构建由 GitHub Actions 负责。"
       }
     },
     "beta": {}
