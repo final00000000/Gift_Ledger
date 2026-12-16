@@ -122,6 +122,63 @@ void main() {
     expect(shownCount, 1);
   });
 
+  testWidgets('更新说明保留新增和修复要点并过滤 APK 发布信息', (tester) async {
+    const notes = '''
+# Release Notes - v1.5.0
+
+## 随礼记 v1.5.0
+
+2026-12-14 发布 · stable 通道 · Build 1050099
+
+本次版本聚焦主题体验、刷新反馈和统计优化。
+
+## 新增与优化
+
+- 支持浅色、深色和跟随系统三种主题。
+- 优化首页和多个列表的刷新反馈。
+- 提升大账本统计性能。
+
+## 修复
+
+- 修复主题切换期间页面状态丢失。
+
+## 发布产物
+
+- Android APK 文件。
+''';
+    const target = UpdateTarget(
+      channel: UpdateChannel.stable,
+      platform: UpdatePlatform.android,
+      version: '1.5.0',
+      notes: notes,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateController>.value(
+        value: FakeUpdateController(
+          state: const UpdateState(
+            status: UpdateStateStatus.available,
+            target: target,
+          ),
+        ),
+        child: const MaterialApp(
+          home: Scaffold(body: UpdatePromptDialog(target: target)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('本次版本聚焦主题体验、刷新反馈和统计优化。'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('新增与优化'), findsOneWidget);
+    expect(find.textContaining('支持浅色、深色和跟随系统三种主题。'), findsOneWidget);
+    expect(find.textContaining('修复'), findsOneWidget);
+    expect(find.textContaining('Android APK 文件'), findsNothing);
+    expect(find.textContaining('发布产物'), findsNothing);
+  });
+
   testWidgets('下载中会展示进度文案并禁用主按钮', (tester) async {
     const target = UpdateTarget(
       channel: UpdateChannel.stable,

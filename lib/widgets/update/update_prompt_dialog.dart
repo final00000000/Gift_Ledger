@@ -70,6 +70,74 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
     return null;
   }
 
+  String _buildNotesSummary(String notes) {
+    final intro = <String>[];
+    final highlights = <String>[];
+    var hasSeenSection = false;
+    var includeSection = false;
+
+    String cleanLine(String line) {
+      return line
+          .replaceFirst(RegExp(r'^[-*]\s+'), '• ')
+          .replaceAll(RegExp(r'\*\*(.*?)\*\*'), r'$1')
+          .replaceAll('`', '')
+          .trim();
+    }
+
+    bool isReleaseMetadata(String line) {
+      return RegExp(
+        r'^\d{4}-\d{2}-\d{2}.*(?:发布|Build)',
+        caseSensitive: false,
+      ).hasMatch(line);
+    }
+
+    bool isPackageDetail(String line) {
+      return RegExp(
+        r'\.(?:apk|ipa|exe)\b|\b(?:apk|ipa|exe)\b|sha256:|下载地址',
+        caseSensitive: false,
+      ).hasMatch(line);
+    }
+
+    for (final rawLine in notes.replaceAll('\r\n', '\n').split('\n')) {
+      final line = rawLine.trim();
+      if (line.isEmpty) {
+        continue;
+      }
+
+      if (line.startsWith('#')) {
+        final heading = line.replaceFirst(RegExp(r'^#+\s*'), '').trim();
+        if (RegExp(r'^Release Notes|v\d+\.\d+\.\d+', caseSensitive: false)
+            .hasMatch(heading)) {
+          continue;
+        }
+
+        hasSeenSection = true;
+        includeSection = RegExp(
+          r'新增|优化|修复|更新内容|主要更新|功能改进',
+        ).hasMatch(heading);
+        if (includeSection) {
+          highlights.add(cleanLine(heading));
+        }
+        continue;
+      }
+
+      if (isReleaseMetadata(line) || isPackageDetail(line)) {
+        continue;
+      }
+
+      if (hasSeenSection) {
+        if (includeSection) {
+          highlights.add(cleanLine(line));
+        }
+      } else {
+        intro.add(cleanLine(line));
+      }
+    }
+
+    final lines = highlights.isNotEmpty ? [...intro, ...highlights] : intro;
+    return lines.join('\n');
+  }
+
   void _closeWithAction(UpdatePromptDialogAction action) {
     Navigator.of(context).pop(
       UpdatePromptDialogResult(
@@ -338,6 +406,8 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   }
 
   Widget _buildNotesCard({required String notes}) {
+    final summary = _buildNotesSummary(notes);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -368,17 +438,12 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
             ],
           ),
           const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 152),
-            child: SingleChildScrollView(
-              child: Text(
-                notes,
-                style: TextStyle(
-                  color: AppTheme.colors(context).textSecondary,
-                  fontSize: 14,
-                  height: 1.65,
-                ),
-              ),
+          Text(
+            summary.isEmpty ? '本次更新包含体验优化与问题修复。' : summary,
+            style: TextStyle(
+              color: AppTheme.colors(context).textSecondary,
+              fontSize: 14,
+              height: 1.65,
             ),
           ),
         ],
