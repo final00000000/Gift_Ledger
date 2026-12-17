@@ -341,5 +341,139 @@ void main() {
         ),
       );
     });
+
+    test('GitHub Release 优先使用镜像，镜像失败后回退直连并完成校验', () async {
+      final tempDir = await Directory.systemTemp.createTemp('installer-test');
+      final content = utf8.encode('gift-ledger');
+      final expectedSha256 = crypto.sha256.convert(content).toString();
+      const directUrl =
+          'https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk';
+      const mirrorPrefix = 'https://mirror.example/';
+      final attemptedUrls = <String>[];
+      final installer = IoUpdateInstaller(
+        dio: _FakeDio(),
+        directoryProvider: () async => tempDir,
+        fileOpener: (_) async => OpenResult(
+          type: ResultType.done,
+          message: 'done',
+        ),
+        downloadMirrorPrefixes: const [mirrorPrefix],
+        downloader: ({
+          required Dio dio,
+          required String url,
+          required String savePath,
+          required bool deleteOnError,
+          required Options options,
+          required CancelToken cancelToken,
+          ProgressCallback? onReceiveProgress,
+        }) async {
+          attemptedUrls.add(url);
+          if (url != directUrl) {
+            throw DioException.connectionTimeout(
+              timeout: const Duration(seconds: 1),
+              requestOptions: RequestOptions(path: url),
+            );
+          }
+          await File(savePath).writeAsBytes(content);
+          onReceiveProgress?.call(content.length, content.length);
+        },
+      );
+
+      final result = await installer.downloadAndOpen(
+        _buildTarget(
+          downloadUrl: directUrl,
+          sha256: expectedSha256,
+        ),
+      );
+
+      expect(result.didOpen, isTrue);
+      expect(attemptedUrls, ['$mirrorPrefix$directUrl', directUrl]);
+    });
+
+    test('GitHub 镜像内容校验失败时会回退直连并成功安装', () async {
+      final tempDir = await Directory.systemTemp.createTemp('installer-test');
+      final content = utf8.encode('gift-ledger');
+      final expectedSha256 = crypto.sha256.convert(content).toString();
+      const directUrl =
+          'https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe';
+      const mirrorPrefix = 'https://mirror.example';
+      final attemptedUrls = <String>[];
+      final installer = IoUpdateInstaller(
+        dio: _FakeDio(),
+        directoryProvider: () async => tempDir,
+        fileOpener: (_) async => OpenResult(
+          type: ResultType.done,
+          message: 'done',
+        ),
+        downloadMirrorPrefixes: const [mirrorPrefix],
+        downloader: ({
+          required Dio dio,
+          required String url,
+          required String savePath,
+          required bool deleteOnError,
+          required Options options,
+          required CancelToken cancelToken,
+          ProgressCallback? onReceiveProgress,
+        }) async {
+          attemptedUrls.add(url);
+          final file = File(savePath);
+          await file.parent.create(recursive: true);
+          if (url != directUrl) {
+            await file.writeAsBytes(const <int>[1, 2, 3, 4]);
+          } else {
+            await file.writeAsBytes(content);
+          }
+        },
+      );
+
+      final result = await installer.downloadAndOpen(
+        _buildTarget(
+          downloadUrl: directUrl,
+          sha256: expectedSha256,
+          packageType: 'exe',
+        ),
+      );
+
+      expect(result.didOpen, isTrue);
+      expect(result.savePath, endsWith('gift_ledger_update_1.3.0.exe'));
+      expect(attemptedUrls, ['$mirrorPrefix/$directUrl', directUrl]);
+    });
+
+    test('非 GitHub 地址不会追加镜像且只请求一次', () async {
+      final tempDir = await Directory.systemTemp.createTemp('installer-test');
+      final attemptedUrls = <String>[];
+      final installer = IoUpdateInstaller(
+        dio: _FakeDio(),
+        directoryProvider: () async => tempDir,
+        downloadMirrorPrefixes: const ['https://mirror.example/'],
+        downloader: ({
+          required Dio dio,
+          required String url,
+          required String savePath,
+          required bool deleteOnError,
+          required Options options,
+          required CancelToken cancelToken,
+          ProgressCallback? onReceiveProgress,
+        }) async {
+          attemptedUrls.add(url);
+          throw DioException.connectionTimeout(
+            timeout: const Duration(seconds: 1),
+            requestOptions: RequestOptions(path: url),
+          );
+        },
+      );
+
+      await expectLater(
+        installer.downloadAndOpen(_buildTarget()),
+        throwsA(
+          isA<UpdateInstallerException>().having(
+            (error) => error.message,
+            'message',
+            '下载更新包超时，请检查网络后重试。',
+          ),
+        ),
+      );
+      expect(attemptedUrls, ['https://example.com/gift_ledger.apk']);
+    });
   });
 }

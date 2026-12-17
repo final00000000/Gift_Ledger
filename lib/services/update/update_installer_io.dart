@@ -29,6 +29,54 @@ const MethodChannel _appInstallerChannel = MethodChannel(
   'com.giftmoney.gift_ledger/app_installer',
 );
 
+/// Built-in GitHub Release download mirrors tried before the direct URL.
+/// Every candidate is still verified against the SHA-256 from the manifest.
+const List<String> defaultGithubDownloadMirrorPrefixes = <String>[
+  'https://ghfast.top/',
+  'https://gh-proxy.com/',
+  'https://ghproxy.net/',
+  'https://gh-proxy.org/',
+  'https://github.moeyy.xyz/',
+];
+
+bool isGithubReleaseDownloadUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.host.toLowerCase() != 'github.com') {
+    return false;
+  }
+  if (uri.scheme != 'https' && uri.scheme != 'http') {
+    return false;
+  }
+  return uri.path.contains('/releases/download/');
+}
+
+/// Mirror prefixes first, then the direct URL as the final fallback for
+/// GitHub Release assets.
+List<String> buildUpdateDownloadUrls(
+  String downloadUrl,
+  Iterable<String> mirrorPrefixes,
+) {
+  final urls = <String>[];
+  if (!isGithubReleaseDownloadUrl(downloadUrl)) {
+    return <String>[downloadUrl];
+  }
+  for (final rawPrefix in mirrorPrefixes) {
+    final prefix = rawPrefix.trim();
+    if (prefix.isEmpty) {
+      continue;
+    }
+    final normalizedPrefix = prefix.endsWith('/') ? prefix : '$prefix/';
+    final candidate = '$normalizedPrefix$downloadUrl';
+    if (!urls.contains(candidate)) {
+      urls.add(candidate);
+    }
+  }
+  if (!urls.contains(downloadUrl)) {
+    urls.add(downloadUrl);
+  }
+  return urls;
+}
+
 Future<OpenResult> _defaultPackageFileOpener(String filePath) async {
   if (!Platform.isAndroid) {
     return OpenFilex.open(filePath);
@@ -145,6 +193,8 @@ UpdateInstaller createUpdateInstaller({
   InstallPermissionRequester? installPermissionRequester,
   UpdateDownloader? downloader,
   Duration downloadTotalTimeout = IoUpdateInstaller.defaultDownloadTotalTimeout,
+  List<String> downloadMirrorPrefixes =
+      defaultGithubDownloadMirrorPrefixes,
 }) {
   return IoUpdateInstaller(
     dio: dio,
@@ -154,6 +204,7 @@ UpdateInstaller createUpdateInstaller({
     installPermissionRequester: installPermissionRequester,
     downloader: downloader,
     downloadTotalTimeout: downloadTotalTimeout,
+    downloadMirrorPrefixes: downloadMirrorPrefixes,
   );
 }
 
@@ -172,6 +223,8 @@ class IoUpdateInstaller implements UpdateInstaller {
     InstallPermissionRequester? installPermissionRequester,
     UpdateDownloader? downloader,
     Duration downloadTotalTimeout = defaultDownloadTotalTimeout,
+    List<String> downloadMirrorPrefixes =
+        defaultGithubDownloadMirrorPrefixes,
   })  : _dio = dio ?? Dio(),
         _directoryProvider = directoryProvider ?? getTemporaryDirectory,
         _fileOpener = fileOpener ?? _defaultPackageFileOpener,
@@ -180,7 +233,10 @@ class IoUpdateInstaller implements UpdateInstaller {
         _installPermissionRequester =
             installPermissionRequester ?? _defaultInstallPermissionRequester,
         _downloader = downloader ?? defaultUpdateDownloader,
-        _downloadTotalTimeout = downloadTotalTimeout;
+        _downloadTotalTimeout = downloadTotalTimeout,
+        _downloadMirrorPrefixes = List<String>.unmodifiable(
+          downloadMirrorPrefixes,
+        );
 
   final Dio _dio;
   final DownloadDirectoryProvider _directoryProvider;
@@ -189,6 +245,7 @@ class IoUpdateInstaller implements UpdateInstaller {
   final InstallPermissionRequester _installPermissionRequester;
   final UpdateDownloader _downloader;
   final Duration _downloadTotalTimeout;
+  final List<String> _downloadMirrorPrefixes;
 
   @override
   Future<bool> canInstallPackages() {
@@ -224,6 +281,76 @@ class IoUpdateInstaller implements UpdateInstaller {
       directory.path,
       _buildFileName(version: version, packageType: packageType),
     );
+    final candidates = buildUpdateDownloadUrls(
+      downloadUrl,
+      _downloadMirrorPrefixes,
+    );
+    // GitHub connections (mirror or direct) can stall before receiving any
+    // byte; cap the no-progress wait so the next source starts sooner without
+    // cutting off a download that is actively making progress.
+    const githubAttemptTimeout = Duration(seconds: 25);
+    final attemptTimeout =
+        isGithubReleaseDownloadUrl(downloadUrl) &&
+                _downloadTotalTimeout > githubAttemptTimeout
+            ? githubAttemptTimeout
+            : _downloadTotalTimeout;
+    UpdateInstallerException? lastError;
+
+    for (var index = 0; index < candidates.length; index += 1) {
+      final candidateUrl = candidates[index];
+      final isFallback = index > 0;
+      final sourceLabel = candidateUrl == downloadUrl ? 'direct' : 'mirror';
+      debugPrint(
+        'IoUpdateInstaller start download '
+        '(${index + 1}/${candidates.length}, $sourceLabel): '
+        '$candidateUrl',
+      );
+      if (isFallback) {
+        onProgress?.call(
+          const DownloadProgress(receivedBytes: 0, totalBytes: 0),
+        );
+      }
+
+      try {
+        await _downloadCandidate(
+          url: candidateUrl,
+          savePath: savePath,
+          onProgress: onProgress,
+          totalTimeout: attemptTimeout,
+        );
+      } on UpdateInstallerException catch (error) {
+        lastError = error;
+        debugPrint(
+          'IoUpdateInstaller candidate failed: $candidateUrl -> '
+          '${error.message}',
+        );
+        continue;
+      }
+
+      final actualSha256 = await _computeSha256(savePath);
+      if (actualSha256.toLowerCase() == sha256.toLowerCase()) {
+        return _openDownloadedPackage(savePath);
+      }
+
+      await _deleteIfExists(savePath);
+      lastError = const UpdateInstallerException('安装包校验失败，请重新检查更新后再试。');
+      debugPrint(
+        'IoUpdateInstaller checksum mismatch, trying next source if available: '
+        '$candidateUrl',
+      );
+    }
+
+    await _deleteIfExists(savePath);
+    throw lastError ??
+        const UpdateInstallerException('下载更新包失败，请稍后重试。');
+  }
+
+  Future<void> _downloadCandidate({
+    required String url,
+    required String savePath,
+    required Duration totalTimeout,
+    DownloadProgressCallback? onProgress,
+  }) async {
     final cancelToken = CancelToken();
     int lastReceivedBytes = 0;
     var triggeredByTotalTimeout = false;
@@ -231,7 +358,7 @@ class IoUpdateInstaller implements UpdateInstaller {
 
     void restartTotalTimeoutTimer() {
       totalTimeoutTimer?.cancel();
-      totalTimeoutTimer = Timer(_downloadTotalTimeout, () {
+      totalTimeoutTimer = Timer(totalTimeout, () {
         triggeredByTotalTimeout = true;
         if (!cancelToken.isCancelled) {
           cancelToken.cancel(_downloadTimeoutReason);
@@ -240,12 +367,10 @@ class IoUpdateInstaller implements UpdateInstaller {
     }
 
     try {
-      debugPrint('IoUpdateInstaller start download: $downloadUrl');
       restartTotalTimeoutTimer();
-
       await _downloader(
         dio: _dio,
-        url: downloadUrl,
+        url: url,
         savePath: savePath,
         deleteOnError: true,
         options: _buildDownloadOptions(),
@@ -276,6 +401,7 @@ class IoUpdateInstaller implements UpdateInstaller {
       totalTimeoutTimer?.cancel();
       debugPrint(
         'IoUpdateInstaller download failed: '
+        'url=$url, '
         'type=${error.type}, '
         'message=${error.message}, '
         'error=${error.error}, '
@@ -290,19 +416,15 @@ class IoUpdateInstaller implements UpdateInstaller {
           triggeredByTotalTimeout: triggeredByTotalTimeout,
         ),
       );
+    } on UpdateInstallerException {
+      totalTimeoutTimer?.cancel();
+      await _deleteIfExists(savePath);
+      rethrow;
     } catch (_) {
       totalTimeoutTimer?.cancel();
       await _deleteIfExists(savePath);
       throw const UpdateInstallerException('下载更新包失败，请稍后重试。');
     }
-
-    final actualSha256 = await _computeSha256(savePath);
-    if (actualSha256 != sha256.toLowerCase()) {
-      await _deleteIfExists(savePath);
-      throw const UpdateInstallerException('安装包校验失败，请重新检查更新后再试。');
-    }
-
-    return _openDownloadedPackage(savePath);
   }
 
   @override
