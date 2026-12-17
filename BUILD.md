@@ -2,7 +2,7 @@
 
 本文档说明如何在本地与 GitHub Actions 中构建随礼记。
 
-当前 stable 版本：`1.5.2+1050299`，Release tag：`v1.5.2`。
+当前 stable 版本：`1.5.3+1050399`，Release tag：`v1.5.3`。
 
 ---
 
@@ -160,10 +160,10 @@ flutter build windows --release
 ```bash
 flutter build windows --release
 iscc ^
-  /DAppVersion=1.5.2 ^
-  /DAppBuild=1050299 ^
+  /DAppVersion=1.5.3 ^
+  /DAppBuild=1050399 ^
   /DAppChannel=stable ^
-  /DOutputBaseName=gift_ledger-stable-windows-v1.5.2-build1050299-setup ^
+  /DOutputBaseName=gift_ledger-stable-windows-v1.5.3-build1050399-setup ^
   windows/installer/GiftLedger.iss
 ```
 
@@ -240,8 +240,8 @@ flutter build ios --release --no-codesign
 - 可选择上传为 GitHub Actions Artifact
 - 如填写 `release_tag`，会额外上传到对应 GitHub Release
 
-发布本次 IPA 时填写 `channel=stable`、`release_tag=v1.5.2`，产物为
-`gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`。
+发布本次 IPA 时填写 `channel=stable`、`release_tag=v1.5.3`，产物为
+`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`。
 未签名 IPA 需自行签名后安装，不属于 App Store / TestFlight 分发，也不写入更新清单。
 
 ---

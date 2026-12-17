@@ -1,25 +1,19 @@
-# Release Notes - v1.5.2
+# Release Notes - v1.5.3
 
-## 🎉 随礼记 v1.5.2
+## 🎉 随礼记 v1.5.3
 
-2026-12-16 发布 · stable 通道 · Build 1050299
-
-本次小版本聚焦主题外观、开屏一致性和全 Tab 返回退出确认，并修复统计、设置页首次返回直接退出的问题。
+2026-12-17 发布 · stable 通道 · Build 1050399
 
 ## ✨ 新增与优化
-- 🎨 **主题外观**：主题模式选择改为纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。
-- ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认；首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。
-
-## 🐛 修复
-- 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。
-- 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示“再返回一次退出随礼记”提示的问题。
+- 🪟 **更新弹窗紧凑一屏展示**：压缩弹窗内边距与控件间距，更新说明只提炼新增、优化和修复要点，最多展示 5 行并省略超出内容；弹窗高度限制为屏幕的 82% 且不超过 560，小屏设备也能一屏完整看到更新说明与操作按钮。
+- ⚡ **GitHub 下载加速**：GitHub Release 安装包优先通过内置镜像下载，镜像失败或校验不通过时自动切换下一个源，全部镜像失败后再回退 GitHub 原始直连；每个源都会进行 SHA-256 校验，下载停滞超时后自动切换，非 GitHub 地址保持直连。
 
 ## 📦 发布产物
 
-- Android ARMv7：`gift_ledger-stable-android-v1.5.2-build1050299-armeabi-v7a.apk`
-- Android ARM64：`gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk`
-- Windows 安装器：`gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe`
-- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`
+- Android ARMv7：`gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk`
+- Android ARM64：`gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk`
+- Windows 安装器：`gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe`
+- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`
 
 ## 💾 升级与安装
 
@@ -30,7 +24,7 @@
 
 ## ✅ 验证
 
-- 返回退出确认、主题模式与设置布局、开屏覆盖层定向回归共 32 项测试通过。
-- `flutter analyze --no-pub` 无 error / warning，保留 13 条既有 info 提示。
-- 已在 OnePlus 9 Pro（Android 14）真机验证三个 Tab 的首次返回提示、2 秒内二次返回退出、超时重置和切换 Tab 重置。
+- `test/update` 更新弹窗与下载安装定向回归共 109 项测试通过。
+- `flutter analyze` 检查本次改动的更新弹窗与下载器文件无问题。
+- 已重新构建 Android ARM64 调试包并覆盖安装到 OnePlus 9 Pro（Android 14）。
 - 完整跨平台发布构建由 GitHub Actions 负责。

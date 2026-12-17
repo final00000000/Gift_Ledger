@@ -121,6 +121,10 @@ These images show real app screens populated with fictional preview data.
 
 ## 📋 Changelog
 
+**v1.5.3 (2026-12-17)**
+- 🪟 Compact update dialog with a 5-line release-notes summary that fits on one screen
+- ⚡ GitHub release downloads prefer built-in mirrors and fall back to the direct URL
+
 **v1.5.2 (2026-12-16)**
 - 🎨 Vertical theme selector layout and a warm ink, vermilion and gold dark palette
 - ✨ Consistent double-back exit confirmation across Home, Statistics and Settings tabs
