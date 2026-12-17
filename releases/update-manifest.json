@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T09:39:16Z",
+  "generatedAt": "2026-12-17T07:23:51Z",
   "channels": {
     "stable": {
       "android": {
-        "version": "1.5.2",
-        "buildNumber": 1050299,
+        "version": "1.5.3",
+        "buildNumber": 1050399,
         "packageType": "apk",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk",
-        "sha256": "f63fae762bdc973dbdf57960748d19ef83b4911e0094f0c7b2c701f93e425ddf",
-        "notes": "# Release Notes - v1.5.2\n\n## 🎉 随礼记 v1.5.2\n\n2026-12-16 发布 · stable 通道 · Build 1050299\n\n本次小版本聚焦主题外观、开屏一致性和全 Tab 返回退出确认，并修复统计、设置页首次返回直接退出的问题。\n\n## ✨ 新增与优化\n- 🎨 **主题外观**：主题模式选择改为纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。\n- ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认；首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。\n\n## 🐛 修复\n- 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。\n- 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示“再返回一次退出随礼记”提示的问题。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v1.5.2-build1050299-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n- 返回退出确认、主题模式与设置布局、开屏覆盖层定向回归共 32 项测试通过。\n- `flutter analyze --no-pub` 无 error / warning，保留 13 条既有 info 提示。\n- 已在 OnePlus 9 Pro（Android 14）真机验证三个 Tab 的首次返回提示、2 秒内二次返回退出、超时重置和切换 Tab 重置。\n- 完整跨平台发布构建由 GitHub Actions 负责。",
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk",
+        "sha256": "27e0f0327a31cb7d64d3c414e4663c4c9654350f4d43fe30e8f2cd678709e8a6",
+        "notes": "# Release Notes - v1.5.3\n\n## 🎉 随礼记 v1.5.3\n\n2026-12-17 发布 · stable 通道 · Build 1050399\n\n## ✨ 新增与优化\n- 🪟 **更新弹窗紧凑一屏展示**：压缩弹窗内边距与控件间距，更新说明只提炼新增、优化和修复要点，最多展示 5 行并省略超出内容；弹窗高度限制为屏幕的 82% 且不超过 560，小屏设备也能一屏完整看到更新说明与操作按钮。\n- ⚡ **GitHub 下载加速**：GitHub Release 安装包优先通过内置镜像下载，镜像失败或校验不通过时自动切换下一个源，全部镜像失败后再回退 GitHub 原始直连；每个源都会进行 SHA-256 校验，下载停滞超时后自动切换，非 GitHub 地址保持直连。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n- `test/update` 更新弹窗与下载安装定向回归共 109 项测试通过。\n- `flutter analyze` 检查本次改动的更新弹窗与下载器文件无问题。\n- 已重新构建 Android ARM64 调试包并覆盖安装到 OnePlus 9 Pro（Android 14）。\n- 完整跨平台发布构建由 GitHub Actions 负责。",
         "variants": {
           "armeabi-v7a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-android-v1.5.2-build1050299-armeabi-v7a.apk",
-            "sha256": "604aab78680b8da422ac5602845e1662d8e7c0d8111da4958a15915d8fd927ec"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk",
+            "sha256": "b4ef1417e276eceb51124665be31878f20e361b8f61c6b4ac040a3deec0d8fbe"
           },
           "arm64-v8a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk",
-            "sha256": "f63fae762bdc973dbdf57960748d19ef83b4911e0094f0c7b2c701f93e425ddf"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk",
+            "sha256": "27e0f0327a31cb7d64d3c414e4663c4c9654350f4d43fe30e8f2cd678709e8a6"
           }
         }
       },
       "windows": {
-        "version": "1.5.2",
-        "buildNumber": 1050299,
+        "version": "1.5.3",
+        "buildNumber": 1050399,
         "packageType": "exe",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.2/gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe",
-        "sha256": "ab0f6ff536cdd1ddd5a07a497d5eb1e6f5bff27d2c039f6b61e0e2dfeec2320a",
-        "notes": "# Release Notes - v1.5.2\r\n\r\n## 🎉 随礼记 v1.5.2\r\n\r\n2026-12-16 发布 · stable 通道 · Build 1050299\r\n\r\n本次小版本聚焦主题外观、开屏一致性和全 Tab 返回退出确认，并修复统计、设置页首次返回直接退出的问题。\r\n\r\n## ✨ 新增与优化\r\n- 🎨 **主题外观**：主题模式选择改为纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。\r\n- ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认；首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。\r\n\r\n## 🐛 修复\r\n- 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。\r\n- 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示“再返回一次退出随礼记”提示的问题。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v1.5.2-build1050299-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.2-build1050299-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.2-build1050299-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n- 返回退出确认、主题模式与设置布局、开屏覆盖层定向回归共 32 项测试通过。\r\n- `flutter analyze --no-pub` 无 error / warning，保留 13 条既有 info 提示。\r\n- 已在 OnePlus 9 Pro（Android 14）真机验证三个 Tab 的首次返回提示、2 秒内二次返回退出、超时重置和切换 Tab 重置。\r\n- 完整跨平台发布构建由 GitHub Actions 负责。"
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe",
+        "sha256": "862d080cd7688ff12061a8ba1486eae7351b5e03447996cb6288976e3d6a792e",
+        "notes": "# Release Notes - v1.5.3\r\n\r\n## 🎉 随礼记 v1.5.3\r\n\r\n2026-12-17 发布 · stable 通道 · Build 1050399\r\n\r\n## ✨ 新增与优化\r\n- 🪟 **更新弹窗紧凑一屏展示**：压缩弹窗内边距与控件间距，更新说明只提炼新增、优化和修复要点，最多展示 5 行并省略超出内容；弹窗高度限制为屏幕的 82% 且不超过 560，小屏设备也能一屏完整看到更新说明与操作按钮。\r\n- ⚡ **GitHub 下载加速**：GitHub Release 安装包优先通过内置镜像下载，镜像失败或校验不通过时自动切换下一个源，全部镜像失败后再回退 GitHub 原始直连；每个源都会进行 SHA-256 校验，下载停滞超时后自动切换，非 GitHub 地址保持直连。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n- `test/update` 更新弹窗与下载安装定向回归共 109 项测试通过。\r\n- `flutter analyze` 检查本次改动的更新弹窗与下载器文件无问题。\r\n- 已重新构建 Android ARM64 调试包并覆盖安装到 OnePlus 9 Pro（Android 14）。\r\n- 完整跨平台发布构建由 GitHub Actions 负责。"
       }
     },
     "beta": {}
