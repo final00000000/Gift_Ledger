@@ -168,15 +168,86 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('本次版本聚焦主题体验、刷新反馈和统计优化。'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('新增与优化'), findsOneWidget);
     expect(find.textContaining('支持浅色、深色和跟随系统三种主题。'), findsOneWidget);
-    expect(find.textContaining('修复'), findsOneWidget);
+    expect(find.textContaining('修复主题切换期间页面状态丢失。'), findsOneWidget);
+    expect(find.textContaining('本次版本聚焦主题体验'), findsNothing);
+    expect(find.textContaining('新增与优化'), findsNothing);
     expect(find.textContaining('Android APK 文件'), findsNothing);
     expect(find.textContaining('发布产物'), findsNothing);
+  });
+
+  testWidgets('长更新说明在紧凑弹窗内一屏展示且不超过屏幕', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const notes = '''
+# Release Notes - v1.5.2
+
+## 🎉 随礼记 v1.5.2
+
+2026-12-16 发布 · stable 通道 · Build 1050299
+
+本次小版本聚焦主题外观、开屏一致性和全 Tab 返回退出确认。
+
+## ✨ 新增与优化
+
+- 🎨 **主题外观**：主题模式选择改为更清晰的纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。
+- ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认，首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。
+
+## 🐛 修复
+
+- 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。
+- 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示提示的问题。
+
+## ✅ 验证
+
+- 返回退出确认定向回归通过。
+
+## 📦 发布产物
+
+- Android ARM64：`gift_ledger-stable-android-v1.5.2-build1050299-arm64-v8a.apk`
+''';
+    const target = UpdateTarget(
+      channel: UpdateChannel.stable,
+      platform: UpdatePlatform.android,
+      version: '1.5.2',
+      buildNumber: 1050299,
+      notes: notes,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateController>.value(
+        value: FakeUpdateController(
+          state: const UpdateState(
+            status: UpdateStateStatus.available,
+            target: target,
+          ),
+        ),
+        child: const MaterialApp(
+          home: Scaffold(body: UpdatePromptDialog(target: target)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cardRect = tester.getRect(
+      find.byKey(const ValueKey('update-prompt-dialog-card')),
+    );
+    expect(cardRect.top, greaterThanOrEqualTo(0));
+    expect(cardRect.bottom, lessThanOrEqualTo(640));
+    expect(cardRect.height, lessThanOrEqualTo(640 * 0.82));
+    expect(find.text('立即更新'), findsOneWidget);
+    expect(find.text('稍后'), findsOneWidget);
+    expect(find.text('这个版本不再提示'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final notesText = tester.widget<Text>(
+      find.textContaining('主题外观'),
+    );
+    expect(notesText.maxLines, 5);
+    expect(notesText.overflow, TextOverflow.ellipsis);
+    expect(find.textContaining('Android ARM64'), findsNothing);
   });
 
   testWidgets('下载中会展示进度文案并禁用主按钮', (tester) async {

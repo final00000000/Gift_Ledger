@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -79,7 +81,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
     String cleanLine(String line) {
       return line
           .replaceFirst(RegExp(r'^[-*]\s+'), '• ')
-          .replaceAll(RegExp(r'\*\*(.*?)\*\*'), r'$1')
+          .replaceAllMapped(RegExp(r'\*\*(.*?)\*\*'), (match) => match.group(1) ?? '')
           .replaceAll('`', '')
           .trim();
     }
@@ -115,9 +117,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
         includeSection = RegExp(
           r'新增|优化|修复|更新内容|主要更新|功能改进',
         ).hasMatch(heading);
-        if (includeSection) {
-          highlights.add(cleanLine(heading));
-        }
+        // Section titles are only structural; keep the concise bullet points.
         continue;
       }
 
@@ -134,7 +134,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
       }
     }
 
-    final lines = highlights.isNotEmpty ? [...intro, ...highlights] : intro;
+    final lines = highlights.isNotEmpty ? highlights : intro;
     return lines.join('\n');
   }
 
@@ -169,7 +169,10 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   Widget build(BuildContext context) {
     final updateState = context.watch<UpdateController>().state;
     _maybeAutoClose(updateState);
-    final maxDialogHeight = MediaQuery.sizeOf(context).height * 0.86;
+    final maxDialogHeight = math.min(
+      MediaQuery.sizeOf(context).height * 0.82,
+      560.0,
+    );
 
     final effectiveTarget = updateState.target ?? widget.target;
     final errorMessage = _resolveErrorMessage(updateState.error);
@@ -216,6 +219,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
             maxHeight: maxDialogHeight,
           ),
           child: Container(
+            key: const ValueKey('update-prompt-dialog-card'),
             decoration: BoxDecoration(
               color: AppTheme.colors(context).surface,
               borderRadius: BorderRadius.circular(30),
@@ -229,13 +233,13 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
               ],
             ),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildHeader(),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   _UpdateStatusPanel(
                     isPermissionRequired: isPermissionRequired,
                     isDownloading: isDownloading,
@@ -244,18 +248,21 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                     progress: progress,
                     percent: percent,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _buildNotesCard(notes: notes),
                   if (showIgnoreOption) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 2),
                     CheckboxListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       contentPadding: EdgeInsets.zero,
                       value: _ignoreCurrentVersion,
                       controlAffinity: ListTileControlAffinity.leading,
                       title: const Text(
                         '这个版本不再提示',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -266,7 +273,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                       },
                     ),
                   ],
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
@@ -275,7 +282,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                             UpdatePromptDialogAction.later,
                           ),
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             side: BorderSide(
                               color: AppTheme.colors(context).border,
                             ),
@@ -299,7 +306,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                                       .installCurrentTarget();
                                 },
                           style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             backgroundColor: AppTheme.colors(context).primary,
                             disabledBackgroundColor: AppTheme.colors(context)
                                 .primary
@@ -334,11 +341,11 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 50,
-          height: 50,
+          width: 44,
+          height: 44,
           decoration: BoxDecoration(
             color: AppTheme.colors(context).primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: AppTheme.colors(context).primary.withValues(alpha: 0.12),
             ),
@@ -346,7 +353,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
           child: Icon(
             Icons.system_update_alt_rounded,
             color: AppTheme.colors(context).primary,
-            size: 24,
+            size: 22,
           ),
         ),
         const SizedBox(width: 14),
@@ -360,7 +367,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                     child: Text(
                       '发现新版本',
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.colors(context).textPrimary,
                       ),
@@ -410,10 +417,10 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: AppTheme.colors(context).surfaceVariant,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.colors(context).border),
       ),
       child: Column(
@@ -423,27 +430,29 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
             children: [
               Icon(
                 Icons.article_outlined,
-                size: 18,
+                size: 16,
                 color: AppTheme.colors(context).textPrimary,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Text(
                 '更新说明',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.colors(context).textPrimary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             summary.isEmpty ? '本次更新包含体验优化与问题修复。' : summary,
+            maxLines: 5,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: AppTheme.colors(context).textSecondary,
-              fontSize: 14,
-              height: 1.65,
+              fontSize: 13,
+              height: 1.5,
             ),
           ),
         ],
