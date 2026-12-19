@@ -1,18 +1,23 @@
+import 'dart:typed_data';
+
 import 'ledger/ledger_design.dart';
 import 'package:gift_ledger/widgets/app_dialog.dart';
 import 'package:gift_ledger/widgets/app_selection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../models/excel_export.dart';
 import '../services/export_service.dart';
 import '../screens/backup_restore_screen.dart';
 import '../services/security_service.dart';
 import '../utils/security_unlock.dart';
+import 'excel_export_dialog.dart';
 
 class ExportDialogs {
   static final ExportService _exportService = ExportService();
 
   static Future<void> showExportOptions(BuildContext context) async {
     final parentContext = context;
+    final exportService = _exportService;
     final choice = await showAppChoiceSheet<String>(
       context: context,
       title: '导出数据',
@@ -42,14 +47,79 @@ class ExportDialogs {
     switch (choice) {
       case 'json':
         await _performExport(
-            parentContext, 'JSON', () => _exportService.exportToJson());
+            parentContext, 'JSON', () => exportService.exportToJson());
       case 'excel':
-        await _performExport(
-            parentContext, 'Excel', () => _exportService.exportToExcel());
+        await _configureExcelExport(parentContext, exportService);
       case 'snapshot':
         await _performExport(
-            parentContext, '快照', () => _exportService.exportRecoverySnapshot());
+            parentContext, '快照', () => exportService.exportRecoverySnapshot());
     }
+  }
+
+  static Future<void> _configureExcelExport(
+      BuildContext context, ExportService exportService) async {
+    final security = SecurityService();
+    final isUnlocked = await security.ensureUnlocked(context);
+    if (!isUnlocked || !context.mounted) return;
+
+    ExcelExportSnapshot? snapshot;
+    Object? optionsError;
+    _showLoading(context, '正在读取导出范围...');
+    try {
+      snapshot = await exportService.loadExcelExportSnapshot();
+    } catch (error) {
+      optionsError = error;
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+    if (!context.mounted || !security.isUnlocked.value) return;
+    if (optionsError != null) {
+      _showError(context, '读取导出范围失败: $optionsError');
+      return;
+    }
+    if (snapshot == null) return;
+
+    final filter =
+        await ExcelExportDialog.show(context, options: snapshot.options);
+    if (!context.mounted || filter == null || !security.isUnlocked.value) {
+      return;
+    }
+
+    Uint8List? bytes;
+    Object? buildError;
+    _showLoading(context, '正在生成 Excel 表格...');
+    try {
+      bytes = await exportService.buildExcelBytes(
+        snapshot: snapshot,
+        filter: filter,
+      );
+    } catch (error) {
+      buildError = error;
+    } finally {
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+    if (!context.mounted || !security.isUnlocked.value) return;
+    if (buildError is EmptyExcelExportException) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('所选范围没有可导出的记录，请调整筛选条件。')),
+      );
+      return;
+    }
+    if (buildError != null) {
+      _showError(context, '导出失败: $buildError');
+      return;
+    }
+    if (bytes == null) return;
+
+    await _performExport(
+      context,
+      'Excel',
+      () => exportService.saveExcelBytes(bytes!),
+    );
   }
 
   static Future<void> showImportOptions(

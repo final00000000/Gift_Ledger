@@ -37,12 +37,19 @@ class NativeDatabaseService with WebLedgerStatistics, WebIndexedLedgerCore {
   static final NativeDatabaseService _instance =
       NativeDatabaseService._internal();
   factory NativeDatabaseService() => _instance;
-  NativeDatabaseService._internal() : _providedIndexedStorage = null;
-  NativeDatabaseService.forTesting({WebIndexedLedgerStorage? indexedStorage})
-      : _providedIndexedStorage = indexedStorage;
+  NativeDatabaseService._internal()
+      : _providedIndexedStorage = null,
+        _statisticsClockForTesting = null;
+  NativeDatabaseService.forTesting(
+      {WebIndexedLedgerStorage? indexedStorage,
+      DateTime Function()? statisticsClockForTesting})
+      : _providedIndexedStorage = indexedStorage,
+        _statisticsClockForTesting = statisticsClockForTesting;
   static const snapshotKey = 'ledger_snapshot_v5';
   @override
   final WebIndexedLedgerStorage? _providedIndexedStorage;
+  @override
+  final DateTime Function()? _statisticsClockForTesting;
   Future<int> insertGuest(Guest g) => _commitDelta((metadata) async {
         if (g.name.trim().isEmpty) throw const FormatException('联系人姓名不能为空');
         final id = metadata.nextIds['guests']!;
@@ -86,6 +93,7 @@ class NativeDatabaseService with WebLedgerStatistics, WebIndexedLedgerCore {
       ..sort((a, b) => a.name.compareTo(b.name));
   }
 
+  @override
   Future<Guest?> getGuestById(int id) async {
     await _ensureInitialized();
     final row = await _indexed!.readById('guests', id);
@@ -287,101 +295,6 @@ class NativeDatabaseService with WebLedgerStatistics, WebIndexedLedgerCore {
         nextIds: {...metadata.nextIds, 'gifts': nextId},
       );
     });
-  }
-
-  @override
-  Future<List<Gift>> getAllGifts() async {
-    await _ensureInitialized();
-    final gifts = (await _indexed!.readAll('gifts')).map(Gift.fromMap).toList()
-      ..sort((a, b) {
-        final dateOrder = b.date.compareTo(a.date);
-        return dateOrder != 0 ? dateOrder : (b.id ?? 0).compareTo(a.id ?? 0);
-      });
-    return gifts;
-  }
-
-  Future<GiftListPage> getGiftPage(GiftListQuery query) async {
-    await _ensureSmallCachesCurrent();
-    final guestById = {for (final guest in _cachedGuests!) guest.id!: guest};
-    final result = await _indexed!.readGiftPage(WebGiftPageQuery(
-      offset: query.offset,
-      limit: query.limit,
-      isReceived: query.isReceived,
-      eventType: query.category == 'all' ? null : query.category,
-      guestNames: {
-        for (final entry in guestById.entries) entry.key: entry.value.name
-      },
-      searchQuery: query.searchQuery,
-      includeSummary: query.includeSummary,
-    ));
-    final page = result.rows.map(Gift.fromMap).toList(growable: false);
-    return GiftListPage(
-      query: query,
-      gifts: page,
-      guests: {
-        for (final id in page.map((gift) => gift.guestId).toSet())
-          if (guestById[id] case final guest?) id: guest,
-      },
-      totalCount: result.totalCount,
-      totalAmount: result.totalAmount,
-    );
-  }
-
-  @override
-  Future<Gift?> getGiftById(int id) async {
-    await _ensureInitialized();
-    final row = await _indexed!.readById('gifts', id);
-    return row == null ? null : Gift.fromMap(row);
-  }
-
-  Future<List<Gift>> getGiftsByGuest(int id) async {
-    await _ensureInitialized();
-    return (await _indexed!.readByIndex('gifts', 'byGuestId', id))
-        .map(Gift.fromMap)
-        .toList(growable: false);
-  }
-
-  @override
-  Future<List<Gift>> getGiftsByEventBook(int id) async {
-    await _ensureInitialized();
-    return (await _indexed!.readByIndex('gifts', 'byEventBookId', id))
-        .map(Gift.fromMap)
-        .toList(growable: false);
-  }
-
-  Future<List<Gift>> getRecentGifts({int limit = 10}) async {
-    await _ensureInitialized();
-    return (await _indexed!.readRecentGifts(limit))
-        .map(Gift.fromMap)
-        .toList(growable: false);
-  }
-
-  /// 逐条读取 IndexedDB 礼金，统计期间只保留聚合结果，不构造全量模型。
-  Future<void> scanGiftRows(
-      void Function(Map<String, dynamic> row) visit) async {
-    await _ensureInitialized();
-    await _indexed!.scanGifts(visit);
-  }
-
-  /// Streams rows into the shared accumulator without materializing the ledger.
-  Future<StatisticsOverview> getStatisticsOverview({
-    required int? selectedYear,
-    required String? selectedCategory,
-    int recentLimit = 12,
-  }) async {
-    const computation = StatisticsComputationService();
-    final accumulator = computation.createOverviewAccumulator(
-      guests: const [],
-      selectedYear: selectedYear,
-      selectedCategory: selectedCategory,
-      recentLimit: recentLimit,
-    );
-    await scanGiftRows(accumulator.addRow);
-    final guests = await Future.wait(
-      accumulator.requiredGuestIds.map(getGuestById),
-    );
-    accumulator.addGuests(guests.whereType<Guest>());
-    return accumulator.build();
   }
 
   @override

@@ -12,6 +12,8 @@ class BackupPlan {
     required this.possibleDuplicates,
     required this.errors,
     this.exportDate,
+    this.sourceFormatVersion,
+    this.legacyIdentityCount = 0,
     this.repairableAttachmentIds = const [],
     this.missingAttachmentIds = const [],
   });
@@ -27,6 +29,12 @@ class BackupPlan {
   final int possibleDuplicates;
   final List<String> errors;
   final String? exportDate;
+
+  /// 原始备份声明的格式版本，与应用版本无关。
+  final String? sourceFormatVersion;
+
+  /// 旧备份中缺少稳定身份、恢复时将自动补齐的对象数量。
+  final int legacyIdentityCount;
   final List<String> repairableAttachmentIds;
   final List<String> missingAttachmentIds;
   bool get canApply => errors.isEmpty;
@@ -47,6 +55,8 @@ class BackupPlan {
         possibleDuplicates: possibleDuplicates,
         errors: errors,
         exportDate: exportDate,
+        sourceFormatVersion: sourceFormatVersion,
+        legacyIdentityCount: legacyIdentityCount,
         repairableAttachmentIds: List.unmodifiable(repairable),
         missingAttachmentIds: List.unmodifiable(missing),
       );

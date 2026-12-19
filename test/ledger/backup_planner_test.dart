@@ -62,6 +62,8 @@ void main() {
       final bytes = utf8.encode(jsonEncode(sampleBackup(legacy: legacy)));
       final plan = planner.preview(bytes, emptyBackup());
       expect(plan.canApply, isTrue, reason: plan.errors.toString());
+      expect(plan.sourceFormatVersion, legacy ? '2.0' : '3');
+      expect(plan.legacyIdentityCount, legacy ? 4 : 0);
       expect(plan.newGifts, 2);
       final gifts = (plan.mergedSnapshot['gifts'] as List).cast<Map>();
       expect(gifts[0]['relatedRecordId'], gifts[1]['id']);

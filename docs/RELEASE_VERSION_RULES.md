@@ -2,7 +2,7 @@
 
 本文档说明 `pubspec.yaml`、GitHub Actions `publish-updates.yml` 手动发布参数，以及 Android `versionCode` 的填写规则。
 
-待发布 stable 为 `1.5.3+1050399`，计划使用 GitHub Release tag `v1.5.3`。当前已公开版本为 `1.5.2+1050299`（`v1.5.2`）。
+待发布 stable 为 `2.0.0+2000099`，计划使用 GitHub Release tag `v2.0.0`。当前已公开版本为 `1.5.3+1050399`（`v1.5.3`）。
 
 标签发布由 `publish-updates.yml` 统一构建 Android、Windows 和 iOS。各平台先将附件上传到 Release 草稿，四个安装包全部到齐后再公开发布，随后更新应用内更新清单，以兼容 GitHub 不可变 Release。
 

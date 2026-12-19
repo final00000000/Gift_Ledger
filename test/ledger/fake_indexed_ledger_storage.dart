@@ -4,6 +4,7 @@ class FakeIndexedLedgerStorage implements WebIndexedLedgerStorage {
   WebLedgerMetadata _metadata = WebLedgerMetadata.fromMap(null);
   int readAllCallCount = 0;
   int scanGiftsCallCount = 0;
+  Future<void> Function(void Function(Map<String, dynamic>))? scanGiftsHandler;
   final readAllCollections = <String>[];
   Map<String, List<Map<String, dynamic>>> _rows = {
     for (final collection in webLedgerCollections) collection: [],
@@ -45,6 +46,16 @@ class FakeIndexedLedgerStorage implements WebIndexedLedgerStorage {
   @override
   Future<void> scanGifts(void Function(Map<String, dynamic> row) visit) async {
     scanGiftsCallCount++;
+    final handler = scanGiftsHandler;
+    if (handler != null) {
+      await handler(visit);
+      return;
+    }
+    scanGiftsImmediately(visit);
+  }
+
+  Future<void> scanGiftsImmediately(
+      void Function(Map<String, dynamic> row) visit) async {
     final rows = _rows['gifts']!.toList()
       ..sort((a, b) {
         final dateOrder = (b['date'] as String).compareTo(a['date'] as String);

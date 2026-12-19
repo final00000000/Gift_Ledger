@@ -78,4 +78,22 @@ void main() {
     expect(button.onPressed, isNull);
     expect(service.writes, 0);
   });
+
+  testWidgets('恢复预览说明备份格式与旧身份补齐行为', (tester) async {
+    final plan = const BackupPlanner().preview(
+        utf8.encode(jsonEncode(sampleBackup(legacy: true))), emptyBackup());
+    await tester.pumpWidget(MaterialApp(
+      home: BackupRestoreScreen(
+        service: PreviewService(plan),
+        initialBytes: Uint8List(0),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(plan.sourceFormatVersion, '2.0');
+    expect(plan.legacyIdentityCount, 4);
+    expect(find.textContaining('已识别 JSON 备份格式 2.0'), findsOneWidget);
+    expect(find.textContaining('恢复时会自动补齐'), findsOneWidget);
+    expect(find.textContaining('原备份文件保持不变'), findsOneWidget);
+  });
 }

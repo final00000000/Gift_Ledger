@@ -65,12 +65,17 @@ Details: [docs/FEATURES_EN.md](./docs/FEATURES_EN.md)
 
 ## 🗺️ Roadmap
 
-- **Cloud sync**: Multi-device synchronization with clear conflict handling and recovery.
-- **Large-ledger experience**: Continue improving Web storage, statistics, and backup/restore responsiveness.
-- **Cross-platform validation**: Expand real-device upgrade coverage and end-to-end automation for Android, iOS, and Windows.
-- **Data migration**: Improve backup compatibility, migration guidance, and optional export formats.
+### Completed in v2.0.0
 
-This roadmap is directional and may change as validation results become available.
+- **Large-ledger performance**: Improved paging, statistics queries, and backup preflight. In a Windows-host synthetic benchmark with 50,000 records, median repeated-preflight time decreased from about 9.9 seconds to 6.3 seconds. This does not represent mobile-device performance.
+- **Platform validation**: An Android API 36 emulator completed an in-place upgrade while retaining a test record. The Windows Release build and an isolated launch smoke test with a fresh empty database succeeded without accessing the existing local ledger. No interactive Windows UI review was performed. iOS testing was skipped.
+- **Data migration**: Added guidance for legacy backup formats and Excel export filters by year and event book.
+
+### Next
+
+- **Cloud sync**: Multi-device synchronization with clear conflict handling and recovery.
+
+Future priorities may change based on real ledger sizes, platform feedback, and validation results.
 
 ---
 
@@ -120,6 +125,9 @@ These images show real app screens populated with fictional preview data.
 ---
 
 ## 📋 Changelog
+
+**v2.0.0 (2026-12-19)**
+- See the [full changelog](./CHANGELOG.md) for details.
 
 **v1.5.3 (2026-12-17)**
 - 🪟 Compact update dialog with a 5-line release-notes summary that fits on one screen

@@ -139,6 +139,22 @@ class BackupRestoreView extends StatelessWidget {
   List<Widget> _previewContent(BuildContext context, BackupPlan value) => [
         _fileContext(value),
         const SizedBox(height: 20),
+        if (value.sourceFormatVersion != null) ...[
+          LedgerNoticeBanner(
+            message:
+                '已识别 JSON 备份格式 ${value.sourceFormatVersion}。恢复会校验后追加合并，不会修改原备份文件。',
+            tone: LedgerNoticeTone.info,
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (value.legacyIdentityCount > 0) ...[
+          LedgerNoticeBanner(
+            message:
+                '${value.legacyIdentityCount} 条旧记录缺少持久身份标识，恢复时会自动补齐；原备份文件保持不变。',
+            tone: LedgerNoticeTone.warning,
+          ),
+          const SizedBox(height: 16),
+        ],
         BackupPreviewSummary(plan: value),
         const SizedBox(height: 20),
         if (value.errors.isNotEmpty) ...[

@@ -18,13 +18,21 @@ class BackupPlanner {
     final gifts = backupRows(input, 'gifts')
       ..sort((a, b) => (a['id'] as int).compareTo(b['id'] as int));
     final errors = <String>[];
-    final source = sha256
-        .convert(utf8.encode(_canonical({
-          'guests': guests,
-          'eventBooks': books,
-          'gifts': gifts,
-        })))
-        .toString();
+    var legacyIdentityCount = 0;
+    for (final rows in [guests, books, gifts]) {
+      legacyIdentityCount +=
+          rows.where((row) => row['stableId'] == null).length;
+    }
+    late final String legacySource;
+    if (legacyIdentityCount > 0) {
+      legacySource = sha256
+          .convert(utf8.encode(_canonical({
+            'guests': guests,
+            'eventBooks': books,
+            'gifts': gifts,
+          })))
+          .toString();
+    }
     final counters = current['nextIds'];
     if (counters != null && counters is! Map) {
       throw const FormatException('本机身份计数器格式错误');
@@ -33,11 +41,15 @@ class BackupPlanner {
     var merged = <String, dynamic>{'version': 3, 'nextIds': nextIds};
     final mappings = <String, Map<int, int>>{};
     final additions = <String, List<Map<String, dynamic>>>{};
+    final existingRows = {
+      for (final collection in ledgerCollections)
+        collection: backupRows(current, collection),
+    };
     var duplicates = 0;
     var possible = 0;
     for (final entry
         in {'guests': guests, 'eventBooks': books, 'gifts': gifts}.entries) {
-      final existing = backupRows(current, entry.key);
+      final existing = existingRows[entry.key]!;
       final index = <String, Map<String, dynamic>>{
         for (final row in existing)
           if (row['stableId'] != null) row['stableId'] as String: row,
@@ -53,7 +65,7 @@ class BackupPlanner {
       final newRows = <Map<String, dynamic>>[];
       for (final row in entry.value) {
         final stable =
-            row['stableId'] ?? 'legacy-$source-${entry.key}-${row['id']}';
+            row['stableId'] ?? 'legacy-$legacySource-${entry.key}-${row['id']}';
         final match = index[stable];
         final id = match?['id'] as int? ?? nextId++;
         map[row['id'] as int] = id;
@@ -106,7 +118,7 @@ class BackupPlanner {
     for (final entry
         in {'guests': guests, 'eventBooks': books, 'gifts': gifts}.entries) {
       final currentById = {
-        for (final row in backupRows(current, entry.key)) row['id']: row
+        for (final row in existingRows[entry.key]!) row['id']: row
       };
       for (final row in entry.value) {
         final id = mappings[entry.key]![row['id']];
@@ -124,8 +136,7 @@ class BackupPlanner {
         }
       }
     }
-    final knownNames =
-        backupRows(current, 'guests').map((g) => g['name']).toSet();
+    final knownNames = existingRows['guests']!.map((g) => g['name']).toSet();
     possible += additions['guests']!
         .where((g) => knownNames.contains(g['name']))
         .length;
@@ -157,6 +168,8 @@ class BackupPlanner {
       possibleDuplicates: possible,
       errors: List.unmodifiable(errors),
       exportDate: input['exportDate']?.toString(),
+      sourceFormatVersion: input['version']?.toString(),
+      legacyIdentityCount: legacyIdentityCount,
     );
   }
 }

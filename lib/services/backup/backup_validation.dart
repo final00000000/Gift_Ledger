@@ -17,7 +17,7 @@ Map<String, dynamic> decodeBackup(List<int> bytes) {
     throw const FormatException('备份根节点必须为对象');
   }
   if (!['2.0', '3', '3.0'].contains(data['version'].toString())) {
-    throw const FormatException('不支持此备份版本，请使用随礼记 2.0 或 3 版备份');
+    throw const FormatException('不支持此备份格式版本，请使用随礼记 2.0 或 3 版备份');
   }
   return data;
 }

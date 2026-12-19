@@ -230,6 +230,13 @@ class BrowserWebIndexedLedgerStorage implements WebIndexedLedgerStorage {
     final offset = query.offset < 0 ? 0 : query.offset;
     final limit = query.limit.clamp(1, 200);
     final search = query.searchQuery.trim().toLowerCase();
+    final canAdvanceOffset = query.includeSummary == false &&
+        query.isReceived == null &&
+        query.eventType == null &&
+        search.isEmpty &&
+        offset > 0 &&
+        offset <= 0xffffffff;
+    var offsetAdvanced = !canAdvanceOffset;
     var matchedCount = 0;
 
     void finish() {
@@ -247,6 +254,11 @@ class BrowserWebIndexedLedgerStorage implements WebIndexedLedgerStorage {
         return;
       }
       final cursor = result as web.IDBCursorWithValue;
+      if (!offsetAdvanced) {
+        offsetAdvanced = true;
+        cursor.advance(offset);
+        return;
+      }
       final row = _asMap(cursor.value);
       if (row != null && _matchesGift(row, query, search)) {
         final matchIndex = matchedCount++;
@@ -254,7 +266,7 @@ class BrowserWebIndexedLedgerStorage implements WebIndexedLedgerStorage {
           totalCount++;
           totalAmount += (row['amount'] as num?)?.toDouble() ?? 0;
         }
-        if (matchIndex >= offset && rows.length < limit) {
+        if ((canAdvanceOffset || matchIndex >= offset) && rows.length < limit) {
           rows.add(row);
         }
       }

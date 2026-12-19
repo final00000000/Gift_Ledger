@@ -77,11 +77,11 @@ For workflows and limits, see the [Modern Ledger Guide](./LEDGER_UPGRADE_GUIDE.m
 ## 📦 Data & Backups
 
 - **Full JSON Backups**: Include contacts, events, transactions, return links and receipts; up to 32 MiB per file and 20 MiB of receipt data
-- **Restore Preview**: Read legacy format 2.0 and format 3; review additions, duplicates, matching names and errors before appending data
+- **Restore Preview**: Read legacy format 2.0 and format 3; review the backup format, legacy identity backfill notice, additions, duplicates, matching names and errors before appending data
 - **Identity & Links**: Recognize previously restored objects by stable identity and remap links; names alone never trigger an automatic merge
 - **Pre-restore Snapshot**: Save a snapshot before writing and export it from the export menu; no one-click overwrite rollback is provided
 - **Receipt Repair**: Valid backups can restore missing or damaged images without duplicating existing transactions; unrecoverable images are reported
-- **Excel**: Retain table export/import; ambiguous matching names require review. Excel does not replace a full backup with receipts
+- **Excel**: Filter exports by year and event book, including their intersection; ambiguous import names require review. Full JSON backups carry receipts and relationship data
 
 ## 🎨 UI & Experience
 

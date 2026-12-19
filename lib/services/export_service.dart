@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/event_book.dart';
+import '../models/excel_export.dart';
 import '../models/gift.dart';
 import '../models/guest.dart';
 import '../models/ledger/model_values.dart';
@@ -58,12 +59,10 @@ class _StorageServiceExportAdapter implements ExportStorage {
 class _ExportPayload {
   final List<Map<String, dynamic>> guests;
   final List<Map<String, dynamic>> gifts;
-  final List<Map<String, dynamic>> eventBooks;
 
   const _ExportPayload({
     required this.guests,
     required this.gifts,
-    required this.eventBooks,
   });
 }
 
@@ -96,31 +95,56 @@ class ExportService {
     return _saveFile(bytes: bytes, fileName: '随礼记_恢复前快照.json');
   }
 
-  Future<String?> exportToExcel() async {
-    try {
-      final guests = await _storage.getAllGuests();
-      final gifts = await _storage.getAllGifts();
-      final eventBooks = await _storage.getAllEventBooks();
-      final fileBytes = await compute(
-        _exportToExcelInBackground,
-        _ExportPayload(
-          guests: guests.map((guest) => guest.toMap()).toList(),
-          gifts: gifts.map((gift) => gift.toMap()).toList(),
-          eventBooks: eventBooks.map((eventBook) => eventBook.toMap()).toList(),
-        ),
-      );
+  Future<ExcelExportSnapshot> loadExcelExportSnapshot() async {
+    final results = await Future.wait<Object>([
+      _storage.getAllGifts(),
+      _storage.getAllEventBooks(),
+    ]);
+    return ExcelExportSnapshot(
+      gifts: results[0] as List<Gift>,
+      books: results[1] as List<EventBook>,
+    );
+  }
 
-      if (fileBytes != null) {
-        final fileName = '随礼记_数据_${_dateFormat.format(DateTime.now())}.xlsx';
-        return await _saveFile(
-          bytes: fileBytes,
-          fileName: fileName,
-        );
-      }
-      return null;
+  /// 只编码符合筛选条件的明细，供 UI 展示空结果且避免打开保存面板。
+  Future<Uint8List> buildExcelBytes({
+    ExcelExportSnapshot? snapshot,
+    ExcelExportFilter filter = const ExcelExportFilter(),
+  }) async {
+    final exportSnapshot = snapshot ?? await loadExcelExportSnapshot();
+    final selectedGifts =
+        exportSnapshot.gifts.where(filter.matches).toList(growable: false);
+    if (selectedGifts.isEmpty) throw const EmptyExcelExportException();
+    final guests = await _storage.getAllGuests();
+
+    final fileBytes = await compute(
+      _exportToExcelInBackground,
+      _ExportPayload(
+        guests: guests.map((guest) => guest.toMap()).toList(growable: false),
+        gifts:
+            selectedGifts.map((gift) => gift.toMap()).toList(growable: false),
+      ),
+    );
+    if (fileBytes == null) throw StateError('Excel 工作簿编码失败');
+    return Uint8List.fromList(fileBytes);
+  }
+
+  Future<String?> exportToExcel({
+    ExcelExportFilter filter = const ExcelExportFilter(),
+  }) async {
+    try {
+      final fileBytes = await buildExcelBytes(filter: filter);
+      return await saveExcelBytes(fileBytes);
+    } on EmptyExcelExportException {
+      rethrow;
     } catch (e) {
       throw Exception('导出 Excel 失败: $e');
     }
+  }
+
+  Future<String?> saveExcelBytes(Uint8List bytes) {
+    final fileName = '随礼记_数据_${_dateFormat.format(DateTime.now())}.xlsx';
+    return _saveFile(bytes: bytes, fileName: fileName);
   }
 
   static List<int>? _exportToExcelInBackground(_ExportPayload payload) {

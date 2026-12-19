@@ -9,16 +9,17 @@ import '../../models/ledger/model_values.dart';
 const ledgerCollections = ['guests', 'eventBooks', 'gifts'];
 
 String snapshotDigest(Map<String, dynamic> snapshot) {
-  final canonical = <String, dynamic>{
-    for (final key in ledgerCollections)
-      key: snapshotRows(snapshot, key)
-        ..sort((a, b) => (a['id'] as int).compareTo(b['id'] as int)),
-  };
+  final rowsByCollection = <String, List<Map<String, dynamic>>>{};
+  for (final key in ledgerCollections) {
+    rowsByCollection[key] = snapshotRows(snapshot, key)
+      ..sort((a, b) => (a['id'] as int).compareTo(b['id'] as int));
+  }
+  final canonical = Map<String, dynamic>.from(rowsByCollection);
   final counters = snapshot['nextIds'];
   canonical['nextIds'] = {
     for (final key in ledgerCollections)
       key: _nextId(
-          snapshotRows(snapshot, key), counters is Map ? counters[key] : null),
+          rowsByCollection[key]!, counters is Map ? counters[key] : null),
   };
   return sha256
       .convert(utf8.encode(jsonEncode(_canonical(canonical))))
