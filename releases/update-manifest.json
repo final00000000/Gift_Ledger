@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T07:23:51Z",
+  "generatedAt": "2026-12-19T05:44:05Z",
   "channels": {
     "stable": {
       "android": {
-        "version": "1.5.3",
-        "buildNumber": 1050399,
+        "version": "2.0.0",
+        "buildNumber": 2000099,
         "packageType": "apk",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk",
-        "sha256": "27e0f0327a31cb7d64d3c414e4663c4c9654350f4d43fe30e8f2cd678709e8a6",
-        "notes": "# Release Notes - v1.5.3\n\n## 🎉 随礼记 v1.5.3\n\n2026-12-17 发布 · stable 通道 · Build 1050399\n\n## ✨ 新增与优化\n- 🪟 **更新弹窗紧凑一屏展示**：压缩弹窗内边距与控件间距，更新说明只提炼新增、优化和修复要点，最多展示 5 行并省略超出内容；弹窗高度限制为屏幕的 82% 且不超过 560，小屏设备也能一屏完整看到更新说明与操作按钮。\n- ⚡ **GitHub 下载加速**：GitHub Release 安装包优先通过内置镜像下载，镜像失败或校验不通过时自动切换下一个源，全部镜像失败后再回退 GitHub 原始直连；每个源都会进行 SHA-256 校验，下载停滞超时后自动切换，非 GitHub 地址保持直连。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n- `test/update` 更新弹窗与下载安装定向回归共 109 项测试通过。\n- `flutter analyze` 检查本次改动的更新弹窗与下载器文件无问题。\n- 已重新构建 Android ARM64 调试包并覆盖安装到 OnePlus 9 Pro（Android 14）。\n- 完整跨平台发布构建由 GitHub Actions 负责。",
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v2.0.0/gift_ledger-stable-android-v2.0.0-build2000099-arm64-v8a.apk",
+        "sha256": "c443e7637f67d4c17d7f51f0c49f3617f5820a09d9ecbfa22a53f4860e3c4534",
+        "notes": "# Release Notes - v2.0.0\n\n## 🎉 随礼记 v2.0.0\n\n2026-12-19 发布 · stable 通道 · Build 2000099\n\n## ✨ 新增与优化\n- ⚡ Web 大账本在无筛选且不请求汇总时，分页直接推进 IndexedDB 游标，减少逐条处理。\n- ⚡ Web 统计结果按账本修订号、月份和筛选条件复用，最多缓存 8 组，并复用相同的并发查询。\n- ⚡ 备份预检复用已解析数据，仅在旧记录缺少稳定身份时计算兼容摘要，减少重复工作。\n- ✨ 恢复预览显示 JSON 备份格式版本与旧记录身份补齐提示。\n- ✨ Excel 支持按年份和礼簿组合筛选导出，空结果会提示调整条件。\n\n## 📦 发布产物\n\n- Android ARMv7：`gift_ledger-stable-android-v2.0.0-build2000099-armeabi-v7a.apk`\n- Android ARM64：`gift_ledger-stable-android-v2.0.0-build2000099-arm64-v8a.apk`\n- Windows 安装器：`gift_ledger-stable-windows-v2.0.0-build2000099-setup.exe`\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v2.0.0-build2000099-unsigned.ipa`\n\n## 💾 升级与安装\n\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\n\n## ✅ 验证\n\n- 全套 Flutter VM 单元与组件测试 553 项通过，其中包含备份恢复、迁移、Web 存储、统计、导出和 Windows 导出分支回归；22 项 Python 发布工具测试通过。\n- Android API 36 模拟器从 v1.5.3 覆盖升级到 v2.0.0，虚构测试记录保留，应用成功启动。\n- Windows Release 与 Web Release 构建通过。Windows 隔离空账本启动冒烟成功并完成数据预热，未访问本机已有账本，本轮未做交互式界面验收。\n- Web 浏览器直接调用生产 IndexedDB 存储实现，验证 50,000 条虚构记录的分页、筛选和汇总。Flutter Chrome 测试运行器未能启动测试。\n- `flutter analyze --no-pub` 报告 13 条 info、零 warning 和 error。命令因 info 返回退出码 1。\n- iOS 本轮未测试。正式 iOS 产物由发布工作流构建。",
         "variants": {
           "armeabi-v7a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk",
-            "sha256": "b4ef1417e276eceb51124665be31878f20e361b8f61c6b4ac040a3deec0d8fbe"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v2.0.0/gift_ledger-stable-android-v2.0.0-build2000099-armeabi-v7a.apk",
+            "sha256": "f904367ee55219aef9c65929b6f3a1a57b09016b6bda0e7853ff7cda1f10019e"
           },
           "arm64-v8a": {
             "packageType": "apk",
-            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk",
-            "sha256": "27e0f0327a31cb7d64d3c414e4663c4c9654350f4d43fe30e8f2cd678709e8a6"
+            "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v2.0.0/gift_ledger-stable-android-v2.0.0-build2000099-arm64-v8a.apk",
+            "sha256": "c443e7637f67d4c17d7f51f0c49f3617f5820a09d9ecbfa22a53f4860e3c4534"
           }
         }
       },
       "windows": {
-        "version": "1.5.3",
-        "buildNumber": 1050399,
+        "version": "2.0.0",
+        "buildNumber": 2000099,
         "packageType": "exe",
-        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v1.5.3/gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe",
-        "sha256": "862d080cd7688ff12061a8ba1486eae7351b5e03447996cb6288976e3d6a792e",
-        "notes": "# Release Notes - v1.5.3\r\n\r\n## 🎉 随礼记 v1.5.3\r\n\r\n2026-12-17 发布 · stable 通道 · Build 1050399\r\n\r\n## ✨ 新增与优化\r\n- 🪟 **更新弹窗紧凑一屏展示**：压缩弹窗内边距与控件间距，更新说明只提炼新增、优化和修复要点，最多展示 5 行并省略超出内容；弹窗高度限制为屏幕的 82% 且不超过 560，小屏设备也能一屏完整看到更新说明与操作按钮。\r\n- ⚡ **GitHub 下载加速**：GitHub Release 安装包优先通过内置镜像下载，镜像失败或校验不通过时自动切换下一个源，全部镜像失败后再回退 GitHub 原始直连；每个源都会进行 SHA-256 校验，下载停滞超时后自动切换，非 GitHub 地址保持直连。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v1.5.3-build1050399-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v1.5.3-build1050399-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v1.5.3-build1050399-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v1.5.3-build1050399-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n- `test/update` 更新弹窗与下载安装定向回归共 109 项测试通过。\r\n- `flutter analyze` 检查本次改动的更新弹窗与下载器文件无问题。\r\n- 已重新构建 Android ARM64 调试包并覆盖安装到 OnePlus 9 Pro（Android 14）。\r\n- 完整跨平台发布构建由 GitHub Actions 负责。"
+        "downloadUrl": "https://github.com/final00000000/Gift_Ledger/releases/download/v2.0.0/gift_ledger-stable-windows-v2.0.0-build2000099-setup.exe",
+        "sha256": "6563967efe5132febb70e4a6ae0807842f2d63b0a7cce103a231d3d59fe68b12",
+        "notes": "# Release Notes - v2.0.0\r\n\r\n## 🎉 随礼记 v2.0.0\r\n\r\n2026-12-19 发布 · stable 通道 · Build 2000099\r\n\r\n## ✨ 新增与优化\r\n- ⚡ Web 大账本在无筛选且不请求汇总时，分页直接推进 IndexedDB 游标，减少逐条处理。\r\n- ⚡ Web 统计结果按账本修订号、月份和筛选条件复用，最多缓存 8 组，并复用相同的并发查询。\r\n- ⚡ 备份预检复用已解析数据，仅在旧记录缺少稳定身份时计算兼容摘要，减少重复工作。\r\n- ✨ 恢复预览显示 JSON 备份格式版本与旧记录身份补齐提示。\r\n- ✨ Excel 支持按年份和礼簿组合筛选导出，空结果会提示调整条件。\r\n\r\n## 📦 发布产物\r\n\r\n- Android ARMv7：`gift_ledger-stable-android-v2.0.0-build2000099-armeabi-v7a.apk`\r\n- Android ARM64：`gift_ledger-stable-android-v2.0.0-build2000099-arm64-v8a.apk`\r\n- Windows 安装器：`gift_ledger-stable-windows-v2.0.0-build2000099-setup.exe`\r\n- iOS 未签名 IPA：`gift_ledger-stable-ios-v2.0.0-build2000099-unsigned.ipa`\r\n\r\n## 💾 升级与安装\r\n\r\n- 升级前导出完整 JSON 备份并保存到应用之外，已有凭证时确认备份包含图片。\r\n- Android `v1.4.1` 起使用固定发布签名，可覆盖升级。`1.4.0` 及更早版本使用调试签名，升级时需先完成备份，再卸载旧版并安装新包。\r\n- Windows 使用安装器安装或升级，支持应用内检查与下载安装。\r\n- iOS IPA 需自行签名后安装，Web 需要自行构建和部署。\r\n\r\n## ✅ 验证\r\n\r\n- 全套 Flutter VM 单元与组件测试 553 项通过，其中包含备份恢复、迁移、Web 存储、统计、导出和 Windows 导出分支回归；22 项 Python 发布工具测试通过。\r\n- Android API 36 模拟器从 v1.5.3 覆盖升级到 v2.0.0，虚构测试记录保留，应用成功启动。\r\n- Windows Release 与 Web Release 构建通过。Windows 隔离空账本启动冒烟成功并完成数据预热，未访问本机已有账本，本轮未做交互式界面验收。\r\n- Web 浏览器直接调用生产 IndexedDB 存储实现，验证 50,000 条虚构记录的分页、筛选和汇总。Flutter Chrome 测试运行器未能启动测试。\r\n- `flutter analyze --no-pub` 报告 13 条 info、零 warning 和 error。命令因 info 返回退出码 1。\r\n- iOS 本轮未测试。正式 iOS 产物由发布工作流构建。"
       }
     },
     "beta": {}
