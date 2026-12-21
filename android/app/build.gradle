@@ -69,6 +69,7 @@ def releaseSigning = [
 def missingSigningFields = releaseSigning.findAll { key, value ->
     key != 'storeFile' && !value?.trim()
 }.keySet()
+def hasReleaseSigning = missingSigningFields.isEmpty() && releaseSigning.storeFile?.isFile()
 gradle.taskGraph.whenReady { graph ->
     if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }) {
         if (!missingSigningFields.isEmpty()) {
@@ -137,7 +138,7 @@ android {
 
     signingConfigs {
         release {
-            if (missingSigningFields.isEmpty()) {
+            if (hasReleaseSigning) {
                 storeFile releaseSigning.storeFile
                 storePassword releaseSigning.storePassword
                 keyAlias releaseSigning.keyAlias
@@ -147,6 +148,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 本地存在固定发布密钥时，调试包也复用同一签名，避免与线上更新包签名冲突。
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+        profile {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             signingConfig signingConfigs.release
 
