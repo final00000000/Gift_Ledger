@@ -533,8 +533,10 @@ def _update_release_rules(
 ) -> str:
     return _require_substitution(
         text,
-        r"^待发布 stable 为 `[^`]+`，计划使用 GitHub Release tag `[^`]+`。"
-        r"当前已公开版本为 `[^`]+`（`[^`]+`）。$",
+        r"^(?:待发布 stable 为 `[^`]+`，计划使用 GitHub Release tag `[^`]+`。"
+        r"当前已公开版本为 `[^`]+`（`[^`]+`）。"
+        r"|当前 stable 为 `[^`]+`，GitHub Release tag 为 `[^`]+`，[^。]*。"
+        r"上一稳定版本为 `[^`]+`（`[^`]+`）。)$",
         f"待发布 stable 为 `{version}+{build_number}`，"
         f"计划使用 GitHub Release tag `v{version}`。"
         f"当前已公开版本为 `{published_version}+{published_build}`"

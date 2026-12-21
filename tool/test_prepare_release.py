@@ -436,6 +436,32 @@ class PrepareReleaseTest(unittest.TestCase):
                 self.read(root, "docs/RELEASE_VERSION_RULES.md"),
             )
 
+    def test_updates_release_rules_from_published_stable_format(self) -> None:
+        files = fixture_files()
+        files["pubspec.yaml"] = (
+            "name: gift_ledger\n"
+            "# build number 规则：稳定版 2.0.0 -> 2000099；预发布版 2.0.0-beta.2 -> 2000002。\n"
+            "version: 2.0.0+2000099\n"
+        )
+        files["docs/RELEASE_VERSION_RULES.md"] = (
+            "# 发布版本填写规则\n\n"
+            "当前 stable 为 `2.0.0+2000099`，GitHub Release tag 为 `v2.0.0`，已于 2026-12-19 公开。"
+            "上一稳定版本为 `1.5.3+1050399`（`v1.5.3`）。\n"
+        )
+        with self.make_root(files) as tmp:
+            root = pathlib.Path(tmp)
+            MODULE.prepare_release(
+                root,
+                version="2.0.1",
+                release_date="2026-12-21",
+                commit_subjects=["🐛 fix(update): 更新弹窗完整展示说明摘要并支持局部上下滑动"],
+            )
+            self.assertIn(
+                "待发布 stable 为 `2.0.1+2000199`，计划使用 GitHub Release tag `v2.0.1`。"
+                "当前已公开版本为 `2.0.0+2000099`（`v2.0.0`）。",
+                self.read(root, "docs/RELEASE_VERSION_RULES.md"),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

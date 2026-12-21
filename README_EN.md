@@ -126,6 +126,10 @@ These images show real app screens populated with fictional preview data.
 
 ## 📋 Changelog
 
+**v2.0.1 (2026-12-21)**
+- 🐛 Show the full release-notes summary in the update dialog with bounded height and inner vertical scrolling
+- 🔐 Reuse the fixed release signing config for local Android debug/profile builds when available
+
 **v2.0.0 (2026-12-19)**
 - See the [full changelog](./CHANGELOG.md) for details.
 

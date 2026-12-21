@@ -1,22 +1,21 @@
-# Release Notes - v2.0.0
+# Release Notes - v2.0.1
 
-## 🎉 随礼记 v2.0.0
+## 🎉 随礼记 v2.0.1
 
-2026-12-19 发布 · stable 通道 · Build 2000099
+2026-12-21 发布 · stable 通道 · Build 2000199
 
 ## ✨ 新增与优化
-- ⚡ Web 大账本在无筛选且不请求汇总时，分页直接推进 IndexedDB 游标，减少逐条处理。
-- ⚡ Web 统计结果按账本修订号、月份和筛选条件复用，最多缓存 8 组，并复用相同的并发查询。
-- ⚡ 备份预检复用已解析数据，仅在旧记录缺少稳定身份时计算兼容摘要，减少重复工作。
-- ✨ 恢复预览显示 JSON 备份格式版本与旧记录身份补齐提示。
-- ✨ Excel 支持按年份和礼簿组合筛选导出，空结果会提示调整条件。
+- 🔐 **本地调试复用发布签名**：本地存在固定发布密钥库时，Android `debug` 与 `profile` 构建自动复用同一发布签名，避免日常真机调试包与线上更新包签名冲突；无发布密钥环境仍自动回退默认调试签名。
+
+## 🐛 修复
+- 🐛 **更新弹窗说明滚动**：移除首页更新弹窗说明摘要的 5 行截断限制，在安全高度上限内固定顶部标题/状态与底部操作按钮，仅更新说明正文区域支持局部上下滑动与滚动条提示。
 
 ## 📦 发布产物
 
-- Android ARMv7：`gift_ledger-stable-android-v2.0.0-build2000099-armeabi-v7a.apk`
-- Android ARM64：`gift_ledger-stable-android-v2.0.0-build2000099-arm64-v8a.apk`
-- Windows 安装器：`gift_ledger-stable-windows-v2.0.0-build2000099-setup.exe`
-- iOS 未签名 IPA：`gift_ledger-stable-ios-v2.0.0-build2000099-unsigned.ipa`
+- Android ARMv7：`gift_ledger-stable-android-v2.0.1-build2000199-armeabi-v7a.apk`
+- Android ARM64：`gift_ledger-stable-android-v2.0.1-build2000199-arm64-v8a.apk`
+- Windows 安装器：`gift_ledger-stable-windows-v2.0.1-build2000199-setup.exe`
+- iOS 未签名 IPA：`gift_ledger-stable-ios-v2.0.1-build2000199-unsigned.ipa`
 
 ## 💾 升级与安装
 
@@ -27,9 +26,7 @@
 
 ## ✅ 验证
 
-- 全套 Flutter VM 单元与组件测试 553 项通过，其中包含备份恢复、迁移、Web 存储、统计、导出和 Windows 导出分支回归；22 项 Python 发布工具测试通过。
-- Android API 36 模拟器从 v1.5.3 覆盖升级到 v2.0.0，虚构测试记录保留，应用成功启动。
-- Windows Release 与 Web Release 构建通过。Windows 隔离空账本启动冒烟成功并完成数据预热，未访问本机已有账本，本轮未做交互式界面验收。
-- Web 浏览器直接调用生产 IndexedDB 存储实现，验证 50,000 条虚构记录的分页、筛选和汇总。Flutter Chrome 测试运行器未能启动测试。
-- `flutter analyze --no-pub` 报告 13 条 info、零 warning 和 error。命令因 info 返回退出码 1。
-- iOS 本轮未测试。正式 iOS 产物由发布工作流构建。
+- `test/update` 更新弹窗与下载安装定向回归共 110 项测试通过；28 项 Python 发布工具测试通过。
+- `flutter analyze` 检查更新弹窗与相关测试文件零问题。
+- 已在本地验证 Android `debug` 构建产物的 SHA-256 签名证书与固定发布证书一致，并在 OnePlus 9 Pro（Android 14）真机验证更新弹窗局部滑动体验。
+- 完整跨平台发布构建由 GitHub Actions 负责。
