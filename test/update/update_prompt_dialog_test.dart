@@ -176,7 +176,7 @@ void main() {
     expect(find.textContaining('发布产物'), findsNothing);
   });
 
-  testWidgets('长更新说明在紧凑弹窗内一屏展示且不超过屏幕', (tester) async {
+  testWidgets('长更新说明不截断且可在不超屏弹窗内独立上下滑动', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -194,11 +194,13 @@ void main() {
 
 - 🎨 **主题外观**：主题模式选择改为更清晰的纵向选项布局，暗色主题统一为暖墨背景、朱红主色与金色点缀，并关闭 Material 3 surface tint。
 - ✨ **两次返回退出**：首页、统计和设置 Tab 统一支持两次返回退出确认，首次返回显示提示，2 秒内再次返回才退出，切换 Tab 或超时后自动重置确认状态。
+- ⚡ **镜像下载加速**：Release 安装包优先尝试多个镜像源下载并校验哈希，超时或校验失败自动平滑回退原始地址。
 
 ## 🐛 修复
 
 - 🐛 **开屏一致性**：修复 Flutter 开屏文字字体回退问题，并统一 Android / iOS 原生启动图的品牌 Logo、显示尺寸与深浅色背景。
 - 🐛 **Tab 返回提示**：修复统计和设置 Tab 首次返回直接退出、未显示提示的问题。
+- 🐛 **末尾修复项完整保留**：修复多条更新说明摘要在窄屏下被省略号截断无法查看完整内容的问题。
 
 ## ✅ 验证
 
@@ -245,9 +247,65 @@ void main() {
     final notesText = tester.widget<Text>(
       find.textContaining('主题外观'),
     );
-    expect(notesText.maxLines, 5);
-    expect(notesText.overflow, TextOverflow.ellipsis);
+    expect(notesText.maxLines, isNull);
+    expect(notesText.overflow, isNull);
+    expect(notesText.data, contains('末尾修复项完整保留'));
     expect(find.textContaining('Android ARM64'), findsNothing);
+
+    final headerRectBefore = tester.getRect(find.text('发现新版本'));
+    final installRectBefore = tester.getRect(find.text('立即更新'));
+    final scrollFinder = find.byKey(const ValueKey('update-prompt-notes-scroll'));
+    final scrollableFinder = find.descendant(
+      of: scrollFinder,
+      matching: find.byType(Scrollable),
+    );
+    final scrollableState = tester.state<ScrollableState>(scrollableFinder);
+    expect(scrollableState.position.maxScrollExtent, greaterThan(0));
+    expect(scrollableState.position.pixels, 0);
+
+    await tester.drag(scrollFinder, const Offset(0, -120));
+    await tester.pumpAndSettle();
+
+    expect(scrollableState.position.pixels, greaterThan(0));
+    expect(tester.getRect(find.text('发现新版本')), headerRectBefore);
+    expect(tester.getRect(find.text('立即更新')), installRectBefore);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('超矮横屏视口下弹窗不超屏且不溢出', (tester) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const target = UpdateTarget(
+      channel: UpdateChannel.stable,
+      platform: UpdatePlatform.android,
+      version: '1.5.2',
+      buildNumber: 1050299,
+      notes: '- 第一条更新内容\n- 第二条更新内容\n- 第三条更新内容\n- 第四条更新内容',
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateController>.value(
+        value: FakeUpdateController(
+          state: const UpdateState(
+            status: UpdateStateStatus.available,
+            target: target,
+          ),
+        ),
+        child: const MaterialApp(
+          home: Scaffold(body: UpdatePromptDialog(target: target)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cardRect = tester.getRect(
+      find.byKey(const ValueKey('update-prompt-dialog-card')),
+    );
+    expect(cardRect.top, greaterThanOrEqualTo(0));
+    expect(cardRect.bottom, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('下载中会展示进度文案并禁用主按钮', (tester) async {

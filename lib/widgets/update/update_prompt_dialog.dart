@@ -40,6 +40,7 @@ class UpdatePromptDialog extends StatefulWidget {
 }
 
 class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
+  final ScrollController _notesScrollController = ScrollController();
   bool _ignoreCurrentVersion = false;
   bool _didNotifyShown = false;
   bool _didScheduleAutoClose = false;
@@ -54,6 +55,12 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
       _didNotifyShown = true;
       widget.onShown?.call();
     });
+  }
+
+  @override
+  void dispose() {
+    _notesScrollController.dispose();
+    super.dispose();
   }
 
   bool get _isBetaRelease {
@@ -169,9 +176,14 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   Widget build(BuildContext context) {
     final updateState = context.watch<UpdateController>().state;
     _maybeAutoClose(updateState);
+    final mediaQuery = MediaQuery.of(context);
+    final safeAvailableHeight = math.max(
+      0.0,
+      mediaQuery.size.height - mediaQuery.viewPadding.vertical - 48,
+    );
     final maxDialogHeight = math.min(
-      MediaQuery.sizeOf(context).height * 0.82,
-      560.0,
+      safeAvailableHeight,
+      math.min(mediaQuery.size.height * 0.82, 580.0),
     );
 
     final effectiveTarget = updateState.target ?? widget.target;
@@ -207,6 +219,86 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
       _ => '稍后',
     };
 
+    final statusPanel = _UpdateStatusPanel(
+      isPermissionRequired: isPermissionRequired,
+      isDownloading: isDownloading,
+      isInstalling: isInstalling,
+      errorMessage: errorMessage,
+      progress: progress,
+      percent: percent,
+    );
+
+    final ignoreCheckbox = CheckboxListTile(
+      dense: true,
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      contentPadding: EdgeInsets.zero,
+      value: _ignoreCurrentVersion,
+      controlAffinity: ListTileControlAffinity.leading,
+      title: const Text(
+        '这个版本不再提示',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      onChanged: (value) {
+        setState(() {
+          _ignoreCurrentVersion = value ?? false;
+        });
+      },
+    );
+
+    final actionRow = Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () => _closeWithAction(
+              UpdatePromptDialogAction.later,
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              side: BorderSide(
+                color: AppTheme.colors(context).border,
+              ),
+              foregroundColor: AppTheme.colors(context).textPrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            child: Text(secondaryLabel),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: isDownloading || isInstalling
+                ? null
+                : () {
+                    context.read<UpdateController>().installCurrentTarget();
+                  },
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              backgroundColor: AppTheme.colors(context).primary,
+              disabledBackgroundColor:
+                  AppTheme.colors(context).primary.withValues(alpha: 0.4),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            icon: Icon(
+              isPermissionRequired
+                  ? Icons.admin_panel_settings_outlined
+                  : isDownloading
+                      ? Icons.downloading_rounded
+                      : Icons.download_rounded,
+            ),
+            label: Text(primaryLabel),
+          ),
+        ),
+      ],
+    );
+
     return PopScope(
       canPop: true,
       child: Dialog(
@@ -220,6 +312,7 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
           ),
           child: Container(
             key: const ValueKey('update-prompt-dialog-card'),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
             decoration: BoxDecoration(
               color: AppTheme.colors(context).surface,
               borderRadius: BorderRadius.circular(30),
@@ -232,103 +325,93 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
                 ),
               ],
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 12),
-                  _UpdateStatusPanel(
-                    isPermissionRequired: isPermissionRequired,
-                    isDownloading: isDownloading,
-                    isInstalling: isInstalling,
-                    errorMessage: errorMessage,
-                    progress: progress,
-                    percent: percent,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildNotesCard(notes: notes),
-                  if (showIgnoreOption) ...[
-                    const SizedBox(height: 2),
-                    CheckboxListTile(
-                      dense: true,
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      contentPadding: EdgeInsets.zero,
-                      value: _ignoreCurrentVersion,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: const Text(
-                        '这个版本不再提示',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      onChanged: (value) {
-                        setState(() {
-                          _ignoreCurrentVersion = value ?? false;
-                        });
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 4),
-                  Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxHeight >= 380) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => _closeWithAction(
-                            UpdatePromptDialogAction.later,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            side: BorderSide(
-                              color: AppTheme.colors(context).border,
-                            ),
-                            foregroundColor:
-                                AppTheme.colors(context).textPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          child: Text(secondaryLabel),
+                      _buildHeader(),
+                      const SizedBox(height: 12),
+                      statusPanel,
+                      const SizedBox(height: 12),
+                      Flexible(
+                        child: _buildNotesCard(
+                          notes: notes,
+                          scrollable: true,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: isDownloading || isInstalling
-                              ? null
-                              : () {
-                                  context
-                                      .read<UpdateController>()
-                                      .installCurrentTarget();
-                                },
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            backgroundColor: AppTheme.colors(context).primary,
-                            disabledBackgroundColor: AppTheme.colors(context)
-                                .primary
-                                .withValues(alpha: 0.4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
+                      if (showIgnoreOption) ...[
+                        const SizedBox(height: 2),
+                        ignoreCheckbox,
+                        const SizedBox(height: 4),
+                      ] else
+                        const SizedBox(height: 10),
+                      actionRow,
+                    ],
+                  );
+                }
+
+                if (constraints.maxHeight >= 220) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 12),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              statusPanel,
+                              const SizedBox(height: 12),
+                              _buildNotesCard(
+                                notes: notes,
+                                scrollable: false,
+                              ),
+                              if (showIgnoreOption) ...[
+                                const SizedBox(height: 2),
+                                ignoreCheckbox,
+                              ],
+                            ],
                           ),
-                          icon: Icon(
-                            isPermissionRequired
-                                ? Icons.admin_panel_settings_outlined
-                                : isDownloading
-                                    ? Icons.downloading_rounded
-                                    : Icons.download_rounded,
-                          ),
-                          label: Text(primaryLabel),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      actionRow,
+                    ],
+                  );
+                }
+
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 12),
+                      statusPanel,
+                      const SizedBox(height: 12),
+                      _buildNotesCard(
+                        notes: notes,
+                        scrollable: false,
+                      ),
+                      if (showIgnoreOption) ...[
+                        const SizedBox(height: 2),
+                        ignoreCheckbox,
+                        const SizedBox(height: 4),
+                      ] else
+                        const SizedBox(height: 10),
+                      actionRow,
                     ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -412,51 +495,110 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
     );
   }
 
-  Widget _buildNotesCard({required String notes}) {
+  Widget _buildNotesCard({
+    required String notes,
+    required bool scrollable,
+  }) {
     final summary = _buildNotesSummary(notes);
+    final displaySummary =
+        summary.isEmpty ? '本次更新包含体验优化与问题修复。' : summary;
+    final titleRow = Row(
+      children: [
+        Icon(
+          Icons.article_outlined,
+          size: 16,
+          color: AppTheme.colors(context).textPrimary,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '更新说明',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.colors(context).textPrimary,
+          ),
+        ),
+      ],
+    );
+    final notesText = Text(
+      displaySummary,
+      style: TextStyle(
+        color: AppTheme.colors(context).textSecondary,
+        fontSize: 13,
+        height: 1.5,
+      ),
+    );
 
     return Container(
+      key: const ValueKey('update-prompt-notes-card'),
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: EdgeInsets.fromLTRB(14, 12, scrollable ? 8 : 14, 12),
       decoration: BoxDecoration(
         color: AppTheme.colors(context).surfaceVariant,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.colors(context).border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.article_outlined,
-                size: 16,
-                color: AppTheme.colors(context).textPrimary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '更新说明',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.colors(context).textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            summary.isEmpty ? '本次更新包含体验优化与问题修复。' : summary,
-            maxLines: 5,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppTheme.colors(context).textSecondary,
-              fontSize: 13,
-              height: 1.5,
+      child: scrollable
+          ? LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxHeight < 60) {
+                  return SingleChildScrollView(
+                    key: const ValueKey('update-prompt-notes-scroll'),
+                    controller: _notesScrollController,
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleRow,
+                        const SizedBox(height: 6),
+                        notesText,
+                      ],
+                    ),
+                  );
+                }
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: titleRow,
+                    ),
+                    const SizedBox(height: 6),
+                    Flexible(
+                      child: Scrollbar(
+                        controller: _notesScrollController,
+                        thumbVisibility: true,
+                        radius: const Radius.circular(999),
+                        thickness: 3,
+                        child: SingleChildScrollView(
+                          key: const ValueKey('update-prompt-notes-scroll'),
+                          controller: _notesScrollController,
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.only(right: 6),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: notesText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                titleRow,
+                const SizedBox(height: 6),
+                notesText,
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
